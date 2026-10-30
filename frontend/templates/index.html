@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>webtools</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script type="module" src="/static/js/home.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <h1 class="brand">webtools</h1>
+    <span class="grow"></span>
+    <span class="muted">{{ username }}</span>
+    <button type="button" id="logout-button" class="ghost">Log out</button>
+  </header>
+
+  <main class="home">
+    <h2 class="home-title">Apps</h2>
+    <ul class="app-grid">
+      {% for app in apps %}
+      <li class="app-item">
+        <a class="app-card" href="{{ app.url }}">
+          <span class="app-name">{{ app.name }}</span>
+          <span class="app-desc">{{ app.description }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </main>
+
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+</body>
+</html>

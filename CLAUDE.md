@@ -1,0 +1,70 @@
+# CLAUDE.md
+
+## Stack
+
+- Python 3 + Flask app factory with blueprints.
+- Vanilla HTML/CSS/ES modules. No bundler, no CDN, no framework.
+- Filesystem JSON storage. No ORM, no database server.
+- Port 8001. Launcher: `./start.sh` (per-host venv).
+
+## Folder map
+
+```
+backend/
+  app.py                create_app(), secret key, error handlers, headers
+  config.py             env vars and all named constants
+  util.py               ok(), err(), atomic_write_json(), safe_path(), wants_json()
+  db.py                 users.json; settings.json namespaced by app slug
+  auth.py               configured(), current_user(), login_required
+  blueprints/
+    pages.py            /, /login, /setup
+    auth.py             /api/auth/*
+  apps/
+    __init__.py         PortalApp registry — the one list the home page reads
+    html_render/
+      __init__.py       SLUG, NAME, DESCRIPTION
+      blueprint.py      /apps/html-render page, API, tool serving
+frontend/
+  templates/
+    index.html          home page (app grid)
+    login.html, setup.html
+    apps/html_render.html
+  static/css/app.css
+  static/js/
+    api.js              shared transport: request(), probe()
+    home.js, login.js, setup.js
+    apps/html-render/   client.js, state.js, ui.js, index.js
+tests/                  pytest suite; conftest.py owns isolation
+docs/                   design documents, indexed by docs/README.md
+data/                   runtime state, gitignored
+```
+
+## Conventions
+
+- Every API response is `{ok: true, data}` or `{ok: false, error}`. Any path
+  containing `/api/` or `/tool/` must never return Flask's HTML error page;
+  `util.wants_json()` is the single predicate for that.
+- Any user path goes through `util.safe_path()`. Never `os.path.join` a request
+  value directly.
+- Writes use `util.atomic_write_json()`.
+- Per-app state goes through `db.get_app_settings(slug)` /
+  `db.update_app_settings(slug, changes)`, never a top-level settings key.
+- Frontend: `textContent` only for dynamic data. No `innerHTML`.
+- The iframe sandbox is fixed. Never add `allow-same-origin`.
+- Named constants live in `backend/config.py`; no magic numbers.
+- No inline `<script>` or inline `style` — the portal CSP forbids them.
+- New apps: registry entry, blueprint at `/apps/<slug>`, template under
+  `templates/apps/`, modules under `static/js/apps/<slug>/`.
+
+## Commands
+
+```sh
+./start.sh                      # run on 8001
+python -m pytest tests/ -q      # run the suite
+python -c "from backend.app import create_app; create_app()"
+```
+
+## Design docs
+
+Read `docs/README.md` first. `docs/contracts/api.md` is the endpoint contract;
+`docs/security/security.md` explains the sandbox and path confinement.

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in — webtools</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script type="module" src="/static/js/login.js"></script>
+</head>
+<body class="centered">
+  <main class="card">
+    <h1 class="brand">webtools</h1>
+    <form id="login-form" class="stack" autocomplete="on">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <p id="form-error" class="form-error" role="alert"></p>
+      <button type="submit" class="primary">Log in</button>
+    </form>
+  </main>
+</body>
+</html>

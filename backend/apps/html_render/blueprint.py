@@ -1,0 +1,199 @@
+import mimetypes
+import os
+
+from flask import Blueprint, render_template, request, send_file
+
+from ... import auth, config, db
+from ...util import PathError, err, is_within, ok, root_token, safe_path
+from . import NAME, SLUG
+
+bp = Blueprint("html_render", __name__, url_prefix=f"/apps/{SLUG}")
+
+TOOL_DENIED = "Tool is not available"
+UNKNOWN_MIME = "application/octet-stream"
+
+
+def _settings_with_token():
+    settings = db.get_app_settings(SLUG)
+    token = root_token(settings["root"]) if settings["root"] else None
+    return {
+        "root": settings["root"],
+        "last_tool": settings["last_tool"],
+        "token": token,
+    }
+
+
+def _valid_relative(rel):
+    if not rel or os.path.isabs(rel):
+        return False
+    return ".." not in rel.replace("\\", "/").split("/")
+
+
+def _scan(root):
+    entries = []
+    real_root = os.path.realpath(root)
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        dirnames[:] = sorted(name for name in dirnames if not name.startswith("."))
+        kept = []
+        for name in dirnames:
+            full = os.path.join(dirpath, name)
+            if os.path.islink(full) and not is_within(os.path.realpath(full), real_root):
+                continue
+            kept.append(name)
+        dirnames[:] = kept
+
+        for name in sorted(filenames):
+            if name.startswith("."):
+                continue
+            if os.path.splitext(name)[1].lower() not in config.HTML_EXTENSIONS:
+                continue
+            full = os.path.join(dirpath, name)
+            if os.path.islink(full) and not is_within(os.path.realpath(full), real_root):
+                continue
+            if len(entries) >= config.MAX_TOOL_ENTRIES:
+                return entries, True
+            try:
+                stat = os.stat(full)
+            except OSError:
+                continue
+            entries.append(
+                {
+                    "rel": os.path.relpath(full, root).replace(os.sep, "/"),
+                    "name": name,
+                    "size": stat.st_size,
+                    "mtime": int(stat.st_mtime),
+                }
+            )
+
+    entries.sort(key=lambda item: item["rel"])
+    return entries, False
+
+
+@bp.get("", strict_slashes=False)
+@auth.login_required
+def page():
+    return render_template(
+        "apps/html_render.html",
+        app_name=NAME,
+        app_slug=SLUG,
+        skeleton_rows=config.SKELETON_ROWS,
+    )
+
+
+@bp.get("/api/roots")
+@auth.login_required
+def roots():
+    items = [
+        {"path": root, "name": os.path.basename(root) or root}
+        for root in config.allowed_roots()
+    ]
+    return ok({"roots": items})
+
+
+@bp.get("/api/folder")
+@auth.login_required
+def folder():
+    path = request.args.get("path")
+    if not isinstance(path, str) or not path.strip():
+        return err("A folder path is required", 400)
+
+    resolved = safe_path(path.strip())
+    if not os.path.isdir(resolved):
+        status = 404
+        message = "Folder does not exist" if not os.path.exists(resolved) else "Not a directory"
+        return err(message, status)
+
+    tools, truncated = _scan(resolved)
+    return ok(
+        {
+            "root": resolved,
+            "token": root_token(resolved),
+            "tools": tools,
+            "truncated": truncated,
+        }
+    )
+
+
+@bp.get("/api/settings")
+@auth.login_required
+def get_settings():
+    return ok(_settings_with_token())
+
+
+@bp.put("/api/settings")
+@auth.login_required
+def put_settings():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return err("Invalid request body", 400)
+
+    unknown = set(payload) - {"root", "last_tool"}
+    if unknown:
+        return err("Unknown field", 400)
+
+    changes = {}
+    if "root" in payload:
+        root = payload["root"]
+        if root is None:
+            changes["root"] = None
+            changes["last_tool"] = None
+        elif not isinstance(root, str) or not root.strip():
+            return err("Invalid root", 400)
+        else:
+            resolved = safe_path(root.strip())
+            if not os.path.isdir(resolved):
+                return err("Root is not a directory", 400)
+            changes["root"] = resolved
+
+    if "last_tool" in payload:
+        rel = payload["last_tool"]
+        if rel is None:
+            changes["last_tool"] = None
+        elif not isinstance(rel, str) or not _valid_relative(rel):
+            return err("Invalid tool path", 400)
+        else:
+            changes["last_tool"] = rel
+
+    db.update_app_settings(SLUG, changes)
+    return ok(_settings_with_token())
+
+
+@bp.get("/tool/<token>/<path:rel>")
+@auth.login_required
+def serve_tool(token, rel):
+    settings = db.get_app_settings(SLUG)
+    root = settings["root"]
+    if not root:
+        return err("No folder configured", 404)
+    if token != root_token(root):
+        return err(TOOL_DENIED, 404)
+
+    try:
+        resolved = safe_path(rel, base=root)
+    except PathError as exc:
+        if exc.code in ("outside_root", "outside_base"):
+            return err(exc.message, 403)
+        return err("Tool not found", 404)
+
+    if not os.path.isfile(resolved):
+        return err("Tool not found", 404)
+
+    try:
+        size = os.path.getsize(resolved)
+    except OSError:
+        return err("Tool not found", 404)
+    if size > config.MAX_TOOL_BYTES:
+        return err("Tool is too large", 413)
+
+    content_type, _encoding = mimetypes.guess_type(resolved)
+    response = send_file(
+        resolved,
+        mimetype=content_type or UNKNOWN_MIME,
+        conditional=False,
+        max_age=0,
+    )
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    return response

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Setup — webtools</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script type="module" src="/static/js/setup.js"></script>
+</head>
+<body class="centered">
+  <main class="card">
+    <h1 class="brand">webtools</h1>
+    <p class="muted">Create the account for this portal.</p>
+    <form id="setup-form" class="stack" autocomplete="on"
+          data-min-password-length="{{ min_password_length }}">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" required>
+      <p class="hint">At least {{ min_password_length }} characters.</p>
+      <label for="confirm">Confirm password</label>
+      <input id="confirm" name="confirm" type="password" autocomplete="new-password" required>
+      <p id="form-error" class="form-error" role="alert"></p>
+      <button type="submit" class="primary">Create account</button>
+    </form>
+  </main>
+</body>
+</html>

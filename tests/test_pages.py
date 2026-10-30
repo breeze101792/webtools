@@ -1,0 +1,156 @@
+import re
+
+from backend import config
+
+RENDERER_PATH = "/apps/html-render"
+
+
+def _assert_redirect(response, location):
+    assert response.status_code == 302
+    assert response.headers["Location"] == location
+
+
+def test_index_redirects_to_setup_when_unconfigured(client):
+    response = client.get("/")
+
+    _assert_redirect(response, "/setup")
+
+
+def test_index_redirects_to_login_when_unauthenticated(authed):
+    authed.post("/api/auth/logout")
+
+    response = authed.get("/")
+
+    _assert_redirect(response, "/login")
+
+
+def test_home_lists_registered_apps(authed):
+    response = authed.get("/")
+    body = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert response.content_type.startswith("text/html")
+    assert "HTML Renderer" in body
+    assert f'href="{RENDERER_PATH}"' in body
+
+
+def test_home_has_no_inline_script_or_style(authed):
+    response = authed.get("/")
+    body = response.get_data(as_text=True)
+
+    assert re.search(r"<script(?![^>]*\bsrc=)[^>]*>", body) is None
+    assert re.search(r"<style[^>]*>", body) is None
+    assert re.search(r'<[^>]+\bstyle="', body) is None
+
+
+def test_login_redirects_to_setup_when_unconfigured(client):
+    response = client.get("/login")
+
+    _assert_redirect(response, "/setup")
+
+
+def test_login_redirects_home_when_authenticated(authed):
+    response = authed.get("/login")
+
+    _assert_redirect(response, "/")
+
+
+def test_setup_redirects_to_login_when_configured(authed):
+    response = authed.get("/setup")
+
+    _assert_redirect(response, "/login")
+
+
+def test_setup_page_renders_when_unconfigured(client):
+    response = client.get("/setup")
+
+    assert response.status_code == 200
+    assert response.content_type.startswith("text/html")
+
+
+def test_renderer_page_requires_auth(client):
+    response = client.get(RENDERER_PATH)
+
+    _assert_redirect(response, "/login")
+
+
+def test_renderer_page_renders_when_authenticated(authed):
+    response = authed.get(RENDERER_PATH)
+
+    assert response.status_code == 200
+    assert response.content_type.startswith("text/html")
+    assert "HTML Renderer" in response.get_data(as_text=True)
+
+
+def test_renderer_page_loads_its_own_module(authed):
+    response = authed.get(RENDERER_PATH)
+    body = response.get_data(as_text=True)
+
+    assert "/static/js/apps/html-render/index.js" in body
+    assert "/static/js/home.js" not in body
+
+
+def test_renderer_iframe_sandbox_omits_allow_same_origin(authed):
+    response = authed.get(RENDERER_PATH)
+    body = response.get_data(as_text=True)
+
+    sandbox = re.search(r'<iframe[^>]*\bsandbox="([^"]*)"', body)
+    assert sandbox is not None
+    tokens = sandbox.group(1).split()
+    assert "allow-same-origin" not in tokens
+    assert "allow-scripts" in tokens
+
+
+def test_renderer_has_lang_iframe_title_and_csp(authed):
+    response = authed.get(RENDERER_PATH)
+    body = response.get_data(as_text=True)
+
+    assert re.search(r'<html[^>]*\blang="en"', body) is not None
+    assert re.search(r'<iframe[^>]*\btitle="[^"]+"', body) is not None
+    assert response.headers["Content-Security-Policy"] == config.PORTAL_CSP
+    assert "allow-same-origin" not in body
+
+
+def test_renderer_has_no_inline_script_or_style(authed):
+    response = authed.get(RENDERER_PATH)
+    body = response.get_data(as_text=True)
+
+    assert re.search(r"<script(?![^>]*\bsrc=)[^>]*>", body) is None
+    assert re.search(r"<style[^>]*>", body) is None
+    assert re.search(r'<[^>]+\bstyle="', body) is None
+
+
+def test_login_page_also_carries_csp(authed):
+    authed.post("/api/auth/logout")
+
+    response = authed.get("/login")
+
+    assert response.status_code == 200
+    assert response.headers["Content-Security-Policy"] == config.PORTAL_CSP
+
+
+def test_renderer_has_rail_toggle_and_fullscreen(authed):
+    response = authed.get(RENDERER_PATH)
+    body = response.get_data(as_text=True)
+
+    assert 'id="rail-toggle"' in body
+    assert 'aria-controls="tool-rail"' in body
+    assert 'id="tool-rail"' in body
+    assert 'id="fullscreen-button"' in body
+    assert "Full screen" in body
+
+
+def test_renderer_calls_the_list_files(authed):
+    body = authed.get(RENDERER_PATH).get_data(as_text=True)
+
+    assert ">Files<" in body
+    assert ">Tools<" not in body
+    assert "Filter files" in body
+
+
+def test_renderer_has_rail_resizer(authed):
+    body = authed.get(RENDERER_PATH).get_data(as_text=True)
+
+    assert 'id="rail-resizer"' in body
+    assert 'role="separator"' in body
+    assert 'aria-orientation="vertical"' in body

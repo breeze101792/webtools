@@ -1,0 +1,37 @@
+# webtools — design docs
+
+Portal for small web tools. It owns login and the home page; each app is a
+self-contained package under `backend/apps/`. The first app is the HTML Renderer:
+point it at a folder, list the HTML files, open one.
+
+| Document | Contents |
+| --- | --- |
+| [requirements/overview.md](requirements/overview.md) | Goal, scope, non-goals, acceptance criteria |
+| [ui/pages.md](ui/pages.md) | Pages, layout, keyboard, every view state |
+| [ui/tokens.md](ui/tokens.md) | The complete design token set |
+| [architecture/data-model.md](architecture/data-model.md) | Entities and on-disk JSON shapes |
+| [architecture/modules/backend.md](architecture/modules/backend.md) | Flask module boundaries, confinement, root token |
+| [architecture/modules/frontend.md](architecture/modules/frontend.md) | JS modules and how they talk |
+| [contracts/api.md](contracts/api.md) | Every endpoint, payload, and error |
+| [security/security.md](security/security.md) | Auth, path confinement, iframe sandbox |
+| [testing/test-plan.md](testing/test-plan.md) | What is tested and how |
+
+## Decisions
+
+- **Server-side folder, not a browser picker.** The portal runs on the same
+  machine as the tools, so it reads the folder directly. Plain sub-resources
+  (`<link>`, `<script src>`, `<img>`) keep working.
+- **One port.** The portal serves on 8001. Each app lives under `/apps/<slug>`;
+  files it serves live under `/apps/<slug>/tool/`. No per-app process.
+- **Tools are self-contained.** The iframe sandbox has no `allow-same-origin`, so
+  a tool has an opaque origin: no `localStorage`, no service worker, and no
+  `fetch()` back to the portal. Documented limit, chosen for isolation.
+- **Session auth with first-run setup.** One account in `data/users.json`.
+- **Allowed roots.** Paths outside `WEBTOOLS_ALLOWED_ROOTS` are rejected before
+  any read, because `/tool` would otherwise serve any file on disk by URL.
+- **Root token in tool URLs.** Prevents a stale iframe or second tab from
+  serving a same-named file from a different folder.
+- **Registry, not discovery.** `backend/apps/__init__.py` is the single list the
+  home page renders. Adding an app is code, not runtime installation.
+- **Per-app settings.** `settings.json` namespaces state by slug so apps never
+  collide.
