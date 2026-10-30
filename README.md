@@ -46,7 +46,8 @@ the allowlist bounds what a URL can reach.
 3. One `PortalApp(...)` entry in `backend/apps/__init__.py`; register the
    blueprint in `create_app()`.
 4. `frontend/templates/apps/<name>.html` and `frontend/static/js/apps/<name>/`.
-5. Settings through `db.get_app_settings(slug)` / `update_app_settings(slug, …)`,
+5. `frontend/static/img/apps/<slug>.svg` for the home card and page header.
+6. Settings through `db.get_app_settings(slug)` / `update_app_settings(slug, …)`,
    which keeps each app's state namespaced.
 
 The home page reads the registry, so no shell change is needed.

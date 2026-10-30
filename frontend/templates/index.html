@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>webtools</title>
+  <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
   <link rel="stylesheet" href="/static/css/app.css">
   <script type="module" src="/static/js/home.js"></script>
 </head>
@@ -21,7 +22,10 @@
       {% for app in apps %}
       <li class="app-item">
         <a class="app-card" href="{{ app.url }}">
-          <span class="app-name">{{ app.name }}</span>
+          <span class="app-card-head">
+            <img class="app-icon" src="{{ app.icon_url }}" alt="" width="20" height="20">
+            <span class="app-name">{{ app.name }}</span>
+          </span>
           <span class="app-desc">{{ app.description }}</span>
         </a>
       </li>

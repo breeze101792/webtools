@@ -12,6 +12,8 @@ is the only shared transport.
 | `static/js/home.js` | Home page: wires logout only. The app list is server-rendered |
 | `static/js/login.js`, `static/js/setup.js` | Form submit, inline error, redirect to `/` |
 | `static/css/app.css` | Tokens and both layouts: portal shell, home grid, renderer panes |
+| `static/img/favicon.svg` | Site icon: accent tile with a wrench, linked from every page |
+| `static/img/apps/<slug>.svg` | One icon per app, shown on its home card and page header |
 
 ## HTML Renderer — `static/js/apps/html-render/`
 

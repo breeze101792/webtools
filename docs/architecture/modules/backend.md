@@ -12,7 +12,7 @@ filesystem; no ORM, no DB server.
 | `backend/auth.py` | `configured()`, `current_user()`, `login_required` |
 | `backend/blueprints/pages.py` | `/`, `/login`, `/setup` |
 | `backend/blueprints/auth.py` | `/api/auth/*` |
-| `backend/apps/__init__.py` | `PortalApp` registry: the one list the home page reads |
+| `backend/apps/__init__.py` | `PortalApp` registry: the one list the home page reads, plus `icon_url(slug)` |
 | `backend/apps/html_render/__init__.py` | App metadata: slug, name, description |
 | `backend/apps/html_render/blueprint.py` | Renderer page, API, and tool serving |
 
@@ -28,6 +28,8 @@ rather than growing an abstraction.
 4. Register `bp` in `create_app()`.
 5. `frontend/templates/apps/<name>.html` and
    `frontend/static/js/apps/<name>/index.js`.
+6. `frontend/static/img/apps/<slug>.svg` — the app's icon. The registry derives
+   its URL from the slug, so the file name is the only coupling.
 
 No portal shell change is needed. The home page reads the registry.
 

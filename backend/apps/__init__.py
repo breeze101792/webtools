@@ -28,6 +28,16 @@ def get_app(slug):
     return None
 
 
+def icon_filename(slug):
+    return f"img/apps/{slug}.svg"
+
+
+def icon_url(slug):
+    from flask import url_for
+
+    return url_for("static", filename=icon_filename(slug))
+
+
 def app_entries():
     from flask import url_for
 
@@ -37,6 +47,7 @@ def app_entries():
             "name": app.name,
             "description": app.description,
             "url": url_for(app.page_endpoint),
+            "icon_url": icon_url(app.slug),
         }
         for app in APPS
     ]

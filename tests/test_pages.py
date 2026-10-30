@@ -174,3 +174,50 @@ def test_rail_toggle_uses_an_icon(authed):
     assert 'aria-hidden="true"' in button
     assert 'aria-label="Toggle the file list"' in button
     assert ">Files<" not in button
+
+
+def test_favicon_is_served(authed):
+    response = authed.get("/static/img/favicon.svg")
+
+    assert response.status_code == 200
+    assert response.content_type.startswith("image/svg+xml")
+    assert b"<svg" in response.data
+
+
+def test_authenticated_pages_link_the_favicon(authed):
+    home = authed.get("/").get_data(as_text=True)
+    renderer = authed.get(RENDERER_PATH).get_data(as_text=True)
+    authed.post("/api/auth/logout")
+    login = authed.get("/login").get_data(as_text=True)
+
+    for body in (home, renderer, login):
+        assert 'rel="icon"' in body
+        assert "/static/img/favicon.svg" in body
+
+
+def test_setup_page_links_the_favicon(client):
+    body = client.get("/setup").get_data(as_text=True)
+
+    assert 'rel="icon"' in body
+    assert "/static/img/favicon.svg" in body
+
+
+def test_home_shows_app_icons(authed):
+    body = authed.get("/").get_data(as_text=True)
+
+    assert 'class="app-icon"' in body
+    assert "/static/img/apps/html-render.svg" in body
+
+
+def test_renderer_header_shows_the_app_icon(authed):
+    body = authed.get(RENDERER_PATH).get_data(as_text=True)
+
+    assert 'class="brand-icon"' in body
+    assert "/static/img/apps/html-render.svg" in body
+
+
+def test_app_icon_is_served(authed):
+    response = authed.get("/static/img/apps/html-render.svg")
+
+    assert response.status_code == 200
+    assert response.content_type.startswith("image/svg+xml")

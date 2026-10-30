@@ -4,6 +4,7 @@ import os
 from flask import Blueprint, render_template, request, send_file
 
 from ... import auth, config, db
+from .. import icon_url
 from ...util import PathError, err, is_within, ok, root_token, safe_path
 from . import NAME, SLUG
 
@@ -77,6 +78,7 @@ def page():
         "apps/html_render.html",
         app_name=NAME,
         app_slug=SLUG,
+        app_icon=icon_url(SLUG),
         skeleton_rows=config.SKELETON_ROWS,
     )
 
