@@ -92,20 +92,33 @@ dot-directories and symlinks whose target leaves the scanned folder.
 ### `GET /apps/html-render/api/settings`
 
 ```json
-{ "ok": true, "data": { "root": "/home/shaowu/tools", "last_tool": "adc/scope.html", "token": "3f9a1c0b7d2e4a65" } }
+{
+  "ok": true,
+  "data": {
+    "root": "/home/shaowu/tools",
+    "last_tool": "adc/scope.html",
+    "folders": ["/home/shaowu/tools", "/home/shaowu/projects/webapp"],
+    "token": "3f9a1c0b7d2e4a65"
+  }
+}
 ```
 
-`token` is `null` when no root is set.
+`token` is `null` when no root is set. `folders` is the saved folder list,
+most recent first, up to `MAX_SAVED_FOLDERS` (50).
 
 ### `PUT /apps/html-render/api/settings`
 
-Request: any subset of `{ "root": "/abs/path" | null, "last_tool": "rel" | null }`.
-`root` must exist and be a directory inside an allowed root. Setting `root` to
-`null` also clears `last_tool`.
+Request: any subset of
+`{ "root": "/abs/path" | null, "last_tool": "rel" | null, "folders": ["/abs/path", …] }`.
+`root` and every `folders` entry must exist and be a directory inside an allowed
+root. Setting `root` to `null` also clears `last_tool`. `folders` is
+deduplicated in order.
 
 - 200 `{ "ok": true, "data": { …full settings… } }`
-- 400 bad type, unknown key, or a root that is not a directory
-- 403 invalid root, or `last_tool` is absolute / contains `..`
+- 400 bad type, unknown key, a root that is not a directory, more than 50
+  folders, or a non-string folder
+- 403 invalid root or folder outside the allowed roots, or `last_tool` is
+  absolute / contains `..`
 
 ### `GET /apps/html-render/tool/<token>/<path:rel>`
 

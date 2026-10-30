@@ -154,3 +154,23 @@ def test_renderer_has_rail_resizer(authed):
     assert 'id="rail-resizer"' in body
     assert 'role="separator"' in body
     assert 'aria-orientation="vertical"' in body
+
+
+def test_rail_toggle_is_outside_the_header(authed):
+    body = authed.get(RENDERER_PATH).get_data(as_text=True)
+    header = body[body.index("<header"):body.index("</header>")]
+
+    assert "rail-toggle" not in header
+    assert body.index('id="rail-toggle"') > body.index("<main")
+    assert 'class="rail-handle"' in body
+
+
+def test_rail_toggle_uses_an_icon(authed):
+    body = authed.get(RENDERER_PATH).get_data(as_text=True)
+    start = body.index('id="rail-toggle"')
+    button = body[start:body.index("</button>", start)]
+
+    assert "<svg" in button
+    assert 'aria-hidden="true"' in button
+    assert 'aria-label="Toggle the file list"' in button
+    assert ">Files<" not in button

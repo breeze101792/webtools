@@ -10,21 +10,36 @@
 <body data-app-slug="{{ app_slug }}">
   <header class="bar">
     <a class="back-link" href="/" aria-label="Back to all apps">←</a>
-    <button type="button" id="rail-toggle" class="toggle" aria-controls="tool-rail"
-            aria-expanded="true" title="Hide the file list">Files</button>
     <h1 class="brand">{{ app_name }}</h1>
-    <form class="folder-form" id="folder-form" autocomplete="off">
-      <label class="sr-only" for="folder-input">Folder path</label>
-      <input id="folder-input" name="path" type="text" list="root-list"
-             placeholder="/home/shaowu/tools" spellcheck="false">
-      <datalist id="root-list"></datalist>
-      <button type="submit" id="scan-button">Scan</button>
-    </form>
+    <span class="grow"></span>
     <button type="button" id="logout-button" class="ghost">Log out</button>
   </header>
 
   <main class="layout">
+    <button type="button" id="rail-toggle" class="rail-handle" aria-controls="tool-rail"
+            aria-expanded="true" aria-label="Toggle the file list" title="Hide the file list">
+      <svg class="rail-handle-icon" viewBox="0 0 16 16" width="16" height="16"
+           aria-hidden="true" focusable="false">
+        <path d="M3.5 1.5h5l4 4v9a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1z"></path>
+        <path d="M8.5 1.5v4h4"></path>
+      </svg>
+    </button>
+
     <aside class="rail" id="tool-rail">
+      <form class="folder-form" id="folder-form" autocomplete="off">
+        <label class="sr-only" for="folder-input">Folder path</label>
+        <input id="folder-input" name="path" type="text" list="root-list"
+               placeholder="~/projects/webapp" spellcheck="false">
+        <datalist id="root-list"></datalist>
+        <button type="submit" id="scan-button">Add</button>
+      </form>
+
+      <section class="saved">
+        <h2 class="rail-heading">Folders</h2>
+        <ul id="folder-list" class="folder-list" aria-label="Saved folders"></ul>
+        <p id="folder-empty" class="rail-empty">No saved folders yet.</p>
+      </section>
+
       <input id="filter-input" class="filter" type="search"
              aria-label="Filter files" placeholder="Filter files…" autocomplete="off">
       <h2 id="rail-heading" class="rail-heading">Files</h2>
@@ -32,6 +47,7 @@
           aria-labelledby="rail-heading" data-skeleton-rows="{{ skeleton_rows }}"></ul>
       <p id="rail-empty" class="rail-empty" hidden></p>
       <p id="rail-footer" class="rail-footer" hidden></p>
+
     </aside>
 
     <div id="rail-resizer" class="rail-resizer" role="separator"

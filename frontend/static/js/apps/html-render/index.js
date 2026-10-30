@@ -55,6 +55,10 @@ function applyRail(hidden) {
   }
 }
 
+function withFolder(folders, path) {
+  return [path, ...folders.filter((entry) => entry !== path)];
+}
+
 function isTextInput(target) {
   return target instanceof HTMLElement && (
     target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable
@@ -81,12 +85,14 @@ async function scan(path) {
   try {
     const listing = await client.folder(trimmed);
     const stillListed = listing.tools.some((tool) => tool.rel === state.selected);
+    const folders = withFolder(state.folders, listing.root);
     set({
       scanning: false,
       root: listing.root,
       token: listing.token,
       tools: listing.tools,
       truncated: listing.truncated,
+      folders,
       filter: "",
       active: 0,
       selected: stillListed ? state.selected : null,
@@ -94,7 +100,7 @@ async function scan(path) {
     });
     el("folder-input").value = listing.root;
     el("filter-input").value = "";
-    await client.saveSettings({ root: listing.root }).catch(() => {});
+    await client.saveSettings({ root: listing.root, folders }).catch(() => {});
   } catch (error) {
     set({ scanning: false, error: error.message });
   }
@@ -138,7 +144,13 @@ async function restore() {
   }
 
   el("folder-input").value = settings.root;
-  set({ root: settings.root, token: settings.token, restoring: true, scanning: true });
+  set({
+    root: settings.root,
+    token: settings.token,
+    folders: settings.folders || [],
+    restoring: true,
+    scanning: true,
+  });
 
   let listing;
   try {
@@ -156,6 +168,8 @@ async function restore() {
     return;
   }
 
+  const knownRoot = state.folders.includes(listing.root);
+  const folders = knownRoot ? state.folders : withFolder(state.folders, listing.root);
   set({
     restoring: false,
     scanning: false,
@@ -163,8 +177,12 @@ async function restore() {
     token: listing.token,
     tools: listing.tools,
     truncated: listing.truncated,
+    folders,
     active: 0,
   });
+  if (!knownRoot) {
+    await client.saveSettings({ folders }).catch(() => {});
+  }
 
   const last = settings.last_tool;
   if (!last) {
@@ -176,6 +194,12 @@ async function restore() {
     set({ notice: NO_TOOL_MESSAGE });
     await client.saveSettings({ last_tool: null }).catch(() => {});
   }
+}
+
+async function removeFolder(path) {
+  const folders = state.folders.filter((entry) => entry !== path);
+  set({ folders });
+  await client.saveSettings({ folders }).catch(() => {});
 }
 
 function focusActive() {
@@ -194,6 +218,18 @@ function wireEvents() {
   el("logout-button").addEventListener("click", async () => {
     await request("POST", "/api/auth/logout").catch(() => {});
     window.location.assign("/login");
+  });
+
+  el("folder-list").addEventListener("click", (event) => {
+    const remove = event.target.closest(".folder-remove");
+    if (remove) {
+      removeFolder(remove.dataset.path);
+      return;
+    }
+    const row = event.target.closest(".folder-row");
+    if (row) {
+      scan(row.dataset.path);
+    }
   });
 
   el("filter-input").addEventListener("input", (event) => {

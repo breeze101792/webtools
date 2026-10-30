@@ -67,6 +67,9 @@ All app endpoints live under `/apps/html-render/`.
 - PUT rejects a root outside the allowed roots with 403
 - PUT rejects unknown keys, wrong types, an absolute `last_tool`, and a
   `last_tool` containing `..` with 400
+- PUT stores `folders`, deduplicates them, and rejects a folder outside the
+  allowed roots with 403
+- PUT rejects a non-list `folders` and a non-string entry with 400
 - a corrupt `settings.json` reads as empty and does not raise
 - a legacy top-level `root`/`last_tool` document is migrated under `apps["html-render"]`
 - writes are namespaced under `apps.<slug>`

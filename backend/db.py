@@ -10,7 +10,7 @@ from .util import atomic_write_json
 
 SETTINGS_VERSION = 1
 APPS_KEY = "apps"
-DEFAULT_APP_SETTINGS = {"root": None, "last_tool": None}
+DEFAULT_APP_SETTINGS = {"root": None, "last_tool": None, "folders": []}
 
 
 class CorruptState(Exception):
@@ -66,7 +66,13 @@ def _normalise_app_settings(payload):
     last_tool = (
         payload.get("last_tool") if isinstance(payload.get("last_tool"), str) else None
     )
-    return {"root": root, "last_tool": last_tool}
+    raw_folders = payload.get("folders")
+    folders = []
+    if isinstance(raw_folders, list):
+        for entry in raw_folders:
+            if isinstance(entry, str) and entry and entry not in folders:
+                folders.append(entry)
+    return {"root": root, "last_tool": last_tool, "folders": folders}
 
 
 def _migrate_legacy(payload):

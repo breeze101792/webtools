@@ -42,6 +42,47 @@ function renderRoots(roots) {
   }
 }
 
+function shortFolder(path) {
+  const parts = path.split("/").filter(Boolean);
+  if (parts.length <= 2) {
+    return path;
+  }
+  return `…/${parts.slice(-2).join("/")}`;
+}
+
+function renderFolders(current) {
+  const list = el("folder-list");
+  list.replaceChildren();
+
+  for (const folder of current.folders) {
+    const item = document.createElement("li");
+    item.className = "folder-item";
+
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "folder-row";
+    row.dataset.path = folder;
+    row.textContent = shortFolder(folder);
+    row.title = folder;
+    if (current.root === folder) {
+      row.setAttribute("aria-current", "true");
+    }
+    item.appendChild(row);
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "folder-remove";
+    remove.dataset.path = folder;
+    remove.setAttribute("aria-label", `Remove ${folder}`);
+    remove.textContent = "×";
+    item.appendChild(remove);
+
+    list.appendChild(item);
+  }
+
+  el("folder-empty").hidden = current.folders.length > 0;
+}
+
 function renderRail(current) {
   const list = el("tool-list");
   const items = visibleTools(current);
@@ -130,6 +171,7 @@ function renderStatus(current) {
 export function renderAll(current) {
   renderBar(current);
   renderRail(current);
+  renderFolders(current);
   renderPane(current);
   renderStatus(current);
 }

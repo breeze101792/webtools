@@ -4,6 +4,7 @@ export const state = {
   root: null,
   token: null,
   tools: [],
+  folders: [],
   truncated: false,
   filter: "",
   selected: null,

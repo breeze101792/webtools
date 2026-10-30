@@ -48,6 +48,7 @@ Set `color-scheme: light dark` on `:root` so form controls follow the theme.
 | `--weight-medium` | `550` |
 | `--rail-w` | `280px` |
 | `--rail-grip` | `6px` |
+| `--handle-w` | `28px` |
 | `--bar-h` | `56px` |
 
 ## Rules

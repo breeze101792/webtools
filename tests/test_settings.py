@@ -30,7 +30,7 @@ def _put_settings(client, payload):
 def test_get_settings_fresh_returns_nulls(authed):
     data = _get_settings(authed)
 
-    assert data == {"root": None, "last_tool": None, "token": None}
+    assert data == {"root": None, "last_tool": None, "folders": [], "token": None}
 
 
 def test_put_stores_root_and_last_tool(authed, tool_tree):
@@ -57,7 +57,7 @@ def test_put_null_root_clears_root_and_last_tool(authed, tool_tree):
 
     assert response.status_code == 200
     data = response.get_json()["data"]
-    assert data == {"root": None, "last_tool": None, "token": None}
+    assert data == {"root": None, "last_tool": None, "folders": [], "token": None}
     assert _get_settings(authed) == data
 
 
@@ -132,7 +132,7 @@ def test_corrupt_settings_reads_as_empty(authed, app):
 
     data = _get_settings(authed)
 
-    assert data == {"root": None, "last_tool": None, "token": None}
+    assert data == {"root": None, "last_tool": None, "folders": [], "token": None}
 
 
 def test_legacy_settings_are_migrated_under_the_first_app(authed, app, tool_tree):
@@ -161,3 +161,46 @@ def test_settings_document_is_namespaced(authed, app, tool_tree):
     document = json.loads((app.data_directory / "settings.json").read_text(encoding="utf-8"))
     assert set(document) == {"version", "apps"}
     assert document["apps"]["html-render"]["root"] == str(tool_tree)
+
+
+def test_put_stores_saved_folders(authed, tool_tree):
+    extra = tool_tree / "second"
+    extra.mkdir()
+
+    response = _put_settings(
+        authed, {"folders": [str(extra), str(tool_tree), str(extra)]}
+    )
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["data"]["folders"] == [
+        str(extra.resolve()),
+        str(tool_tree.resolve()),
+    ]
+
+
+def test_put_rejects_folder_outside_allowed_roots(authed):
+    response = _put_settings(authed, {"folders": ["/etc"]})
+
+    assert response.status_code == 403
+    body = response.get_json()
+    assert body["ok"] is False
+
+
+def test_put_rejects_non_list_folders(authed, tool_tree):
+    response = _put_settings(authed, {"folders": str(tool_tree)})
+
+    assert response.status_code == 400
+
+
+def test_put_rejects_non_string_folder(authed):
+    response = _put_settings(authed, {"folders": [5]})
+
+    assert response.status_code == 400
+
+
+def test_get_settings_includes_saved_folders(authed, tool_tree):
+    _put_settings(authed, {"folders": [str(tool_tree)]})
+
+    data = _get_settings(authed)
+
+    assert data["folders"] == [str(tool_tree.resolve())]

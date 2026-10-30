@@ -41,18 +41,28 @@ Tokens live in `docs/ui/tokens.md`.
 └────────────────┴─────────────────────────────────────────────┘
 ```
 
-- **Bar**: back link to `/`, `Files` toggle, app name, folder path input,
-  `Scan`, logout. A datalist offers allowed roots as `name — path`.
-- **Files toggle**: hides the rail so the pane gets the full width; state
-  persists in `localStorage`. `aria-expanded` and the tooltip follow the state.
+- **Bar**: back link to `/`, app name, logout.
+- **Edge strip**: a 28 px vertical bar on the far left, always visible, showing a
+  document icon (inline SVG, `aria-hidden`). Clicking it hides or shows the whole
+  rail so the pane gets the full width; state persists in `localStorage`.
+  `aria-expanded`, `aria-label`, and the tooltip follow the state, and the icon
+  dims while the rail is hidden. On narrow windows the strip becomes a 28 px
+  horizontal bar above the rail.
 - **Full screen**: puts the pane into the browser's full screen so the tool
   fills the display; the label becomes `Exit full screen`. `New tab` opens the
   tool without portal chrome; `Reload` re-runs it.
-- **Rail**: filter input (`aria-label="Filter files"`), heading `Files (n)`, then
-  the list. `n` shows `2000+` when `truncated` is true. Each row reads
+- **Rail form**: path input plus `Add`. Submitting scans the folder, makes it
+  the active root, and saves it to the folder list. A datalist offers allowed
+  roots.
+- **Rail list**: below the folders, filter input (`aria-label="Filter files"`),
+  heading `Files (n)`, then the list, filling the rest of the rail. `n` shows `2000+` when `truncated` is true. Each row reads
   `name.html (dir/sub)` in mono: the file name in `--text`, the parent path in
   `--text-muted`. Root-level files show only the name. Long rows ellipsise at the
   end, so the name survives.
+- **Saved folders**: section directly under the path input, `Folders` heading,
+  most recent first. Each row shows `…/last/two` in mono with the full path in its tooltip;
+  the active folder is highlighted. Clicking a row scans that folder. The `×`
+  removes it from the list without unloading the current files.
 - **Resizer**: a 6px handle between rail and pane. Drag to set the width
   (180–520 px); `←`/`→` adjust it by 16 px when focused. Width persists in
   `localStorage`. Hidden on narrow windows and while the rail is hidden.

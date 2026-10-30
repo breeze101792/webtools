@@ -19,6 +19,7 @@ def _settings_with_token():
     return {
         "root": settings["root"],
         "last_tool": settings["last_tool"],
+        "folders": settings["folders"],
         "token": token,
     }
 
@@ -127,7 +128,7 @@ def put_settings():
     if not isinstance(payload, dict):
         return err("Invalid request body", 400)
 
-    unknown = set(payload) - {"root", "last_tool"}
+    unknown = set(payload) - {"root", "last_tool", "folders"}
     if unknown:
         return err("Unknown field", 400)
 
@@ -144,6 +145,21 @@ def put_settings():
             if not os.path.isdir(resolved):
                 return err("Root is not a directory", 400)
             changes["root"] = resolved
+
+    if "folders" in payload:
+        folders = payload["folders"]
+        if not isinstance(folders, list) or len(folders) > config.MAX_SAVED_FOLDERS:
+            return err("Invalid folder list", 400)
+        saved = []
+        for entry in folders:
+            if not isinstance(entry, str) or not entry.strip():
+                return err("Invalid folder", 400)
+            resolved = safe_path(entry.strip())
+            if not os.path.isdir(resolved):
+                return err("Folder is not a directory", 400)
+            if resolved not in saved:
+                saved.append(resolved)
+        changes["folders"] = saved
 
     if "last_tool" in payload:
         rel = payload["last_tool"]
