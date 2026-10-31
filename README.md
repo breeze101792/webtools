@@ -4,8 +4,9 @@ A single-user portal for small web tools. One login, one home page listing every
 installed app, each app on its own page and API namespace. Runs locally on port
 8001.
 
-The first app is the **HTML Renderer**: give it a folder, it lists the HTML files
-under it, and it opens the one you pick in a sandboxed iframe.
+Apps: **HTML Renderer** (browse a folder and open an HTML file in a sandboxed
+iframe), **Scratchpad**, **Host Info**, and **Time Zones** (compare city clocks
+and pick a meeting time across DST and the date line).
 
 ## What it does
 
@@ -19,6 +20,9 @@ under it, and it opens the one you pick in a sandboxed iframe.
 - The renderer scans an absolute folder path recursively for `.html`/`.htm`,
   remembers saved folders and the last tool, and serves tool files from the same
   origin under `/apps/html-render/tool/`.
+- The Time Zones app keeps up to 12 IANA zones, persists the 12/24-hour
+  preference, resolves DST gaps and folds in the browser, and shows a 24-hour
+  meeting overlap timeline.
 
 ## Setup
 

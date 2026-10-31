@@ -22,6 +22,18 @@ Templates: `base.html` owns the document, status region, palette, and
 `app_base.html` adds the app header. Every app template extends `app_base.html`
 and supplies only its content and its module.
 
+## Apps
+
+| App | Slug | State |
+| --- | --- | --- |
+| HTML Renderer | `html-render` | root folder, last tool, saved folders |
+| Scratchpad | `scratchpad` | one note string |
+| Host Info | `host-info` | none |
+| Time Zones | `timezone` | ordered city list and 12/24-hour format |
+
+The registry in `backend/apps/__init__.py` is the single list; home, the palette,
+and `/api/apps` all read it.
+
 ## Request lifecycle
 
 1. `before_request` records a monotonic start and sets the cookie `Secure` flag

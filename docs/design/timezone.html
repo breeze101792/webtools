@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time Zones — reference mockup</title>
+<style>
+/* Reference mockup only. Tokens mirror docs/ui/tokens.md; classes mirror the app. */
+:root{color-scheme:light dark;--bg:#f4f5f7;--surface:#fff;--surface-2:#fafbfc;--border:#e1e5ea;--border-strong:#cbd2da;--text:#14161a;--text-muted:#5b6470;--accent:#2563eb;--accent-fg:#fff;--accent-soft:#e8efff;--danger:#c0362c;--success:#1f7a4d;--row-hover:#eef1f5;--focus-ring:#2563eb66;--shadow:0 10px 30px rgba(16,20,28,.1);--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--radius-sm:6px;--radius-md:10px;--font-ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-mono:ui-monospace,"SF Mono","Cascadia Code",monospace;--text-sm:12.5px;--text-base:14px;--weight-medium:550;--bar-h:52px}
+html[data-theme="dark"]{color-scheme:dark;--bg:#101216;--surface:#171a1f;--surface-2:#1c2027;--border:#272c34;--border-strong:#39404b;--text:#e6e8ec;--text-muted:#98a1ae;--accent:#7aa2ff;--accent-fg:#0d1220;--accent-soft:#1d2a44;--danger:#ff7a6e;--success:#6fd39a;--row-hover:#20252c;--focus-ring:#7aa2ff80;--shadow:0 14px 40px rgba(0,0,0,.45)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-ui);font-size:var(--text-base);line-height:1.45}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.grow{flex:1 1 auto}.muted{color:var(--text-muted)}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.studio{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
+.studio-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--space-4);padding-bottom:var(--space-4);border-bottom:1px solid var(--border)}
+.eyebrow{margin:0 0 var(--space-1);color:var(--text-muted);font-family:var(--font-mono);font-size:var(--text-sm)}
+.studio-title{margin:0;font-size:var(--text-base);font-weight:var(--weight-medium);letter-spacing:.02em}
+.studio-tools{display:flex;gap:var(--space-2)}
+.studio-note{margin:var(--space-3) 0 var(--space-4);max-width:92ch;color:var(--text-muted);font-size:var(--text-sm)}
+button{padding:var(--space-2) var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-family:inherit;font-size:var(--text-sm);cursor:pointer}
+button:hover{background:var(--row-hover)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:var(--weight-medium)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.frame{overflow:hidden;background:var(--bg);border:1px solid var(--border-strong);border-radius:var(--radius-md)}
+.bar{display:flex;align-items:center;gap:var(--space-3);height:var(--bar-h);padding:0 var(--space-4);background:var(--surface);border-bottom:1px solid var(--border)}
+.brand{margin:0;font-size:var(--text-base);font-weight:var(--weight-medium)}
+.back-link{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);text-decoration:none}
+.user-btn{display:inline-flex;align-items:center;gap:6px;padding:var(--space-1) var(--space-2);border:1px solid transparent;border-radius:var(--radius-sm);background:transparent}
+.user-name{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.screens{display:grid;gap:var(--space-4);margin-top:var(--space-4)}
+.screen{display:none}.screen.is-active{display:block}
+.caption{margin:var(--space-2) 0 var(--space-4);max-width:92ch;color:var(--text-muted);font-size:var(--text-sm)}
+.caption strong{color:var(--text);font-weight:var(--weight-medium)}
+
+/* app */
+.timezone{max-width:1100px;margin:0 auto;padding:var(--space-4)}
+.tz-summary{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-md)}
+.tz-summary-reference{margin:0 0 2px;font-size:var(--text-sm);color:var(--text-muted)}
+.tz-summary-clock{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2);margin:0}
+.tz-clock{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-weight:var(--weight-medium)}
+.tz-summary-date,.tz-summary-count{color:var(--text-muted);font-size:var(--text-sm)}
+.tz-summary-offset{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--text-muted)}
+.tz-format{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-left:auto;font-size:var(--text-sm)}
+.tz-section{margin-top:calc(var(--space-4) * 2)}
+.tz-section-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-3);margin-bottom:var(--space-3)}
+.tz-heading{margin:0;font-size:var(--text-base);font-weight:var(--weight-medium);white-space:nowrap}
+.tz-rule{flex:1 1 auto;min-width:var(--space-4);height:1px;background:var(--border)}
+.tz-add{display:flex;align-items:center;gap:var(--space-2)}
+.tz-add label{font-size:var(--text-sm);color:var(--text-muted)}
+.tz-add select{min-height:44px;max-width:280px;padding:var(--space-1) var(--space-2);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:inherit;font-size:var(--text-base)}
+.save-chip{display:inline-flex;align-items:center;gap:6px;padding:2px var(--space-2);border-radius:var(--radius-sm);color:var(--text-muted);font-size:var(--text-sm)}
+.save-chip[data-state="saved"]{color:var(--success)}
+.tz-hint,.tz-limit{margin:0 0 var(--space-2);font-size:var(--text-sm);color:var(--text-muted)}
+.tz-list{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden}
+.tz-city{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(170px,1.2fr) minmax(190px,1.3fr) auto;gap:var(--space-3);align-items:start;padding:var(--space-3) var(--space-4);border-top:1px solid var(--border)}
+.tz-city:first-child{border-top:0}
+.tz-city--reference{background:var(--surface-2);box-shadow:inset 2px 0 0 var(--accent)}
+.tz-city-name{margin:0;font-size:var(--text-base);font-weight:var(--weight-medium)}
+.tz-city-zone{display:block;margin-top:2px;font-family:var(--font-mono);font-size:var(--text-sm);color:var(--text-muted);overflow-wrap:anywhere}
+.tz-city-block{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tz-block-label{margin:0;font-size:var(--text-sm);letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
+.tz-city-time{margin:0;font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-weight:var(--weight-medium)}
+.tz-city-date,.tz-city-meta{margin:0;font-size:var(--text-sm);color:var(--text-muted);overflow-wrap:anywhere}
+.tz-city-actions{display:flex;flex-direction:column;gap:var(--space-1);align-items:stretch}
+.tz-city-actions button{min-height:36px;padding:var(--space-1) var(--space-2);font-size:var(--text-sm)}
+.tz-danger{color:var(--text-muted)}
+.tz-danger:hover{color:var(--danger)}
+.tz-badge{display:inline-flex;align-items:center;padding:2px var(--space-2);border-radius:var(--radius-sm);font-size:var(--text-sm);border:1px solid var(--border)}
+.tz-badge--work{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.tz-badge--off{background:var(--surface-2);color:var(--text-muted)}
+.tz-badge--night{background:var(--surface-2);color:var(--text-muted);border-color:var(--border-strong)}
+.tz-meeting-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--space-3)}
+.tz-field{display:flex;flex-direction:column;gap:var(--space-1);min-width:160px}
+.tz-field label{font-size:var(--text-sm);color:var(--text-muted)}
+.tz-field input{min-height:44px;padding:var(--space-2) var(--space-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:inherit;font-size:var(--text-base)}
+.tz-meeting-summary{margin:var(--space-3) 0 0;font-weight:var(--weight-medium)}
+.tz-working-count{margin:var(--space-1) 0 0;font-size:var(--text-sm);color:var(--text-muted)}
+.tz-timeline-scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md)}
+.tz-table{border-collapse:separate;border-spacing:2px;min-width:100%}
+.tz-table caption{text-align:left}
+.tz-corner,.tz-hour{height:40px;min-width:40px;padding:0;text-align:center;font-family:var(--font-mono);font-size:var(--text-sm);font-weight:400;color:var(--text-muted)}
+.tz-hour[aria-current="time"]{color:var(--text);font-weight:var(--weight-medium);box-shadow:inset 0 -2px 0 var(--accent)}
+.tz-row-head{position:sticky;left:0;z-index:1;min-width:132px;padding:6px var(--space-3) 6px var(--space-2);background:var(--surface);text-align:left;font-size:var(--text-sm);font-weight:var(--weight-medium);box-shadow:inset -1px 0 0 var(--border)}
+.tz-cell{height:40px;min-width:40px;padding:0;text-align:center;font-family:var(--font-mono);font-size:var(--text-sm);border-radius:4px;position:relative}
+.tz-cell--work{background:var(--accent-soft);color:var(--accent)}
+.tz-cell--off{background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1px var(--border)}
+.tz-cell--night{background:var(--surface-2);color:var(--text-muted)}
+.tz-cell--weekend{outline:1px dashed var(--border-strong);outline-offset:-1px}
+.tz-cell--selected{box-shadow:inset 0 0 0 2px var(--accent)}
+.tz-daymark{font-size:9px;color:var(--text-muted);margin-left:1px;vertical-align:super}
+.tz-dst-note{margin:var(--space-2) 0 0;font-size:var(--text-sm);color:var(--text-muted)}
+.tz-legend{display:flex;flex-wrap:wrap;gap:var(--space-3) var(--space-4);margin:0;padding:0;list-style:none;font-size:var(--text-sm)}
+.tz-legend li{display:flex;align-items:center;gap:var(--space-2)}
+.tz-swatch{width:16px;height:16px;border-radius:var(--radius-sm);flex:0 0 auto}
+.tz-swatch--weekend{background:var(--surface);outline:1px dashed var(--border-strong);outline-offset:-1px}
+.tz-swatch--selected{background:var(--surface);box-shadow:inset 0 0 0 2px var(--accent)}
+.tz-empty{padding:var(--space-4);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md)}
+.tz-empty h3{margin:0 0 var(--space-1);font-size:var(--text-base);font-weight:var(--weight-medium)}
+.tz-empty p{margin:0 0 var(--space-3);color:var(--text-muted);font-size:var(--text-sm)}
+
+@media (max-width:759px){.tz-city{grid-template-columns:minmax(0,1fr) auto}.tz-city-now,.tz-city-meeting{grid-column:1/-1}.tz-add{width:100%}.tz-add select{flex:1;max-width:none}.tz-meeting-controls .tz-field{flex:1 1 100%}}
+@media (max-width:420px){.timezone{padding:var(--space-4)}.tz-city{grid-template-columns:minmax(0,1fr)}.tz-city-actions{flex-direction:row;grid-column:1}.tz-summary{margin:0;padding:var(--space-3)}}
+</style>
+</head>
+<body>
+<div class="studio">
+  <header class="studio-head">
+    <div>
+      <p class="eyebrow">Reference mockup — not shipped</p>
+      <h1 class="studio-title">Time Zones / /apps/timezone</h1>
+    </div>
+    <div class="studio-tools">
+      <button type="button" data-screen-btn="desktop" aria-pressed="true">Desktop 1100</button>
+      <button type="button" data-screen-btn="mobile" aria-pressed="false">Mobile 360</button>
+      <button type="button" id="theme-toggle">Dark</button>
+    </div>
+  </header>
+  <p class="studio-note">Sample cities across the date line. The timeline shows 24 absolute hours starting at 00:00 in the reference city; the selected hour is ringed. In the real app times tick every second and all values come from <code>Intl</code>.</p>
+
+  <section class="screen is-active" data-screen="desktop">
+    <div class="frame">
+      <header class="bar">
+        <a class="back-link" href="#" aria-label="Back to all apps">←</a>
+        <h1 class="brand">Time Zones</h1>
+        <span class="grow"></span>
+        <button type="button"><kbd>Ctrl</kbd> <kbd>K</kbd></button>
+        <button type="button" class="user-btn"><span class="user-name">shaowu</span> ▾</button>
+      </header>
+      <main class="timezone">
+        <section class="tz-summary" aria-label="Summary">
+          <div>
+            <p class="tz-summary-reference">Reference: New York</p>
+            <p class="tz-summary-clock"><span class="tz-clock">09:12:44</span><span class="tz-summary-date">Mon 9 Mar 2026</span><span class="tz-summary-offset">UTC-04:00</span></p>
+          </div>
+          <span class="tz-summary-count">3 cities</span>
+          <label class="tz-format"><input type="checkbox"> 24-hour time</label>
+        </section>
+
+        <section class="tz-section" aria-labelledby="tz-cities-heading">
+          <div class="tz-section-head">
+            <h2 class="tz-heading" id="tz-cities-heading">Cities</h2>
+            <span class="tz-rule" aria-hidden="true"></span>
+            <div class="tz-add"><label for="add-city">Add a city</label><select id="add-city"><option>Add a city…</option></select></div>
+            <span class="save-chip" data-state="saved">● Saved.</span>
+          </div>
+          <ul class="tz-list">
+            <li class="tz-city tz-city--reference">
+              <div><h3 class="tz-city-name">New York</h3><code class="tz-city-zone">America/New_York</code></div>
+              <div class="tz-city-block"><p class="tz-block-label">Now</p><p class="tz-city-time">09:12:44</p><p class="tz-city-date">Mon 9 Mar 2026</p><p class="tz-city-meta">UTC-04:00 · Reference</p></div>
+              <div class="tz-city-block"><p class="tz-block-label">At meeting</p><p class="tz-city-time">09:12</p><p class="tz-city-date">Mon 9 Mar 2026</p><p class="tz-city-meta"><span class="tz-badge tz-badge--work">Working hours</span></p></div>
+              <div class="tz-city-actions"><button type="button" class="tz-danger">Remove</button></div>
+            </li>
+            <li class="tz-city">
+              <div><h3 class="tz-city-name">London</h3><code class="tz-city-zone">Europe/London</code></div>
+              <div class="tz-city-block"><p class="tz-block-label">Now</p><p class="tz-city-time">13:12:44</p><p class="tz-city-date">Mon 9 Mar 2026</p><p class="tz-city-meta">UTC+00:00 · +4h</p></div>
+              <div class="tz-city-block"><p class="tz-block-label">At meeting</p><p class="tz-city-time">13:12</p><p class="tz-city-date">Mon 9 Mar 2026</p><p class="tz-city-meta"><span class="tz-badge tz-badge--work">Working hours</span></p></div>
+              <div class="tz-city-actions"><button type="button">Set as reference</button><button type="button" class="tz-danger">Remove</button></div>
+            </li>
+            <li class="tz-city">
+              <div><h3 class="tz-city-name">Tokyo</h3><code class="tz-city-zone">Asia/Tokyo</code></div>
+              <div class="tz-city-block"><p class="tz-block-label">Now</p><p class="tz-city-time">22:12:44</p><p class="tz-city-date">Mon 9 Mar 2026</p><p class="tz-city-meta">UTC+09:00 · +13h</p></div>
+              <div class="tz-city-block"><p class="tz-block-label">At meeting</p><p class="tz-city-time">22:12</p><p class="tz-city-date">Mon 9 Mar 2026</p><p class="tz-city-meta"><span class="tz-badge tz-badge--night">Night</span></p></div>
+              <div class="tz-city-actions"><button type="button">Set as reference</button><button type="button" class="tz-danger">Remove</button></div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="tz-section" aria-labelledby="tz-meeting-heading">
+          <div class="tz-section-head"><h2 class="tz-heading" id="tz-meeting-heading">Meeting time</h2><span class="tz-rule" aria-hidden="true"></span></div>
+          <div class="tz-meeting-controls">
+            <div class="tz-field"><label for="d">Date in New York</label><input id="d" type="date" value="2026-03-09"></div>
+            <div class="tz-field"><label for="t">Time in New York</label><input id="t" type="time" value="09:12"></div>
+            <button type="button">Now</button>
+          </div>
+          <p class="tz-meeting-summary" role="status">Meeting: Mon 9 Mar 2026, 09:12 in New York.</p>
+          <p class="tz-working-count">Working hours in 2 of 3 cities.</p>
+        </section>
+
+        <section class="tz-section" aria-labelledby="tz-timeline-heading">
+          <div class="tz-section-head"><h2 class="tz-heading" id="tz-timeline-heading">Timeline</h2><span class="tz-rule" aria-hidden="true"></span></div>
+          <div class="tz-timeline-scroll" role="region" tabindex="0" aria-label="Timeline for Mon 9 Mar 2026">
+            <table class="tz-table">
+              <caption class="sr-only">Local hours on Mon 9 Mar 2026, starting at 00:00 in New York.</caption>
+              <thead><tr><th class="tz-corner" scope="col"><span class="sr-only">City</span></th>
+                <th class="tz-hour" scope="col">00</th><th class="tz-hour" scope="col">01</th><th class="tz-hour" scope="col">02</th><th class="tz-hour" scope="col">03</th><th class="tz-hour" scope="col">04</th><th class="tz-hour" scope="col">05</th><th class="tz-hour" scope="col">06</th><th class="tz-hour" scope="col">07</th><th class="tz-hour" scope="col">08</th><th class="tz-hour" scope="col" aria-current="time">09</th><th class="tz-hour" scope="col">10</th><th class="tz-hour" scope="col">11</th><th class="tz-hour" scope="col">12</th><th class="tz-hour" scope="col">13</th><th class="tz-hour" scope="col">14</th><th class="tz-hour" scope="col">15</th><th class="tz-hour" scope="col">16</th><th class="tz-hour" scope="col">17</th><th class="tz-hour" scope="col">18</th><th class="tz-hour" scope="col">19</th><th class="tz-hour" scope="col">20</th><th class="tz-hour" scope="col">21</th><th class="tz-hour" scope="col">22</th><th class="tz-hour" scope="col">23</th></tr></thead>
+              <tbody>
+                <tr><th class="tz-row-head" scope="row">New York</th>
+                  <td class="tz-cell tz-cell--night">00</td><td class="tz-cell tz-cell--night">01</td><td class="tz-cell tz-cell--night">02</td><td class="tz-cell tz-cell--night">03</td><td class="tz-cell tz-cell--night">04</td><td class="tz-cell tz-cell--night">05</td><td class="tz-cell tz-cell--night">06</td><td class="tz-cell tz-cell--off">07</td><td class="tz-cell tz-cell--off">08</td><td class="tz-cell tz-cell--work tz-cell--selected">09</td><td class="tz-cell tz-cell--work">10</td><td class="tz-cell tz-cell--work">11</td><td class="tz-cell tz-cell--work">12</td><td class="tz-cell tz-cell--work">13</td><td class="tz-cell tz-cell--work">14</td><td class="tz-cell tz-cell--work">15</td><td class="tz-cell tz-cell--work">16</td><td class="tz-cell tz-cell--work">17</td><td class="tz-cell tz-cell--off">18</td><td class="tz-cell tz-cell--off">19</td><td class="tz-cell tz-cell--off">20</td><td class="tz-cell tz-cell--off">21</td><td class="tz-cell tz-cell--night">22</td><td class="tz-cell tz-cell--night">23</td></tr>
+                <tr><th class="tz-row-head" scope="row">London</th>
+                  <td class="tz-cell tz-cell--night">05</td><td class="tz-cell tz-cell--night">06</td><td class="tz-cell tz-cell--off">07</td><td class="tz-cell tz-cell--off">08</td><td class="tz-cell tz-cell--work">09</td><td class="tz-cell tz-cell--work">10</td><td class="tz-cell tz-cell--work">11</td><td class="tz-cell tz-cell--work">12</td><td class="tz-cell tz-cell--work">13</td><td class="tz-cell tz-cell--work">14</td><td class="tz-cell tz-cell--work">15</td><td class="tz-cell tz-cell--work">16</td><td class="tz-cell tz-cell--work">17</td><td class="tz-cell tz-cell--off">18</td><td class="tz-cell tz-cell--off">19</td><td class="tz-cell tz-cell--off">20</td><td class="tz-cell tz-cell--off">21</td><td class="tz-cell tz-cell--night">22</td><td class="tz-cell tz-cell--night">23</td><td class="tz-cell tz-cell--night">00</td><td class="tz-cell tz-cell--night">01</td><td class="tz-cell tz-cell--night">02</td><td class="tz-cell tz-cell--night">03</td><td class="tz-cell tz-cell--night">04</td></tr>
+                <tr><th class="tz-row-head" scope="row">Tokyo</th>
+                  <td class="tz-cell tz-cell--off">14</td><td class="tz-cell tz-cell--off">15</td><td class="tz-cell tz-cell--off">16</td><td class="tz-cell tz-cell--work">17</td><td class="tz-cell tz-cell--work tz-cell--off">18</td><td class="tz-cell tz-cell--off">19</td><td class="tz-cell tz-cell--off">20</td><td class="tz-cell tz-cell--off">21</td><td class="tz-cell tz-cell--night">22</td><td class="tz-cell tz-cell--night">23</td><td class="tz-cell tz-cell--night">00</td><td class="tz-cell tz-cell--night">01</td><td class="tz-cell tz-cell--night">02</td><td class="tz-cell tz-cell--night">03</td><td class="tz-cell tz-cell--night">04</td><td class="tz-cell tz-cell--night">05</td><td class="tz-cell tz-cell--night">06</td><td class="tz-cell tz-cell--off">07</td><td class="tz-cell tz-cell--off">08</td><td class="tz-cell tz-cell--work">09</td><td class="tz-cell tz-cell--work">10</td><td class="tz-cell tz-cell--work">11</td><td class="tz-cell tz-cell--work">12</td><td class="tz-cell tz-cell--work">13</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="tz-dst-note">This day is 23 hours long in New York because of a clock change. The timeline shows the 24 hours from 00:00.</p>
+        </section>
+
+        <section class="tz-section" aria-labelledby="tz-legend-heading">
+          <div class="tz-section-head"><h2 class="tz-heading" id="tz-legend-heading">Legend</h2><span class="tz-rule" aria-hidden="true"></span></div>
+          <ul class="tz-legend">
+            <li><span class="tz-swatch tz-cell--work" aria-hidden="true"></span>Working hours — 09:00–17:59, Monday–Friday</li>
+            <li><span class="tz-swatch tz-cell--off" aria-hidden="true"></span>Off hours</li>
+            <li><span class="tz-swatch tz-cell--night" aria-hidden="true"></span>Night — 22:00–06:59</li>
+            <li><span class="tz-swatch tz-swatch--weekend" aria-hidden="true"></span>Weekend</li>
+            <li><span class="tz-swatch tz-swatch--selected" aria-hidden="true"></span>Selected meeting hour</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+    <p class="caption"><strong>Desktop.</strong> One 1100px column. Summary band, city rows, meeting controls, 24-hour timeline with a sticky city column, legend. Sample data, not real dates.</p>
+  </section>
+
+  <section class="screen" data-screen="mobile">
+    <div class="frame" style="max-width:360px">
+      <header class="bar"><a class="back-link" href="#" aria-label="Back to all apps">←</a><h1 class="brand">Time Zones</h1><span class="grow"></span><button type="button">▾</button></header>
+      <main class="timezone">
+        <section class="tz-summary"><div><p class="tz-summary-reference">Reference: New York</p><p class="tz-summary-clock"><span class="tz-clock">09:12:44</span><span class="tz-summary-date">Mon 9 Mar 2026</span><span class="tz-summary-offset">UTC-04:00</span></p></div><span class="tz-summary-count">3 cities</span><label class="tz-format"><input type="checkbox"> 24-hour time</label></section>
+        <section class="tz-section">
+          <div class="tz-section-head"><h2 class="tz-heading">Cities</h2><span class="tz-rule"></span></div>
+          <div class="tz-add"><label for="m-add">Add a city</label><select id="m-add"><option>Add a city…</option></select></div>
+          <ul class="tz-list">
+            <li class="tz-city tz-city--reference">
+              <div><h3 class="tz-city-name">New York</h3><code class="tz-city-zone">America/New_York</code></div>
+              <div class="tz-city-actions"><button type="button" class="tz-danger">Remove</button></div>
+              <div class="tz-city-block"><p class="tz-block-label">Now</p><p class="tz-city-time">09:12:44</p><p class="tz-city-date">Mon 9 Mar 2026</p><p class="tz-city-meta">UTC-04:00 · Reference</p></div>
+              <div class="tz-city-block"><p class="tz-block-label">At meeting</p><p class="tz-city-time">09:12</p><p class="tz-city-date">Mon 9 Mar 2026</p><p class="tz-city-meta"><span class="tz-badge tz-badge--work">Working hours</span></p></div>
+            </li>
+            <li class="tz-city">
+              <div><h3 class="tz-city-name">Tokyo</h3><code class="tz-city-zone">Asia/Tokyo</code></div>
+              <div class="tz-city-actions"><button type="button">Set as reference</button><button type="button" class="tz-danger">Remove</button></div>
+              <div class="tz-city-block"><p class="tz-block-label">Now</p><p class="tz-city-time">22:12:44</p><p class="tz-city-date">Mon 9 Mar 2026</p><p class="tz-city-meta">UTC+09:00 · +13h</p></div>
+              <div class="tz-city-block"><p class="tz-block-label">At meeting</p><p class="tz-city-time">22:12</p><p class="tz-city-date">Mon 9 Mar 2026</p><p class="tz-city-meta"><span class="tz-badge tz-badge--night">Night</span></p></div>
+            </li>
+          </ul>
+        </section>
+        <section class="tz-section">
+          <div class="tz-section-head"><h2 class="tz-heading">Meeting time</h2><span class="tz-rule"></span></div>
+          <div class="tz-meeting-controls"><div class="tz-field"><label for="md">Date in New York</label><input id="md" type="date" value="2026-03-09"></div><div class="tz-field"><label for="mt">Time in New York</label><input id="mt" type="time" value="09:12"></div><button type="button">Now</button></div>
+          <p class="tz-meeting-summary">Meeting: Mon 9 Mar 2026, 09:12 in New York.</p>
+          <p class="tz-working-count">Working hours in 1 of 2 cities.</p>
+        </section>
+        <section class="tz-section">
+          <div class="tz-section-head"><h2 class="tz-heading">Timeline</h2><span class="tz-rule"></span></div>
+          <div class="tz-timeline-scroll" role="region" tabindex="0" aria-label="Timeline for Mon 9 Mar 2026"><table class="tz-table"><caption class="sr-only">Local hours on Mon 9 Mar 2026.</caption><thead><tr><th class="tz-corner"></th><th class="tz-hour">00</th><th class="tz-hour">01</th><th class="tz-hour">02</th><th class="tz-hour">03</th><th class="tz-hour">04</th><th class="tz-hour">05</th><th class="tz-hour">06</th><th class="tz-hour">07</th><th class="tz-hour" aria-current="time">08</th><th class="tz-hour">09</th><th class="tz-hour">10</th><th class="tz-hour">11</th></tr></thead><tbody><tr><th class="tz-row-head">New York</th><td class="tz-cell tz-cell--night">00</td><td class="tz-cell tz-cell--night">01</td><td class="tz-cell tz-cell--night">02</td><td class="tz-cell tz-cell--night">03</td><td class="tz-cell tz-cell--night">04</td><td class="tz-cell tz-cell--night">05</td><td class="tz-cell tz-cell--night">06</td><td class="tz-cell tz-cell--off">07</td><td class="tz-cell tz-cell--off">08</td><td class="tz-cell tz-cell--work tz-cell--selected">09</td><td class="tz-cell tz-cell--work">10</td><td class="tz-cell tz-cell--work">11</td></tr><tr><th class="tz-row-head">Tokyo</th><td class="tz-cell tz-cell--off">14</td><td class="tz-cell tz-cell--off">15</td><td class="tz-cell tz-cell--off">16</td><td class="tz-cell tz-cell--work">17</td><td class="tz-cell tz-cell--off">18</td><td class="tz-cell tz-cell--off">19</td><td class="tz-cell tz-cell--off">20</td><td class="tz-cell tz-cell--off">21</td><td class="tz-cell tz-cell--night">22</td><td class="tz-cell tz-cell--night">23</td><td class="tz-cell tz-cell--night">00</td><td class="tz-cell tz-cell--night">01</td></tr></tbody></table></div>
+        </section>
+      </main>
+    </div>
+    <p class="caption"><strong>Mobile 360.</strong> City rows stack; only the timeline scrolls horizontally. Controls stay 44px tall.</p>
+  </section>
+</div>
+<script>
+  const root = document.documentElement;
+  document.getElementById("theme-toggle").addEventListener("click", (event) => {
+    const dark = root.dataset.theme !== "dark";
+    root.dataset.theme = dark ? "dark" : "light";
+    event.currentTarget.textContent = dark ? "Light" : "Dark";
+  });
+  const buttons = [...document.querySelectorAll("[data-screen-btn]")];
+  const screens = [...document.querySelectorAll("[data-screen]")];
+  buttons.forEach((button) => {
+    button.addEventListener("click", () => {
+      buttons.forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+      screens.forEach((screen) => screen.classList.toggle("is-active", screen.dataset.screen === button.dataset.screenBtn));
+    });
+  });
+</script>
+</body>
+</html>

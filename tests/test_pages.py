@@ -354,8 +354,13 @@ def test_home_without_a_layout_is_a_flat_grid(authed):
     assert "data-group-id" not in body
     assert "Ungrouped" not in body
     assert "app-group-flat" in body
-    assert _card_slugs(body) == ["html-render", "scratchpad", "host-info"]
-    assert _card_indices(body) == ["1", "2", "3"]
+    assert _card_slugs(body) == [
+        "html-render",
+        "scratchpad",
+        "host-info",
+        "timezone",
+    ]
+    assert _card_indices(body) == ["1", "2", "3", "4"]
 
 
 def test_home_renders_groups_and_ungrouped_in_display_order(authed):
@@ -381,8 +386,13 @@ def test_home_renders_groups_and_ungrouped_in_display_order(authed):
     assert 'data-group-id="g-1"' in body
     assert "Ungrouped" in body
     assert body.index('data-group-id="g-1"') < body.index("data-ungrouped")
-    assert _card_slugs(body) == ["host-info", "scratchpad", "html-render"]
-    assert _card_indices(body) == ["1", "2", "3"]
+    assert _card_slugs(body) == [
+        "host-info",
+        "scratchpad",
+        "html-render",
+        "timezone",
+    ]
+    assert _card_indices(body) == ["1", "2", "3", "4"]
 
 
 def test_home_keeps_group_array_order(authed):
@@ -402,8 +412,13 @@ def test_home_keeps_group_array_order(authed):
     body = authed.get("/").get_data(as_text=True)
 
     assert body.index("Alpha") < body.index("Beta")
-    assert _card_slugs(body) == ["scratchpad", "html-render", "host-info"]
-    assert _card_indices(body) == ["1", "2", "3"]
+    assert _card_slugs(body) == [
+        "scratchpad",
+        "html-render",
+        "host-info",
+        "timezone",
+    ]
+    assert _card_indices(body) == ["1", "2", "3", "4"]
 
 
 @pytest.mark.parametrize(
@@ -420,8 +435,13 @@ def test_corrupt_stored_layout_renders_flat(authed, app, stored):
 
     assert "data-group-id" not in body
     assert "Ungrouped" not in body
-    assert _card_slugs(body) == ["html-render", "scratchpad", "host-info"]
-    assert _card_indices(body) == ["1", "2", "3"]
+    assert _card_slugs(body) == [
+        "html-render",
+        "scratchpad",
+        "host-info",
+        "timezone",
+    ]
+    assert _card_indices(body) == ["1", "2", "3", "4"]
 
 
 def test_partial_stored_layout_puts_missing_apps_in_ungrouped(authed, app):
@@ -436,8 +456,13 @@ def test_partial_stored_layout_puts_missing_apps_in_ungrouped(authed, app):
     body = authed.get("/").get_data(as_text=True)
 
     assert "Ungrouped" in body
-    assert _card_slugs(body) == ["html-render", "scratchpad", "host-info"]
-    assert _card_indices(body) == ["1", "2", "3"]
+    assert _card_slugs(body) == [
+        "html-render",
+        "scratchpad",
+        "host-info",
+        "timezone",
+    ]
+    assert _card_indices(body) == ["1", "2", "3", "4"]
 
 
 def test_home_loads_the_home_module(authed):

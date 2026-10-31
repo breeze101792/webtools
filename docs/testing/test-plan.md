@@ -256,6 +256,51 @@ Manual frontend checklist (desktop unless stated):
     clears and the hint returns. There is exactly one status region and no
     second bottom bar.
 
+### Time Zones
+
+Owned by `tests/test_timezone.py`:
+
+- `/apps/timezone` redirects to `/setup` when unconfigured and to `/login` when
+  signed out; signed in it returns 200 with one `h1` reading `Time Zones`, the
+  page module, the icon, grouped zone options, every stable DOM hook, and no
+  inline script, style tag, or `style=` attribute. A trailing slash is accepted.
+- `GET` and `PUT /apps/timezone/api/settings` return the JSON 401 envelope when
+  unauthenticated.
+- A fresh app returns `{"cities": [], "format": "24h", "warnings": []}`.
+- Read normalization trims, drops unknown zones with `invalid_zone`, collapses
+  duplicates, truncates to 12 with `over_limit`, and maps a bad format to `24h`.
+- A valid PUT stores cities and format and returns the full canonical settings;
+  partial puts preserve the other key; unknown request keys are ignored.
+- Every validation copy in the API contract is exercised, including the order of
+  checks: shape, recognized keys, cities shape, item type, allowed set, limit,
+  duplicates, format. Failed writes leave the stored settings unchanged.
+- The registry lists the app on `/` with its description and icon.
+
+Manual browser checklist:
+
+1. Fresh account: the page seeds the browser zone with one PUT, shows the
+   first-visit hint, and adding a second city removes it.
+2. Add, remove, and set as reference send one PUT each and move focus to the
+   documented target; a forced failure leaves the list unchanged, shows the
+   save-chip error, and returns focus to the failing control.
+3. Meeting date/time inputs re-render every city, the timeline selection, the
+   working count, and the gap/fold notice. New York 2026-03-08 02:30 shows the
+   gap notice; 2026-11-01 01:30 shows the fold notice.
+4. The 24-hour toggle changes now clocks, meeting lines, summary, timeline cells,
+   and timeline headers; a forced failure reverts every time and keeps focus on
+   the checkbox.
+5. The clock ticks once per second while visible and stops while hidden; coming
+   back renders immediately. It never rebuilds the list or timeline.
+6. Clearing the date or time shows `Choose a date and time to compare.` and
+   clears the selected column. Removing all cities shows the empty state and
+   focuses `Use my time zone`; that button reseeds one city.
+7. At 320px the page does not scroll horizontally; only the timeline region
+   scrolls. Every interactive target is at least 44×44px, and the timeline
+   region is keyboard-focusable with no focusable cells.
+8. The browser cannot format a server zone: the row says
+   `Not available in this browser`, the timeline row shows `—`, and the working
+   count reports the unsupported city.
+
 ### Pages, registry, and markup
 
 - `/` lists every registry entry and links to each app page

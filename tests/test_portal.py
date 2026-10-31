@@ -24,7 +24,7 @@ def test_apps_api_lists_every_registered_app(authed):
     assert response.status_code == 200
     apps = response.get_json()["data"]["apps"]
     slugs = [app["slug"] for app in apps]
-    assert slugs == ["html-render", "scratchpad", "host-info"]
+    assert slugs == ["html-render", "scratchpad", "host-info", "timezone"]
     for app in apps:
         assert app["url"] == f"/apps/{app['slug']}"
         assert app["icon_url"] == f"/static/img/apps/{app['slug']}.svg"
@@ -37,7 +37,7 @@ def test_health_is_public_and_reports_status(client):
     data = response.get_json()["data"]
     assert data["status"] == "ok"
     assert data["version"] == config.APP_VERSION
-    assert data["apps"] == 3
+    assert data["apps"] == 4
     assert data["data_writable"] is True
 
 
@@ -310,7 +310,7 @@ def test_layout_put_returns_the_canonical_layout(authed):
     assert portal["title"] == "Web Tools"
     assert portal["layout"] == {
         "groups": [{"id": "g-1", "name": "Daily", "apps": ["scratchpad"]}],
-        "ungrouped": ["html-render", "host-info"],
+        "ungrouped": ["html-render", "host-info", "timezone"],
     }
 
 
@@ -320,7 +320,7 @@ def test_layout_put_accepts_an_empty_layout(authed):
     assert response.status_code == 200
     assert response.get_json()["data"]["portal"]["layout"] == {
         "groups": [],
-        "ungrouped": ["html-render", "scratchpad", "host-info"],
+        "ungrouped": ["html-render", "scratchpad", "host-info", "timezone"],
     }
 
 
@@ -337,7 +337,7 @@ def test_apps_api_follows_the_stored_layout(authed):
 
     assert response.status_code == 200
     slugs = [app["slug"] for app in response.get_json()["data"]["apps"]]
-    assert slugs == ["host-info", "scratchpad", "html-render"]
+    assert slugs == ["host-info", "scratchpad", "html-render", "timezone"]
 
 
 @pytest.mark.parametrize("layout_value", INVALID_LAYOUTS)
@@ -380,7 +380,7 @@ def test_portal_put_rejects_an_empty_body(authed, request_kwargs):
 def test_title_only_put_preserves_the_layout(authed):
     document = {
         "groups": [{"id": "g-1", "name": "Daily", "apps": ["host-info"]}],
-        "ungrouped": ["scratchpad", "html-render"],
+        "ungrouped": ["scratchpad", "html-render", "timezone"],
     }
     _put_layout(authed, document)
 
@@ -424,7 +424,7 @@ def test_export_normalizes_a_stored_layout_with_an_unknown_slug(authed, app):
 
     assert exported["portal"]["layout"] == {
         "groups": [{"id": "g-1", "name": "Daily", "apps": ["scratchpad"]}],
-        "ungrouped": ["html-render", "host-info"],
+        "ungrouped": ["html-render", "host-info", "timezone"],
     }
 
 
@@ -446,21 +446,24 @@ def test_export_normalizes_a_corrupt_stored_layout(authed, app, stored):
 
     assert exported["portal"]["layout"] == {
         "groups": [],
-        "ungrouped": ["html-render", "scratchpad", "host-info"],
+        "ungrouped": ["html-render", "scratchpad", "host-info", "timezone"],
     }
 
 
 def test_layout_round_trips_through_export_and_import(authed):
     original = {
         "groups": [{"id": "g-1", "name": "Daily", "apps": ["host-info"]}],
-        "ungrouped": ["scratchpad", "html-render"],
+        "ungrouped": ["scratchpad", "html-render", "timezone"],
     }
     _put_layout(authed, original)
     document = authed.get(EXPORT_PATH).get_json()["data"]["settings"]
 
     _put_layout(
         authed,
-        {"groups": [], "ungrouped": ["html-render", "scratchpad", "host-info"]},
+        {
+            "groups": [],
+            "ungrouped": ["html-render", "scratchpad", "host-info", "timezone"],
+        },
     )
     response = authed.post(IMPORT_PATH, json={"settings": document})
 
@@ -468,7 +471,7 @@ def test_layout_round_trips_through_export_and_import(authed):
     slugs = [
         app["slug"] for app in authed.get(APPS_PATH).get_json()["data"]["apps"]
     ]
-    assert slugs == ["host-info", "scratchpad", "html-render"]
+    assert slugs == ["host-info", "scratchpad", "html-render", "timezone"]
     exported = authed.get(EXPORT_PATH).get_json()["data"]["settings"]
     assert exported["portal"]["layout"] == original
 
@@ -572,7 +575,7 @@ def test_export_drops_unknown_app_entries_and_layout_slugs(authed, app):
     assert exported["apps"] == {"scratchpad": {"text": "keep me"}}
     assert exported["portal"]["layout"] == {
         "groups": [{"id": "g-1", "name": "Daily", "apps": ["scratchpad"]}],
-        "ungrouped": ["html-render", "host-info"],
+        "ungrouped": ["html-render", "host-info", "timezone"],
     }
 
     imported = authed.post(IMPORT_PATH, json={"settings": exported})
@@ -603,7 +606,7 @@ def test_get_portal_returns_the_canonical_portal(authed):
         "title": "Web Tools",
         "layout": {
             "groups": [],
-            "ungrouped": ["html-render", "scratchpad", "host-info"],
+            "ungrouped": ["html-render", "scratchpad", "host-info", "timezone"],
         },
     }
 
@@ -634,7 +637,7 @@ def test_get_portal_normalizes_the_stored_layout_and_title(authed, app):
     assert portal["title"] == "Bench Tools"
     assert portal["layout"] == {
         "groups": [{"id": "g-1", "name": "Daily", "apps": ["scratchpad"]}],
-        "ungrouped": ["html-render", "host-info"],
+        "ungrouped": ["html-render", "host-info", "timezone"],
     }
 
 
@@ -655,7 +658,7 @@ def test_get_portal_normalizes_a_corrupt_stored_layout(authed, app):
     assert portal["title"] == "Bench Tools"
     assert portal["layout"] == {
         "groups": [],
-        "ungrouped": ["html-render", "scratchpad", "host-info"],
+        "ungrouped": ["html-render", "scratchpad", "host-info", "timezone"],
     }
 
 
@@ -688,5 +691,5 @@ def test_get_portal_reflects_a_real_layout_put(authed):
     portal = response.get_json()["data"]["portal"]
     assert portal["layout"] == {
         "groups": [{"id": "g-1", "name": "Daily", "apps": ["scratchpad"]}],
-        "ungrouped": ["html-render", "host-info"],
+        "ungrouped": ["html-render", "host-info", "timezone"],
     }

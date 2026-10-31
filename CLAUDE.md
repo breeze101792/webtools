@@ -34,6 +34,9 @@ backend/
     host_info/
       __init__.py       SLUG, NAME, DESCRIPTION
       blueprint.py      example: read-only host facts
+    timezone/
+      __init__.py       SLUG, NAME, DESCRIPTION
+      blueprint.py      page with grouped zone options; settings GET/PUT
 frontend/
   templates/
     index.html          home page (app grid)
@@ -43,6 +46,7 @@ frontend/
     apps/html_render.html
     apps/scratchpad.html
     apps/host_info.html
+    apps/timezone.html
   static/css/app.css
   static/js/
     api.js              shared transport: request(), probe()
@@ -54,6 +58,7 @@ frontend/
     apps/html-render/   client.js, state.js, ui.js, index.js
     apps/scratchpad/    index.js
     apps/host-info/     index.js
+    apps/timezone/      time.js, state.js, render.js, index.js
 tests/                  pytest suite; conftest.py owns isolation
 docs/                   design documents, indexed by docs/README.md
 data/                   runtime state, gitignored

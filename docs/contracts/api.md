@@ -265,6 +265,72 @@ deduplicated in order.
   a `..` or dot component, or an empty `rel`
 - 413 larger than `MAX_TOOL_BYTES`
 
+## Time Zones — `/apps/timezone`
+
+Both API routes require the session and return the portal envelope.
+
+### `GET /apps/timezone/api/settings`
+
+```json
+{
+  "ok": true,
+  "data": {
+    "cities": ["America/New_York", "Europe/London"],
+    "format": "24h",
+    "warnings": [
+      { "code": "invalid_zone", "zone": "Mars/Olympus" },
+      { "code": "over_limit", "dropped": 3 }
+    ]
+  }
+}
+```
+
+Read normalization runs on every read and never writes storage:
+
+1. `cities` is a list; anything else reads as `[]`.
+2. Keep non-empty strings after trimming.
+3. Drop zones not in `zoneinfo.available_timezones()` and add an `invalid_zone`
+   warning. When the server has no zone data at all, stored zones are kept
+   unvalidated so the browser can still try to render them.
+4. Collapse duplicates by first occurrence, with no warning.
+5. Truncate to 12 and add an `over_limit` warning with the dropped count.
+6. `format` other than `12h`/`24h` reads as `24h`, with no warning.
+
+A fresh app returns `{ "cities": [], "format": "24h", "warnings": [] }`.
+
+### `PUT /apps/timezone/api/settings`
+
+Request is a JSON object with at least one of `cities` and `format`; unknown keys
+are ignored. The response is the full canonical `{cities, format}`. Nothing is
+written unless the whole body is valid.
+
+```json
+{ "cities": ["America/New_York", "Europe/London"], "format": "12h" }
+```
+
+Checks run in this order:
+
+| Check | Status | Error copy |
+| --- | --- | --- |
+| Body is not a JSON object | 400 | `Request must be a JSON object` |
+| No `cities` or `format` key | 400 | `At least one of cities or format is required` |
+| `cities` is not a list | 400 | `Cities must be a list of time zones` |
+| An item is not a non-empty string | 400 | `Each city must be a time zone name` |
+| An item is not an allowed zone | 400 | `Unknown time zone: {zone}` |
+| More than 12 items | 400 | `You can compare up to 12 cities` |
+| A duplicate item | 400 | `Each city must be different` |
+| `format` is not `12h` or `24h` | 400 | `Format must be "12h" or "24h"` |
+| Unauthenticated | 401 | The shared auth envelope |
+
+A partial body updates only the supplied key. The response still carries both
+keys, using the normalized stored value for the missing one.
+
+### `GET /apps/timezone` — page
+
+Renders the app. Signed-out requests redirect to `/login`; an unconfigured
+portal redirects to `/setup`. The page renders the grouped zone `<option>` list
+from the server; the zone list is not an endpoint.
+
 ## Portal pages
 
 | Path | Auth | Behavior |

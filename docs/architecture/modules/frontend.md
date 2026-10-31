@@ -140,6 +140,20 @@ apps/<name>.html   extends app_base; content + module script only
 partials/palette.html
 ```
 
+## Time Zones modules
+
+`static/js/apps/timezone/` splits the page by job:
+
+| File | Responsibility |
+| --- | --- |
+| `time.js` | Pure time math: `Intl` wall clocks and offsets, DST gap/fold resolution, formatting, classification, timeline construction, browser zone/format detection |
+| `state.js` | State shape, settings GET/PUT calls, canonical adoption, warning copy, reference and city-count helpers |
+| `render.js` | DOM construction for the summary, city rows, meeting block, timeline, legend toggles, save chip, and tick updates |
+| `index.js` | Wiring: load/retry, first-visit seeding, city mutations, format toggle, meeting inputs, Now, visibility-aware clock |
+
+The clock tick updates only the summary clock and each row's Now block. It never
+rebuilds the city list or timeline, so focus survives.
+
 ## HTML Renderer modules
 
 `client.js` (endpoints, `toolUrl`), `state.js`, `ui.js` (pure render),

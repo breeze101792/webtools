@@ -20,6 +20,7 @@ filesystem; no ORM, no DB server.
 | `backend/apps/html_render/` | Renderer page, API, tool serving |
 | `backend/apps/scratchpad/` | Worked example: page, GET/PUT of one settings key |
 | `backend/apps/host_info/` | Example: read-only host facts |
+| `backend/apps/timezone/` | Time Zones page with server-rendered grouped zone options; settings GET/PUT with read normalization and strict write validation |
 
 No service layer. Shared logic is `util.py`; a second app reuses it rather than
 growing an abstraction.

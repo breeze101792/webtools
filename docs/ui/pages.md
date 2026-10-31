@@ -262,6 +262,47 @@ error in the status line, session expiry redirect.
 - Footer row: word/char count, save state, Save button.
 - Saved text is rendered escaped into the textarea on load.
 
+## `/apps/timezone`
+
+```
+│ ← [icon] Time Zones                           [Ctrl K] [shaowu ▾] │
+├──────────────────────────────────────────────────────────────────┤
+│ REFERENCE: New York · 09:12:44 · Mon 9 Mar 2026 · UTC-04:00      │
+│ 2 cities                                          [x] 24-hour    │
+│                                                                  │
+│ CITIES ────────────────────────────── Add a city [ … ▾] ● Saved. │
+│ ┌ New York  Now …  At meeting …  [Remove]                       │ │
+│ │ London    Now …  At meeting …  [Set as reference] [Remove]     │ │
+│ └──────────────────────────────────────────────────────────────┘ │
+│ MEETING TIME                                                     │
+│ Date in New York [ 2026-03-09 ] Time in New York [ 09:12 ] [Now] │
+│ Meeting: Mon 9 Mar 2026, 09:12 in New York.                      │
+│ Working hours in 2 of 2 cities.                                  │
+│ TIMELINE                                                         │
+│ [ sticky city column · 24 hourly columns, scrolls horizontally ] │
+│ LEGEND                                                           │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+- One summary strip, then four sections: Cities, Meeting time, Timeline,
+  Legend.
+- The city list is one surface with a row per city: identity, Now, At meeting,
+  and actions. The reference row is tinted and has a left accent bar. The add
+  select is grouped by IANA area and disables zones already chosen; at 12 the
+  select is disabled and the limit note appears.
+- Meeting controls are date and time in the reference city plus Now. The summary
+  line, working count, and gap/fold notice sit below them. With zero cities they
+  are disabled and the empty state offers `Use my time zone`.
+- The timeline is a real table with a sticky city column and a focusable scroll
+  region. Its first column and 24 hourly columns start at local 00:00 in the
+  reference city; the selected meeting hour carries `aria-current="time"`.
+- The clock ticks every second only while visible and updates text nodes without
+  rebuilding the list or timeline.
+- Loading shows three skeleton rows; load error is one alert with Retry; save
+  failures keep the previous state and report in the section-head chip.
+- At 320px only the timeline region scrolls. City rows stack, and every target
+  keeps a 44px hit area.
+
 ## `/apps/host-info`
 
 - Header row: "This machine", Refresh.
@@ -288,6 +329,7 @@ error in the status line, session expiry redirect.
 | `↑`/`↓`, `Home`/`End`, `Enter`, `Space` | file list | move and open |
 | `Esc` | file filter | clear it |
 | `Ctrl`/`Cmd`+`S` | scratchpad | save now |
+| Arrow keys | timezone timeline region | scroll the timeline horizontally |
 | `←`/`→` | resizer | resize the rail |
 | `Esc` | full screen | leave full screen |
 
@@ -295,6 +337,8 @@ error in the status line, session expiry redirect.
 
 - Below 760px the renderer becomes rows: rail above pane, resizer hidden, edge
   strip horizontal.
+- Time Zones stacks city rows below 760px and wraps actions below 420px. The
+  timeline keeps its sticky first column; only its own region scrolls.
 - Home grid drops to one column via `minmax` + available width.
 - Palette width is `min(560px, 100vw - 32px)`.
 - Settings: one 960px column per subpage; 16px page padding below 720px and

@@ -436,6 +436,126 @@ line; `.app-row-group` is `--text` at weight 550, and `.app-row-desc` is muted.
 `--radius-sm`. Up/down are `.icon-button`s disabled at the section's ends. Long
 text wraps; rows drop to one column below 560px and the select goes full width.
 
+## Time Zones
+
+Full design: `docs/ui/timezone.md`; mockup: `docs/design/timezone.html`. Every
+rule is scoped under `.timezone`.
+
+Summary band:
+
+```html
+<section class="tz-summary" id="tz-summary" aria-label="Summary">
+  <div class="tz-summary-main">
+    <p class="tz-summary-reference" id="tz-reference">Reference: New York</p>
+    <p class="tz-summary-clock">
+      <span class="tz-clock" id="tz-clock">09:12:44</span>
+      <span class="tz-summary-date" id="tz-today">Mon 9 Mar 2026</span>
+      <span class="tz-summary-offset" id="tz-offset">UTC-04:00</span>
+    </p>
+  </div>
+  <p class="tz-summary-count" id="tz-count">2 cities</p>
+  <label class="tz-format"><input type="checkbox" id="tz-format"> 24-hour time</label>
+</section>
+```
+
+`.tz-summary` is `--surface-2` with a border and `--radius-md`. The clock is
+mono, 14px, medium, tabular. Date and offset are 12.5px muted; the offset is
+mono. The format checkbox is 16px inside a 44px label.
+
+Section head:
+
+```html
+<div class="tz-section-head">
+  <h2 class="tz-heading">Cities</h2>
+  <span class="tz-rule" aria-hidden="true"></span>
+  <div class="tz-add">
+    <label class="tz-add-label" for="tz-add">Add a city</label>
+    <select id="tz-add">…</select>
+  </div>
+  <span class="save-chip" id="tz-save-state" role="status" aria-live="polite"></span>
+</div>
+```
+
+`.tz-heading` is 14px/550 sentence case; `.tz-rule` is a 1px filler. The add
+select is 44px and caps at 280px. The save chip reuses `.save-chip`; an empty
+chip is visually hidden.
+
+City row:
+
+```html
+<li class="tz-city tz-city--reference" tabindex="-1">
+  <div class="tz-city-identity">
+    <h3 class="tz-city-name">New York</h3>
+    <code class="tz-city-zone">America/New_York</code>
+  </div>
+  <div class="tz-city-block tz-city-now">…</div>
+  <div class="tz-city-block tz-city-meeting">…</div>
+  <div class="tz-city-actions">
+    <button class="ghost" aria-label="Set London as the reference">Set as reference</button>
+    <button class="ghost tz-danger" aria-label="Remove London">Remove</button>
+  </div>
+</li>
+```
+
+The list is one bordered surface. Rows are a four-column grid at desktop and
+stack below 760px; below 420px actions become a row under the identity. Block
+labels are 12.5px uppercase muted; times are mono 14px tabular; dates and meta
+are 12.5px muted. The reference row gets `--surface-2` and a 2px accent bar.
+Badges use `.tz-badge--work`, `.tz-badge--off`, and `.tz-badge--night`.
+
+Meeting controls:
+
+```html
+<div class="tz-meeting-controls">
+  <div class="tz-field tz-field--date"><label for="tz-date">Date in New York</label><input type="date" id="tz-date"></div>
+  <div class="tz-field tz-field--time"><label for="tz-time">Time in New York</label><input type="time" id="tz-time" step="60"></div>
+  <button class="ghost" id="tz-now">Now</button>
+</div>
+<p class="tz-meeting-summary" id="tz-meeting-summary"></p>
+<p class="tz-working-count"></p>
+<p class="tz-notice" id="tz-notice" role="status" hidden></p>
+```
+
+Inputs and Now are 44px. The summary is 14px/550; the count and notice are
+12.5px muted. The notice has a top hairline and is hidden when there is no gap
+or fold.
+
+Timeline:
+
+```html
+<div class="tz-timeline-scroll" id="tz-timeline-scroll" role="region" tabindex="0">
+  <table class="tz-table" id="tz-timeline">
+    <thead><tr><th class="tz-corner" scope="col">…</th><th class="tz-hour" scope="col">09</th>…</tr></thead>
+    <tbody><tr><th class="tz-row-head" scope="row">New York</th><td class="tz-cell tz-cell--work">09</td>…</tr></tbody>
+  </table>
+</div>
+```
+
+The scroll region owns horizontal overflow. The table uses separate borders and
+2px spacing. The first column is sticky at 132px. Cells are 40px, mono 12.5px.
+`.tz-cell--work`, `.tz-cell--off`, and `.tz-cell--night` carry the
+classification; `.tz-cell--weekend` adds a dashed outline;
+`.tz-cell--selected` adds a 2px accent ring and weight. `.tz-daymark` is a 9px
+superscript. The selected header carries `aria-current="time"` and a small
+marker. No cell is focusable.
+
+Legend:
+
+```html
+<ul class="tz-legend">
+  <li><span class="tz-swatch tz-cell--work" aria-hidden="true"></span>Working hours — 09:00–17:59, Monday–Friday</li>
+  …
+</ul>
+```
+
+16px swatches, flex wrap, 12.5px text. The weekend swatch uses the dashed
+outline; the selected swatch uses the 2px ring.
+
+States: `.tz-skeleton` rows during loading; `#tz-load-error` is a bordered alert
+with Retry; `#tz-empty` is a bordered block with a title, sentence, and primary
+button. `.tz-warning-line` carries a 2px danger bar. `.tz-hint` and `.tz-limit`
+are 12.5px muted.
+
 ## Info grid
 
 ```html

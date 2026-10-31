@@ -8,12 +8,15 @@ point it at a folder, list the HTML files, open one.
 | --- | --- |
 | [requirements/overview.md](requirements/overview.md) | Goal, scope, non-goals, acceptance criteria |
 | [requirements/settings-unified.md](requirements/settings-unified.md) | Settings: two-subpage IA, save model, states, copy deck, accessibility, API impact, acceptance criteria |
+| [requirements/timezone-app.md](requirements/timezone-app.md) | Time Zones: goal, scope, flows, time model, states, copy, accessibility, API, acceptance criteria |
 | [ui/pages.md](ui/pages.md) | Pages, layout, keyboard, every view state |
 | [ui/settings-unified.md](ui/settings-unified.md) | Settings: shared shell, tab nav, components, states, responsive, accessibility, CSS contract |
+| [ui/timezone.md](ui/timezone.md) | Time Zones: page anatomy, city rows, meeting controls, timeline classes, states, responsive, accessibility, CSS contract |
 | [ui/tokens.md](ui/tokens.md) | The complete design token set |
 | [ui/components.md](ui/components.md) | Component markup and classes |
 | [ui/settings-redesign.md](ui/settings-redesign.md) | Home-page design (no visible management buttons; right-click menu). Its Settings hub and subpage are retired by ui/settings-unified.md |
 | [design/settings-unified.html](design/settings-unified.html) | Settings mockup: General and Apps & groups screens, title and save states, loading, load error, empty groups, empty registry, 12-group limit, rename error, dark theme, four widths |
+| [design/timezone.html](design/timezone.html) | Time Zones mockup: desktop and mobile frames, summary band, city rows, meeting controls, timeline, legend, dark theme |
 | [design/settings-redesign.html](design/settings-redesign.html) | Earlier two-page Settings mockup; its Settings screens are superseded by design/settings-unified.html. Home screens remain a reference |
 | [architecture/overview.md](architecture/overview.md) | System map, request and settings lifecycle, operations |
 | [architecture/decisions.md](architecture/decisions.md) | Numbered decisions with rejected alternatives |
