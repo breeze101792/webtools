@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 
-{% block title %}webtools{% endblock %}
+{% block title %}{{ brand }}{% endblock %}
 {% block body_class %}home-page{% endblock %}
 {% block body_attrs %}data-auth="true"{% endblock %}
 
 {% block content %}
 <header class="bar">
-  <h1 class="brand">webtools</h1>
+  <h1 class="brand" data-brand>{{ brand }}</h1>
   <span class="grow"></span>
   <nav class="bar-nav" aria-label="Portal">
     <button type="button" class="ghost palette-open" data-palette-open

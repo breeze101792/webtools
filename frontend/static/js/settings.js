@@ -3,7 +3,30 @@ import { setStatus } from "./shell.js";
 
 const exportButton = document.getElementById("export-button");
 const importInput = document.getElementById("import-input");
+const portalForm = document.getElementById("portal-form");
+const portalTitle = document.getElementById("portal-title");
+const portalError = document.getElementById("portal-error");
 const EXPORT_FILENAME = "webtools-settings.json";
+
+if (portalForm) {
+  portalForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    portalError.textContent = "";
+    try {
+      const data = await request("PUT", "/api/settings/portal", {
+        title: portalTitle.value,
+      });
+      portalTitle.value = data.portal.title;
+      document.querySelectorAll("[data-brand]").forEach((node) => {
+        node.textContent = data.portal.title;
+      });
+      document.title = `Settings — ${data.portal.title}`;
+      setStatus("Title saved.");
+    } catch (error) {
+      portalError.textContent = error.message;
+    }
+  });
+}
 
 exportButton.addEventListener("click", async () => {
   exportButton.disabled = true;

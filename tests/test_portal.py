@@ -143,3 +143,71 @@ def test_settings_document_round_trips_through_json(authed):
     document = authed.get(EXPORT_PATH).get_json()["data"]["settings"]
 
     assert json.loads(json.dumps(document)) == document
+
+
+def test_default_brand_is_web_tools(client):
+    body = client.get("/setup").get_data(as_text=True)
+
+    assert "Web Tools" in body
+
+
+def test_brand_appears_on_home_and_app_pages(authed):
+    home = authed.get("/").get_data(as_text=True)
+    app_page = authed.get("/apps/scratchpad").get_data(as_text=True)
+
+    assert '<h1 class="brand" data-brand>Web Tools</h1>' in home
+    assert "<title>Scratchpad — Web Tools</title>" in app_page
+
+
+def test_portal_title_can_be_changed(authed):
+    response = authed.put("/api/settings/portal", json={"title": "Bench Tools"})
+
+    assert response.status_code == 200
+    assert response.get_json()["data"]["portal"]["title"] == "Bench Tools"
+    assert "Bench Tools" in authed.get("/").get_data(as_text=True)
+    assert "<title>Bench Tools</title>" in authed.get("/").get_data(as_text=True)
+
+
+def test_portal_title_is_trimmed(authed):
+    response = authed.put("/api/settings/portal", json={"title": "  Bench  "})
+
+    assert response.get_json()["data"]["portal"]["title"] == "Bench"
+
+
+def test_portal_title_rejects_empty(authed):
+    response = authed.put("/api/settings/portal", json={"title": "   "})
+
+    assert response.status_code == 400
+
+
+def test_portal_title_rejects_too_long(authed, monkeypatch):
+    from backend import config
+
+    monkeypatch.setattr(config, "MAX_BRAND_LEN", 5)
+
+    response = authed.put("/api/settings/portal", json={"title": "too long"})
+
+    assert response.status_code == 400
+
+
+def test_portal_title_rejects_non_string(authed):
+    response = authed.put("/api/settings/portal", json={"title": 5})
+
+    assert response.status_code == 400
+
+
+def test_portal_title_requires_auth(client):
+    response = client.put("/api/settings/portal", json={"title": "X"})
+
+    assert response.status_code == 401
+
+
+def test_portal_title_survives_export_and_import(authed):
+    authed.put("/api/settings/portal", json={"title": "Bench Tools"})
+    document = authed.get(EXPORT_PATH).get_json()["data"]["settings"]
+    assert document["portal"]["title"] == "Bench Tools"
+
+    authed.put("/api/settings/portal", json={"title": "Other"})
+    authed.post(IMPORT_PATH, json={"settings": document})
+
+    assert authed.get("/").get_data(as_text=True).count("Bench Tools") >= 1

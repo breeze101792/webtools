@@ -12,7 +12,8 @@ under it, and it opens the one you pick in a sandboxed iframe.
 - First run creates one account; later runs ask for it.
 - `/` lists the apps from the code registry. Press `1`–`9` to open one.
 - `Ctrl`/`Cmd`+`K` opens a command palette on any signed-in page.
-- `/settings` exports and imports every app's state as one JSON file.
+- `/settings` sets the top-bar title and exports/imports every app's state as
+  one JSON file.
 - `/healthz` reports status, version, and app count for uptime checks.
 - An app lives at `/apps/<slug>` with its API at `/apps/<slug>/api/`.
 - The renderer scans an absolute folder path recursively for `.html`/`.htm`,

@@ -32,6 +32,44 @@ window.addEventListener("unhandledrejection", () => {
   setStatus("A background request failed.", "error");
 });
 
+const THEME_KEY = "webtools:theme";
+const THEME_ORDER = ["auto", "light", "dark"];
+const THEME_LABELS = { auto: "Auto", light: "Light", dark: "Dark" };
+const themeToggle = document.getElementById("theme-toggle");
+const themeLabel = themeToggle ? themeToggle.querySelector(".theme-label") : null;
+
+function paintTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  if (!themeToggle) {
+    return;
+  }
+  const next = THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length];
+  themeLabel.textContent = THEME_LABELS[theme];
+  themeToggle.setAttribute(
+    "aria-label",
+    `Theme: ${THEME_LABELS[theme]}. Switch to ${THEME_LABELS[next]}.`
+  );
+  themeToggle.dataset.theme = theme;
+}
+
+function setTheme(theme) {
+  paintTheme(theme);
+  try {
+    window.localStorage.setItem(THEME_KEY, theme);
+  } catch (error) {
+    // Storage is optional; the choice still applies for this page.
+  }
+}
+
+if (themeToggle) {
+  paintTheme(document.documentElement.dataset.theme || "auto");
+  themeToggle.addEventListener("click", () => {
+    const current = document.documentElement.dataset.theme || "auto";
+    const next = THEME_ORDER[(THEME_ORDER.indexOf(current) + 1) % THEME_ORDER.length];
+    setTheme(next);
+  });
+}
+
 const userMenu = document.querySelector("[data-user-menu]");
 if (userMenu) {
   const button = userMenu.querySelector(".user-menu-button");

@@ -159,7 +159,7 @@ def test_settings_document_is_namespaced(authed, app, tool_tree):
     _put_settings(authed, {"root": str(tool_tree)})
 
     document = json.loads((app.data_directory / "settings.json").read_text(encoding="utf-8"))
-    assert set(document) == {"version", "apps"}
+    assert set(document) == {"version", "portal", "apps"}
     assert document["apps"]["html-render"]["root"] == str(tool_tree)
 
 

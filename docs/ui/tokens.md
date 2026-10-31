@@ -4,6 +4,19 @@ The complete set. Light values on `:root`, dark overrides in
 `prefers-color-scheme: dark`. `color-scheme: light dark` is set so form controls
 follow the theme.
 
+## Themes
+
+Three modes: `light`, `dark`, and `auto`.
+
+- `theme.js` runs in `<head>` before the stylesheet and sets
+  `<html data-theme="light|dark|auto">` from `localStorage["webtools:theme"]`,
+  defaulting to `auto`. This prevents a flash of the wrong theme.
+- `auto` follows `prefers-color-scheme` through a media query that excludes an
+  explicit `light` choice.
+- An explicit choice overrides the system in both directions.
+- `color-scheme` is set per mode so form controls and scrollbars match.
+- The choice is stored per browser, not in `data/settings.json`.
+
 ## Color
 
 | Token | Light | Dark | Use |

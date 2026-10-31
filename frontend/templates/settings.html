@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Settings — webtools{% endblock %}
+{% block title %}Settings — {{ brand }}{% endblock %}
 {% block body_class %}app-page{% endblock %}
 {% block body_attrs %}data-auth="true"{% endblock %}
 
@@ -13,6 +13,16 @@
 </header>
 
 <main class="settings">
+  <section class="settings-card">
+    <h2 class="settings-title">Portal</h2>
+    <form id="portal-form" class="stack" autocomplete="off">
+      <label for="portal-title">Top-bar title</label>
+      <input id="portal-title" type="text" maxlength="40" value="{{ brand }}" required>
+      <p id="portal-error" class="form-error" role="alert"></p>
+      <button type="submit" class="primary">Save title</button>
+    </form>
+  </section>
+
   <section class="settings-card">
     <h2 class="settings-title">Data</h2>
     <p class="muted">One JSON file holds every app's settings. Export it before an upgrade; import it to restore.</p>

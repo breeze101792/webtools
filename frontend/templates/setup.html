@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Setup — webtools{% endblock %}
+{% block title %}Setup — {{ brand }}{% endblock %}
 {% block body_class %}centered{% endblock %}
 
 {% block content %}
 <main class="card">
-  <h1 class="brand">webtools</h1>
+  <h1 class="brand">{{ brand }}</h1>
   <p class="muted">Create the account for this portal.</p>
   <form id="setup-form" class="stack" autocomplete="on"
         data-min-password-length="{{ min_password_length }}">

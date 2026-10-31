@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Log in — webtools{% endblock %}
+{% block title %}Log in — {{ brand }}{% endblock %}
 {% block body_class %}centered{% endblock %}
 
 {% block content %}
 <main class="card">
-  <h1 class="brand">webtools</h1>
+  <h1 class="brand">{{ brand }}</h1>
   <form id="login-form" class="stack" autocomplete="on">
     <label for="username">Username</label>
     <input id="username" name="username" type="text" autocomplete="username" required>

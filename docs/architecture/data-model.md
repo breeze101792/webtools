@@ -27,6 +27,7 @@ One document, namespaced by app slug so apps cannot collide.
 ```json
 {
   "version": 1,
+  "portal": { "title": "Web Tools" },
   "apps": {
     "html-render": {
       "root": "/home/shaowu/tools",
@@ -40,6 +41,8 @@ One document, namespaced by app slug so apps cannot collide.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `version` | int | Document shape version, currently `1` |
+| `portal` | object | Portal-wide settings |
+| `portal.title` | string | Top-bar title, 1–40 characters, default `Web Tools` |
 | `apps` | object | One entry per app slug |
 | `apps.<slug>.root` | string \| null | Absolute scanned folder |
 | `apps.<slug>.last_tool` | string \| null | Path relative to `root`, used only if the file still exists |

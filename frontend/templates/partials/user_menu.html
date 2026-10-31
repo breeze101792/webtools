@@ -9,6 +9,16 @@
     </svg>
   </button>
   <div id="user-menu-list" class="menu" role="menu" hidden>
+    <button type="button" id="theme-toggle" class="menu-item theme-toggle" role="menuitem"
+            aria-label="Theme: Auto. Switch to Light.">
+      <svg class="theme-icon" viewBox="0 0 16 16" width="14" height="14"
+           aria-hidden="true" focusable="false">
+        <circle cx="8" cy="8" r="5.6"></circle>
+        <path class="theme-icon-half" d="M8 2.4a5.6 5.6 0 0 0 0 11.2z"></path>
+      </svg>
+      <span class="theme-label">Auto</span>
+    </button>
+    <div class="menu-sep" role="separator"></div>
     <a class="menu-item" role="menuitem" href="/settings">Settings</a>
     <button type="button" id="logout-button" class="menu-item" role="menuitem">Log out</button>
   </div>

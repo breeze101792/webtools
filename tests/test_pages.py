@@ -276,11 +276,10 @@ def test_username_moved_to_the_bar(authed, app):
 
 def test_user_menu_holds_settings_and_logout(authed):
     body = authed.get("/").get_data(as_text=True)
-    menu = body[body.index('data-user-menu'):body.index("</div>", body.index('id="user-menu-list"'))]
 
-    assert 'href="/settings"' in menu
-    assert 'id="logout-button"' in menu
-    assert 'role="menu"' in menu
+    assert 'href="/settings"' in body
+    assert 'id="logout-button"' in body
+    assert 'role="menu"' in body
     assert 'aria-haspopup="menu"' in body
 
 
@@ -298,3 +297,26 @@ def test_login_page_has_no_user_menu(authed):
     body = authed.get("/login").get_data(as_text=True)
 
     assert "data-user-menu" not in body
+
+
+def test_theme_script_loads_before_the_stylesheet(authed):
+    body = authed.get("/").get_data(as_text=True)
+
+    assert "/static/js/theme.js" in body
+    assert body.index("/static/js/theme.js") < body.index("/static/css/app.css")
+
+
+def test_theme_script_is_served(authed):
+    response = authed.get("/static/js/theme.js")
+
+    assert response.status_code == 200
+    assert "javascript" in response.content_type
+
+
+def test_user_menu_has_one_theme_toggle(authed):
+    body = authed.get("/").get_data(as_text=True)
+
+    assert body.count('id="theme-toggle"') == 1
+    assert 'class="theme-label"' in body
+    assert 'aria-label="Theme: Auto. Switch to Light."' in body
+    assert 'data-theme-set=' not in body

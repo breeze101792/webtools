@@ -20,7 +20,8 @@ content and its module.
 - Header height 52px, hairline bottom border.
 - Left: back arrow to `/`, app icon, app name.
 - Right: palette button, then a user menu showing the signed-in name.
-  The menu holds Settings and Log out.
+  The menu holds one theme toggle that cycles Auto → Light → Dark, Settings,
+  and Log out.
 - The status line is `role="status"`, `aria-live="polite"`. It is hidden while
   empty and shows errors in `--danger`.
 - The palette is a `<dialog>` in the document flow of every page. On
@@ -63,6 +64,8 @@ content and its module.
 
 ## `/settings`
 
+- Portal card: one text input for the top-bar title, 1–40 characters, and a
+  Save title button. Saving updates the top bar and page title immediately.
 - Data card: export and import buttons, one sentence about backups.
 - About card: version, app count, data directory.
 - Export downloads `webtools-settings.json`. Import reads a file, validates

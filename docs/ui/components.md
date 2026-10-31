@@ -135,11 +135,21 @@ Dialog backdrop is a 45% dark wash. Selected row uses `--accent-soft`.
     <svg class="user-menu-chevron" …></svg>
   </button>
   <div class="menu" role="menu" hidden>
+    <button id="theme-toggle" class="menu-item theme-toggle" role="menuitem"
+            aria-label="Theme: Auto. Switch to Light.">
+      <svg class="theme-icon" viewBox="0 0 16 16" width="14" height="14">…</svg>
+      <span class="theme-label">Auto</span>
+    </button>
+    <div class="menu-sep" role="separator"></div>
     <a class="menu-item" role="menuitem" href="/settings">Settings</a>
     <button class="menu-item" role="menuitem" id="logout-button">Log out</button>
   </div>
 </div>
 ```
+
+One toggle, not three buttons. Each click cycles `Auto → Light → Dark → Auto`,
+updates the label and `aria-label` ("Theme: Light. Switch to Dark."), sets
+`data-theme` on `<html>`, and writes `localStorage["webtools:theme"]`.
 
 Right-aligned in the bar. The name truncates at 160px. The chevron flips while
 open. `shell.js` opens and closes it; it closes on outside click and `Escape`.

@@ -67,15 +67,26 @@ Request `{ "username": "shaowu", "password": "…" }`
 - 200 list in registry order
 - 401 JSON when unauthenticated
 
+### `PUT /api/settings/portal` — auth
+
+Request `{ "title": "Bench Tools" }`.
+
+- 200 `{ "ok": true, "data": { "portal": { "title": "Bench Tools" } } }`
+- 400 empty after trim, longer than 40 characters, non-string, or control chars
+- 401 JSON when unauthenticated
+
+The title renders in the top bar of every page and in every page title.
+
 ### `GET /api/settings/export` — auth
 
 ```json
-{ "ok": true, "data": { "settings": { "version": 1, "apps": { "scratchpad": { "text": "…" } } } } }
+{ "ok": true, "data": { "settings": { "version": 1, "portal": { "title": "Web Tools" }, "apps": { "scratchpad": { "text": "…" } } } } }
 ```
 
 ### `POST /api/settings/import` — auth
 
-Request `{ "settings": { "version": 1, "apps": { … } } }`.
+Request `{ "settings": { "version": 1, "portal": { "title": "…" }, "apps": { … } } }`.
+`portal` is optional in an import; when absent the title resets to the default.
 
 - 200 `{ "ok": true, "data": { "imported": true } }` after an atomic write
 - 400 when `settings` is missing, not an object, has an unsupported `version`,

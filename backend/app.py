@@ -5,7 +5,7 @@ import time
 
 from flask import Flask, g, jsonify, request
 
-from . import config
+from . import config, db
 from .apps import APPS
 from .blueprints.auth import bp as auth_bp
 from .blueprints.health import bp as health_bp
@@ -64,6 +64,10 @@ def create_app(data_dir=None):
     app.register_blueprint(health_bp)
     for entry in APPS:
         app.register_blueprint(entry.blueprint)
+
+    @app.context_processor
+    def _brand():
+        return {"brand": db.get_portal_settings()["title"]}
 
     @app.before_request
     def _request_start():
