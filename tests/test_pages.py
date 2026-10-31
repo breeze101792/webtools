@@ -221,3 +221,80 @@ def test_app_icon_is_served(authed):
 
     assert response.status_code == 200
     assert response.content_type.startswith("image/svg+xml")
+
+
+def test_home_loads_the_shell_and_palette(authed):
+    body = authed.get("/").get_data(as_text=True)
+
+    assert "/static/js/shell.js" in body
+    assert 'id="palette"' in body
+    assert 'id="palette-input"' in body
+    assert "data-palette-open" in body
+
+
+def test_home_has_number_shortcuts(authed):
+    body = authed.get("/").get_data(as_text=True)
+
+    assert 'data-index="1"' in body
+    assert 'class="app-kbd"' in body
+
+
+def test_home_has_one_logout_and_one_status_region(authed):
+    body = authed.get("/").get_data(as_text=True)
+
+    assert body.count('id="logout-button"') == 1
+    assert body.count('id="status"') == 1
+
+
+def test_app_page_loads_the_shell_and_palette(authed):
+    body = authed.get(RENDERER_PATH).get_data(as_text=True)
+
+    assert "/static/js/shell.js" in body
+    assert 'id="palette"' in body
+    assert body.count('id="logout-button"') == 1
+    assert body.count('id="status"') == 1
+
+
+def test_login_page_has_no_palette_button(authed):
+    authed.post("/api/auth/logout")
+
+    body = authed.get("/login").get_data(as_text=True)
+
+    assert 'data-auth="false"' in body
+    assert "data-palette-open" not in body
+
+
+def test_username_moved_to_the_bar(authed, app):
+    body = authed.get("/").get_data(as_text=True)
+    header = body[body.index("<header"):body.index("</header>")]
+    main = body[body.index("<main"):body.index("</main>")]
+
+    assert app.credentials["username"] in header
+    assert 'class="user-name"' in header
+    assert app.credentials["username"] not in main
+
+
+def test_user_menu_holds_settings_and_logout(authed):
+    body = authed.get("/").get_data(as_text=True)
+    menu = body[body.index('data-user-menu'):body.index("</div>", body.index('id="user-menu-list"'))]
+
+    assert 'href="/settings"' in menu
+    assert 'id="logout-button"' in menu
+    assert 'role="menu"' in menu
+    assert 'aria-haspopup="menu"' in body
+
+
+def test_app_page_has_the_user_menu(authed):
+    body = authed.get(RENDERER_PATH).get_data(as_text=True)
+
+    assert 'data-user-menu' in body
+    assert 'class="user-name"' in body
+    assert 'href="/settings"' in body
+
+
+def test_login_page_has_no_user_menu(authed):
+    authed.post("/api/auth/logout")
+
+    body = authed.get("/login").get_data(as_text=True)
+
+    assert "data-user-menu" not in body

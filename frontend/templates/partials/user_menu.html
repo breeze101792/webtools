@@ -1,0 +1,15 @@
+{% set user_name = session.get("username") %}
+<div class="user-menu" data-user-menu>
+  <button type="button" class="ghost user-menu-button" aria-haspopup="menu"
+          aria-expanded="false" aria-controls="user-menu-list">
+    <span class="user-name">{{ user_name }}</span>
+    <svg class="user-menu-chevron" viewBox="0 0 12 12" width="12" height="12"
+         aria-hidden="true" focusable="false">
+      <path d="M2.5 4.5 6 8l3.5-3.5"></path>
+    </svg>
+  </button>
+  <div id="user-menu-list" class="menu" role="menu" hidden>
+    <a class="menu-item" role="menuitem" href="/settings">Settings</a>
+    <button type="button" id="logout-button" class="menu-item" role="menuitem">Log out</button>
+  </div>
+</div>

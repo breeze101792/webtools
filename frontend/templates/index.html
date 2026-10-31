@@ -1,38 +1,47 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>webtools</title>
-  <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
-  <link rel="stylesheet" href="/static/css/app.css">
-  <script type="module" src="/static/js/home.js"></script>
-</head>
-<body>
-  <header class="bar">
-    <h1 class="brand">webtools</h1>
-    <span class="grow"></span>
-    <span class="muted">{{ username }}</span>
-    <button type="button" id="logout-button" class="ghost">Log out</button>
-  </header>
+{% extends "base.html" %}
 
-  <main class="home">
+{% block title %}webtools{% endblock %}
+{% block body_class %}home-page{% endblock %}
+{% block body_attrs %}data-auth="true"{% endblock %}
+
+{% block content %}
+<header class="bar">
+  <h1 class="brand">webtools</h1>
+  <span class="grow"></span>
+  <nav class="bar-nav" aria-label="Portal">
+    <button type="button" class="ghost palette-open" data-palette-open
+            aria-label="Open the command palette">
+      <kbd>Ctrl</kbd><kbd>K</kbd>
+    </button>
+    {% include "partials/user_menu.html" %}
+  </nav>
+</header>
+
+<main class="home">
+  <div class="home-head">
     <h2 class="home-title">Apps</h2>
-    <ul class="app-grid">
-      {% for app in apps %}
-      <li class="app-item">
-        <a class="app-card" href="{{ app.url }}">
-          <span class="app-card-head">
-            <img class="app-icon" src="{{ app.icon_url }}" alt="" width="20" height="20">
-            <span class="app-name">{{ app.name }}</span>
-          </span>
-          <span class="app-desc">{{ app.description }}</span>
-        </a>
-      </li>
-      {% endfor %}
-    </ul>
-  </main>
+  </div>
+  <ul class="app-grid">
+    {% for app in apps %}
+    <li>
+      <a class="app-card" href="{{ app.url }}" data-index="{{ loop.index }}">
+        <span class="app-card-head">
+          <img class="app-icon" src="{{ app.icon_url }}" alt="" width="20" height="20">
+          <span class="app-name">{{ app.name }}</span>
+          {% if loop.index <= 9 %}<kbd class="app-kbd">{{ loop.index }}</kbd>{% endif %}
+        </span>
+        <span class="app-desc">{{ app.description }}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</main>
 
-  <p id="status" class="status" role="status" aria-live="polite"></p>
-</body>
-</html>
+<footer class="home-foot">
+  <span id="health" class="health" data-state="checking">checking…</span>
+  <span class="grow"></span>
+  <span class="muted">1–9 open an app · Ctrl+K jumps anywhere</span>
+</footer>
+{% endblock %}
+
+{% block scripts %}<script type="module" src="/static/js/home.js"></script>{% endblock %}

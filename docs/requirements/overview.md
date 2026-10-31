@@ -2,65 +2,104 @@
 
 ## Goal
 
-A portal that hosts small web tools on one machine: one login, one home page
-listing every installed app, and each app on its own page.
-
-The first app is the **HTML Renderer**: point it at a folder, list the HTML
-files under it, open one. More apps are added later without touching the portal
-shell.
+A portal that hosts small web tools on one machine and feels finished: one
+login, one place to reach every app, and an app shell that never drifts between
+apps. The HTML Renderer, Scratchpad, and Host Info are the apps today; more are
+added in code.
 
 ## User
 
-One person (the machine's owner), sitting at the machine or on its LAN. No
-sharing, no teams, no accounts for others.
+One person (the machine's owner), at the machine or on its LAN. No sharing, no
+teams, no accounts for others. This person is technical and will use the
+keyboard.
 
-## Scope — MVP
+## What "production ready" means here
 
-Portal:
+Not multi-tenant, not hosted. It means:
 
-1. First run creates the single account; later runs ask for it.
-2. `/` is a home page listing every registered app with its name and
-   description, each linking to its page.
-3. Adding an app means adding a package under `backend/apps/`, a template, a JS
-   module, and one entry in the registry. No change to the portal shell.
-4. Logout returns to `/login`.
+- no dead ends: every failure has a readable surface;
+- no drift: every app gets the same header, status line, and error handling;
+- data is recoverable: settings export and import in one file;
+- it runs on a real server process, not the development server;
+- health is inspectable without reading logs;
+- the page is usable from the keyboard.
 
-HTML Renderer (`/apps/html-render`):
+## Scope
 
-5. Type an absolute folder path and press Scan.
-6. See every `.html`/`.htm` file under that folder, recursively, as relative
-   paths.
-7. Click one; it renders on the right.
-8. The folder and the last opened tool come back after a restart.
-9. A bad path, a deleted file, or an expired session produces a readable
-   message, never a blank page or an HTML error dump.
+### Portal
+
+1. First run creates one account; later runs ask for it.
+2. `/` lists every registered app with icon, name, and description.
+3. The home page shows the first nine apps with a number badge; pressing that
+   digit opens the app.
+4. A command palette opens with `Ctrl`/`Cmd`+`K` on any signed-in page, filters
+   apps by name or description, and opens one with `Enter`.
+5. `/settings` shows the version, app count, and data directory, and offers
+   export and import of all app settings as one JSON file.
+6. Every signed-in page shows a live health line: status, version, app count.
+   Clicking nothing else is needed.
+7. `/healthz` returns JSON status for scripts and uptime checks.
+
+### App shell
+
+8. Every app page is rendered from one base template and one shared JS module.
+   The header, logout, status line, palette, and error handling are defined
+   once.
+9. An app's script that throws shows a readable message instead of a dead page.
+
+### Apps
+
+10. HTML Renderer: scan a folder, save several folders, open an HTML file in a
+    sandboxed pane.
+11. Scratchpad: one autosaving note.
+12. Host Info: read-only host facts.
+
+### Operations
+
+13. `./start.sh` runs a production WSGI server (waitress) unless `DEBUG=1`.
+14. Requests are logged as method, path, status, duration.
+15. Static assets are revalidated (`Cache-Control: no-cache`).
+16. A corrupt `settings.json` never blocks login; a corrupt `users.json` fails
+    closed.
 
 ## Non-goals
 
-- Editing, creating, or deleting apps or tools.
-- Hosting tools or apps for other people.
-- Installing apps at runtime, plugins, or a marketplace.
-- Running a server per app, or any process management.
-- Search across apps, tags, favourites, or metadata.
+- Editing or deleting apps at runtime; no plugin installer.
+- Multi-user accounts, roles, sharing, or remote access hardening beyond the
+  existing session model.
+- Per-app theming, custom CSS, or a dashboard builder.
 - Mobile-first layout.
+- Database server, ORM, bundler, CDN, or JS framework.
+- Search inside app content.
 
 ## Acceptance criteria
 
 | # | Criterion | Check |
 | --- | --- | --- |
-| AC1 | A fresh install lands on `/setup`; after submitting, `/` loads | test + curl |
-| AC2 | A second visit lands on `/login`; wrong password keeps you out | test + curl |
-| AC3 | `/` lists every registry entry, and `GET /apps/<slug>` exists for each | test |
-| AC4 | The home page and each app page carry the portal CSP and no inline script | test |
-| AC5 | Scanning a folder of nested `.html` files lists them by relative path, sorted, without dotfiles or non-HTML files | test |
-| AC6 | A bad folder path shows an inline error and leaves the previous list intact | test |
-| AC7 | Selecting a tool renders it from `/apps/html-render/tool/<root_token>/<rel>` with its relative CSS/JS/images | test + manual |
-| AC8 | A missing tool file shows "Could not load <rel>" in the status line | test |
-| AC9 | Restart restores the last folder and tool; a deleted tool clears the selection with a notice | test |
-| AC10 | An unauthenticated call under any app's `/api/` returns `{ok:false}` with 401, never HTML | test |
-| AC11 | `..`, dotfiles, and symlinks leaving the tool folder never serve bytes | test |
-| AC12 | A tool cannot read the portal session: no `allow-same-origin` | test |
+| AC1 | Fresh install opens `/setup`; after submit `/` loads | test + curl |
+| AC2 | Wrong password keeps you out; correct password signs in | test + curl |
+| AC3 | `/` lists every registry app with icon and link | test |
+| AC4 | Digits 1–9 open the matching app card | manual |
+| AC5 | `Ctrl`/`Cmd`+`K` opens the palette and filters apps | manual |
+| AC6 | `/api/apps` returns the registry; unauthenticated is JSON 401 | test |
+| AC7 | `/healthz` returns `status`, `version`, `apps`, `data_writable` without the data path | test |
+| AC8 | Export returns the full settings document; import restores it | test |
+| AC9 | Import rejects a wrong version and an unknown app slug with 400 | test |
+| AC10 | Every app page contains one logout button, one status region, and the palette | test |
+| AC11 | A missing tool file reports "Could not load <rel>" in the status line | test |
+| AC12 | `..`, dotfiles, and escaping symlinks never serve bytes | test |
+| AC13 | The tool iframe has no `allow-same-origin` | test |
+| AC14 | `./start.sh` serves through waitress; `DEBUG=1` uses the dev server | manual |
+| AC15 | Static responses carry `Cache-Control: no-cache` | test |
 
-## Open questions
+## Decisions
 
-None. Strict sandbox confirmed by the user: tools are self-contained.
+- **Shell first.** The repeated app chrome was the main source of drift; it is
+  now one template and one module.
+- **Palette over menus.** With few apps, a filterable palette is faster than
+  navigation and scales as apps grow.
+- **Export/import over a database.** One JSON file is enough for a single-user
+  tool and keeps the backup story obvious.
+- **Waitress over gunicorn.** Pure Python, no build step, one process is enough.
+- **No app health probes.** An app that fails to import breaks startup loudly;
+  per-app health would be false precision.

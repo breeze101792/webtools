@@ -1,81 +1,62 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ app_name }} — webtools</title>
-  <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
-  <link rel="stylesheet" href="/static/css/app.css">
-  <script type="module" src="/static/js/apps/html-render/index.js"></script>
-</head>
-<body data-app-slug="{{ app_slug }}">
-  <header class="bar">
-    <a class="back-link" href="/" aria-label="Back to all apps">←</a>
-    <span class="brand-group">
-      <img class="brand-icon" src="{{ app_icon }}" alt="" width="18" height="18">
-      <h1 class="brand">{{ app_name }}</h1>
-    </span>
-    <span class="grow"></span>
-    <button type="button" id="logout-button" class="ghost">Log out</button>
-  </header>
+{% extends "app_base.html" %}
 
-  <main class="layout">
-    <button type="button" id="rail-toggle" class="rail-handle" aria-controls="tool-rail"
-            aria-expanded="true" aria-label="Toggle the file list" title="Hide the file list">
-      <svg class="rail-handle-icon" viewBox="0 0 16 16" width="16" height="16"
-           aria-hidden="true" focusable="false">
-        <path d="M3.5 1.5h5l4 4v9a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1z"></path>
-        <path d="M8.5 1.5v4h4"></path>
-      </svg>
-    </button>
+{% block title %}{{ app_name }} — webtools{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/apps/html-render/index.js"></script>{% endblock %}
 
-    <aside class="rail" id="tool-rail">
-      <form class="folder-form" id="folder-form" autocomplete="off">
-        <label class="sr-only" for="folder-input">Folder path</label>
-        <input id="folder-input" name="path" type="text" list="root-list"
-               placeholder="~/projects/webapp" spellcheck="false">
-        <datalist id="root-list"></datalist>
-        <button type="submit" id="scan-button">Add</button>
-      </form>
+{% block app_content %}
+<main class="layout">
+  <button type="button" id="rail-toggle" class="rail-handle" aria-controls="tool-rail"
+          aria-expanded="true" aria-label="Toggle the file list" title="Hide the file list">
+    <svg class="rail-handle-icon" viewBox="0 0 16 16" width="16" height="16"
+         aria-hidden="true" focusable="false">
+      <path d="M3.5 1.5h5l4 4v9a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1z"></path>
+      <path d="M8.5 1.5v4h4"></path>
+    </svg>
+  </button>
 
-      <section class="saved">
-        <h2 class="rail-heading">Folders</h2>
-        <ul id="folder-list" class="folder-list" aria-label="Saved folders"></ul>
-        <p id="folder-empty" class="rail-empty">No saved folders yet.</p>
-      </section>
+  <aside class="rail" id="tool-rail">
+    <form class="folder-form" id="folder-form" autocomplete="off">
+      <label class="sr-only" for="folder-input">Folder path</label>
+      <input id="folder-input" name="path" type="text" list="root-list"
+             placeholder="~/projects/webapp" spellcheck="false">
+      <datalist id="root-list"></datalist>
+      <button type="submit" id="scan-button">Add</button>
+    </form>
 
-      <input id="filter-input" class="filter" type="search"
-             aria-label="Filter files" placeholder="Filter files…" autocomplete="off">
-      <h2 id="rail-heading" class="rail-heading">Files</h2>
-      <ul id="tool-list" class="tool-list" role="listbox"
-          aria-labelledby="rail-heading" data-skeleton-rows="{{ skeleton_rows }}"></ul>
-      <p id="rail-empty" class="rail-empty" hidden></p>
-      <p id="rail-footer" class="rail-footer" hidden></p>
-
-    </aside>
-
-    <div id="rail-resizer" class="rail-resizer" role="separator"
-         aria-orientation="vertical" aria-label="Resize the file list"
-         aria-valuemin="180" aria-valuemax="520" aria-valuenow="280" tabindex="0"></div>
-
-    <section class="pane" aria-label="Tool">
-      <div id="pane-header" class="pane-header" hidden>
-        <span id="pane-path" class="pane-path"></span>
-        <div class="pane-actions">
-          <button type="button" id="fullscreen-button" class="ghost">Full screen</button>
-          <button type="button" id="copy-button" class="ghost">Copy path</button>
-          <a id="open-link" class="ghost" href="#" target="_blank" rel="noopener">New tab</a>
-          <button type="button" id="reload-button" class="ghost">Reload</button>
-        </div>
-      </div>
-      <div class="pane-body">
-        <iframe id="tool-frame" class="tool-frame" title="Tool"
-                sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads"
-                referrerpolicy="no-referrer" hidden></iframe>
-      </div>
+    <section class="saved">
+      <h2 class="rail-heading">Folders</h2>
+      <ul id="folder-list" class="folder-list" aria-label="Saved folders"></ul>
+      <p id="folder-empty" class="rail-empty">No saved folders yet.</p>
     </section>
-  </main>
 
-  <p id="status" class="status" role="status" aria-live="polite"></p>
-</body>
-</html>
+    <input id="filter-input" class="filter" type="search"
+           aria-label="Filter files" placeholder="Filter files…" autocomplete="off">
+    <h2 id="rail-heading" class="rail-heading">Files</h2>
+    <ul id="tool-list" class="tool-list" role="listbox"
+        aria-labelledby="rail-heading" data-skeleton-rows="{{ skeleton_rows }}"></ul>
+    <p id="rail-empty" class="rail-empty" hidden></p>
+    <p id="rail-footer" class="rail-footer" hidden></p>
+  </aside>
+
+  <div id="rail-resizer" class="rail-resizer" role="separator"
+       aria-orientation="vertical" aria-label="Resize the file list"
+       aria-valuemin="180" aria-valuemax="520" aria-valuenow="280" tabindex="0"></div>
+
+  <section class="pane" aria-label="Tool">
+    <div id="pane-header" class="pane-header" hidden>
+      <span id="pane-path" class="pane-path"></span>
+      <div class="pane-actions">
+        <button type="button" id="fullscreen-button" class="ghost">Full screen</button>
+        <button type="button" id="copy-button" class="ghost">Copy path</button>
+        <a id="open-link" class="ghost" href="#" target="_blank" rel="noopener">New tab</a>
+        <button type="button" id="reload-button" class="ghost">Reload</button>
+      </div>
+    </div>
+    <div class="pane-body">
+      <iframe id="tool-frame" class="tool-frame" title="Tool"
+              sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads"
+              referrerpolicy="no-referrer" hidden></iframe>
+    </div>
+  </section>
+</main>
+{% endblock %}

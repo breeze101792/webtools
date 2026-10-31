@@ -1,35 +1,17 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ app_name }} — webtools</title>
-  <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
-  <link rel="stylesheet" href="/static/css/app.css">
-  <script type="module" src="/static/js/apps/scratchpad/index.js"></script>
-</head>
-<body data-app-slug="{{ app_slug }}">
-  <header class="bar">
-    <a class="back-link" href="/" aria-label="Back to all apps">←</a>
-    <span class="brand-group">
-      <img class="brand-icon" src="{{ app_icon }}" alt="" width="18" height="18">
-      <h1 class="brand">{{ app_name }}</h1>
-    </span>
+{% extends "app_base.html" %}
+
+{% block title %}{{ app_name }} — webtools{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/apps/scratchpad/index.js"></script>{% endblock %}
+
+{% block app_content %}
+<main class="scratchpad" aria-label="Scratchpad">
+  <label class="sr-only" for="note">Note</label>
+  <textarea id="note" class="note" spellcheck="true">{{ text }}</textarea>
+  <div class="note-bar">
+    <span id="count" class="muted"></span>
     <span class="grow"></span>
-    <button type="button" id="logout-button" class="ghost">Log out</button>
-  </header>
-
-  <main class="scratchpad" aria-label="Scratchpad">
-    <label class="sr-only" for="note">Note</label>
-    <textarea id="note" class="note" spellcheck="true">{{ text }}</textarea>
-    <div class="note-bar">
-      <span id="count" class="muted"></span>
-      <span class="grow"></span>
-      <span id="save-state" class="muted" role="status" aria-live="polite"></span>
-      <button type="button" id="save-button" class="ghost">Save</button>
-    </div>
-  </main>
-
-  <p id="status" class="status" role="status" aria-live="polite"></p>
-</body>
-</html>
+    <span id="save-state" class="muted" role="status" aria-live="polite"></span>
+    <button type="button" id="save-button" class="ghost">Save</button>
+  </div>
+</main>
+{% endblock %}

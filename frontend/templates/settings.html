@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Settings — webtools{% endblock %}
+{% block body_class %}app-page{% endblock %}
+{% block body_attrs %}data-auth="true"{% endblock %}
+
+{% block content %}
+<header class="bar">
+  <a class="back-link" href="/" aria-label="Back to all apps">←</a>
+  <h1 class="brand">Settings</h1>
+  <span class="grow"></span>
+  <button type="button" id="logout-button" class="ghost">Log out</button>
+</header>
+
+<main class="settings">
+  <section class="settings-card">
+    <h2 class="settings-title">Data</h2>
+    <p class="muted">One JSON file holds every app's settings. Export it before an upgrade; import it to restore.</p>
+    <div class="settings-actions">
+      <button type="button" id="export-button" class="primary">Export settings</button>
+      <label class="ghost file-label">
+        Import settings
+        <input id="import-input" type="file" accept="application/json,.json" class="sr-only">
+      </label>
+    </div>
+  </section>
+
+  <section class="settings-card">
+    <h2 class="settings-title">About</h2>
+    <dl class="info-grid">
+      <dt>Version</dt>
+      <dd>{{ version }}</dd>
+      <dt>Apps</dt>
+      <dd>{{ app_count }}</dd>
+      <dt>Data directory</dt>
+      <dd>{{ data_dir }}</dd>
+    </dl>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}<script type="module" src="/static/js/settings.js"></script>{% endblock %}

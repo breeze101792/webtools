@@ -9,6 +9,9 @@ point it at a folder, list the HTML files, open one.
 | [requirements/overview.md](requirements/overview.md) | Goal, scope, non-goals, acceptance criteria |
 | [ui/pages.md](ui/pages.md) | Pages, layout, keyboard, every view state |
 | [ui/tokens.md](ui/tokens.md) | The complete design token set |
+| [ui/components.md](ui/components.md) | Component markup and classes |
+| [architecture/overview.md](architecture/overview.md) | System map, request and settings lifecycle, operations |
+| [architecture/decisions.md](architecture/decisions.md) | Numbered decisions with rejected alternatives |
 | [architecture/data-model.md](architecture/data-model.md) | Entities and on-disk JSON shapes |
 | [architecture/modules/backend.md](architecture/modules/backend.md) | Flask module boundaries, confinement, root token |
 | [architecture/modules/frontend.md](architecture/modules/frontend.md) | JS modules and how they talk |

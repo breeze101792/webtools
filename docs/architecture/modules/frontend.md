@@ -1,65 +1,74 @@
 # Frontend modules
 
-Vanilla ES modules. No bundler, no CDN, no inline script (the portal CSP forbids
-it). Each app owns its modules under `static/js/apps/<slug>/`; `static/js/api.js`
-is the only shared transport.
+Vanilla ES modules. No bundler, no CDN, no inline script (the CSP forbids it).
+Shared behaviour lives in `static/js/api.js` and `static/js/shell.js`; each app
+owns `static/js/apps/<slug>/`.
 
 ## Shared
 
 | File | Responsibility |
 | --- | --- |
-| `static/js/api.js` | `request(method, url, body)`, `probe(url)`, `ApiError`. `credentials: "same-origin"`, unwraps `{ok,data}`, redirects to `/login` on 401 except under `/api/auth/` |
-| `static/js/home.js` | Home page: wires logout only. The app list is server-rendered |
-| `static/js/login.js`, `static/js/setup.js` | Form submit, inline error, redirect to `/` |
-| `static/css/app.css` | Tokens and both layouts: portal shell, home grid, renderer panes |
-| `static/img/favicon.svg` | Site icon: accent tile with a wrench, linked from every page |
-| `static/img/apps/<slug>.svg` | One icon per app, shown on its home card and page header |
+| `static/js/api.js` | `request(method, url, body)`, `probe(url)`, `ApiError`. Same-origin credentials, unwraps `{ok,data}`, redirects to `/login` on 401 outside `/api/auth/` |
+| `static/js/shell.js` | Loaded by `base.html` on every page: status region, global error handlers, logout, command palette |
+| `static/js/home.js` | Number shortcuts and the health line |
+| `static/js/settings.js` | Export download and import upload |
+| `static/js/login.js`, `setup.js` | Form submit, inline error, redirect |
+| `static/css/app.css` | Tokens and all components |
 
-## HTML Renderer — `static/js/apps/html-render/`
+## Shell contract
 
-| File | Responsibility |
-| --- | --- |
-| `client.js` | `BASE = "/apps/html-render"`, endpoint wrappers (`roots`, `folder`, `settings`, `saveSettings`) and `toolUrl(token, rel)` |
-| `state.js` | Store `{root, token, tools, truncated, filter, selected, toolUrl, active, scanning, restoring, notice, error}` with `set` / `subscribe` |
-| `ui.js` | Pure render functions: `renderBar`, `renderRail`, `renderPane`, `renderStatus`, `renderRoots`; DOM via `createElement` and `textContent` |
-| `index.js` | Bootstrap: restore, scan, select, preflight, keyboard, pane actions |
+`base.html` renders `<p id="status">`, the palette dialog, and loads
+`shell.js`. `app_base.html` adds the app header with one `#logout-button`.
+Therefore:
 
-## Communication
+- An app template never renders a status region, a header, or a logout button.
+- An app module never wires logout.
+- An app module may import `{ setStatus }` from `../../shell.js` when it wants
+  the shared status line; otherwise it writes its own in-page element.
+- `shell.js` is evaluated once even when an app module imports it, because both
+  refer to the same module instance.
 
-`index.js` owns the flow. Handlers call `client.js` then `state.set(...)`.
-`ui.js` never fetches; it only reads state. One `subscribe` callback re-renders
-after every change:
+The shell catches `error` and `unhandledrejection` and writes the status line.
+An app script that throws therefore produces a message, not a dead page.
 
-```js
-state.subscribe(() => { renderAll(state); });
+## Palette
+
+- Opens with `Ctrl`/`Cmd`+`K` or `[data-palette-open]`.
+- Guarded by `body[data-auth="true"]`; unauthenticated pages have no palette
+  button and the handler does nothing.
+- Fetches `/api/apps` once, caches for the page lifetime.
+- Filters by name or description; `↑`/`↓` move, `Enter` opens, `Esc` closes.
+
+## Templates
+
+```
+base.html          document, status, palette, shell.js
+app_base.html      extends base; app header; supplies app_content block
+index.html         home
+settings.html      settings
+login.html         login
+setup.html         setup
+apps/<name>.html   extends app_base; content + module script only
+partials/palette.html
 ```
 
-## Selection flow
+## HTML Renderer modules
 
-1. Click or `Enter` on a row → `selectTool(rel)`.
-2. Preflight with `HEAD /apps/html-render/tool/<token>/<rel>`. `200` sets the
-   iframe `src`; `401` redirects; `403/404/413` renders the pane error.
-3. `last_tool` is persisted only after a successful preflight.
-4. Clicking the selected row again does nothing; `Reload` reassigns `src` with a
-   cache-busting query the server ignores.
+`client.js` (endpoints, `toolUrl`), `state.js`, `ui.js` (pure render),
+`index.js` (flow, keyboard, preflight). The split is for a complex UI, not a
+requirement for every app.
 
 ## Rules
 
-- No `innerHTML` for anything derived from a path or a server response.
-- The iframe is created once in the template and reused.
-- Iframe attributes are fixed:
-  `sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads"`,
-  `title` set to the selected relative path, `referrerpolicy="no-referrer"`.
-  Never add `allow-same-origin`.
-- Only `Scan` is disabled while scanning.
-- The rail is a `listbox` with roving `tabindex`; `ui.js` moves
-  `aria-selected`, `index.js` handles keys.
-- Errors are inline text in a `role="status"` region; no `alert()`.
+- No `innerHTML` for dynamic data.
+- The iframe sandbox is fixed: allow scripts, forms, modals, popups, downloads.
+  Never `allow-same-origin`.
+- Only the app's own module goes in its `scripts` block; the shell loads itself.
+- Errors go to the status line, never `alert()`.
+- Static assets are referenced as `/static/...`; app JS imports the shared
+  transport as `../../api.js`.
 
 ## Adding an app
 
-Create `static/js/apps/<slug>/index.js` and import it from
-`templates/apps/<slug>.html`. Shared behaviour goes in `api.js`; app state and
-rendering stay in the app's own folder.
-
-Full checklist with a copy-paste skeleton: [guides/new-app.md](../../guides/new-app.md).
+Create `static/js/apps/<slug>/index.js`, add its one `<script type="module">` to
+the app template's `scripts` block, and let `app_base.html` supply the chrome.

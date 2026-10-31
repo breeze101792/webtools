@@ -68,9 +68,4 @@ async function load() {
 
 refresh.addEventListener("click", load);
 
-document.getElementById("logout-button").addEventListener("click", async () => {
-  await request("POST", "/api/auth/logout").catch(() => {});
-  window.location.assign("/login");
-});
-
 load();

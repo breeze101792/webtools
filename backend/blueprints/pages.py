@@ -12,10 +12,20 @@ def index():
         return redirect(url_for("pages.setup"))
     if not auth.current_user():
         return redirect(url_for("pages.login"))
+    return render_template("index.html", apps=app_entries())
+
+
+@bp.get("/settings")
+def settings():
+    if not auth.configured():
+        return redirect(url_for("pages.setup"))
+    if not auth.current_user():
+        return redirect(url_for("pages.login"))
     return render_template(
-        "index.html",
-        username=auth.current_user(),
-        apps=app_entries(),
+        "settings.html",
+        version=config.APP_VERSION,
+        app_count=len(app_entries()),
+        data_dir=str(config.data_dir()),
     )
 
 

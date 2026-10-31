@@ -20,4 +20,8 @@ export HOST="${HOST:-0.0.0.0}"
 export PORT="${PORT:-8001}"
 export DEBUG="${DEBUG:-0}"
 
-exec python -c "from backend.app import create_app; app = create_app(); app.run(host='$HOST', port=$PORT, debug=$DEBUG)"
+if [ "$DEBUG" = "1" ]; then
+  exec python -c "from backend.app import create_app; app = create_app(); app.run(host='$HOST', port=$PORT, debug=True)"
+fi
+
+exec waitress-serve --host "$HOST" --port "$PORT" --call backend.app:create_app

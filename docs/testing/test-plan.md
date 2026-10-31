@@ -90,6 +90,21 @@ All app endpoints live under `/apps/html-render/`.
   no-referrer`, `X-Frame-Options: SAMEORIGIN`, and `Cache-Control: no-store`
 - a file above `MAX_TOOL_BYTES` returns 413
 
+### Portal API and shell
+
+- `/api/apps` requires auth and lists every registry app with url and icon
+- `/api/settings/export` returns the settings document
+- import restores an exported document
+- import rejects a wrong version, an unknown app slug, and a missing document
+- import and export require auth
+- `/healthz` is public, reports status/version/apps/data_writable, and never
+  contains the data path
+- `/settings` redirects when unconfigured or signed out and renders when signed in
+- `/static/` responses carry `Cache-Control: no-cache`
+- home and app pages load `shell.js` and the palette, and contain exactly one
+  logout button and one status region
+- login and setup do not render the palette button
+
 ### Pages, registry, and markup
 
 - `/` lists every registry entry and links to each app page

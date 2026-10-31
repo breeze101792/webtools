@@ -1,4 +1,4 @@
-import { probe, request } from "../../api.js";
+import { probe } from "../../api.js";
 import { client, toolUrl } from "./client.js";
 import { state, set, subscribe } from "./state.js";
 import { renderAll, renderRoots, visibleTools, el } from "./ui.js";
@@ -213,11 +213,6 @@ function wireEvents() {
   el("folder-form").addEventListener("submit", (event) => {
     event.preventDefault();
     scan(el("folder-input").value);
-  });
-
-  el("logout-button").addEventListener("click", async () => {
-    await request("POST", "/api/auth/logout").catch(() => {});
-    window.location.assign("/login");
   });
 
   el("folder-list").addEventListener("click", (event) => {

@@ -17,8 +17,10 @@ backend/
   db.py                 users.json; settings.json namespaced by app slug
   auth.py               configured(), current_user(), login_required
   blueprints/
-    pages.py            /, /login, /setup
+    pages.py            /, /settings, /login, /setup
     auth.py             /api/auth/*
+    portal.py           /api/apps, /api/settings/export, /api/settings/import
+    health.py           /healthz
   apps/
     __init__.py         PortalApp registry — home page list + blueprint registration
     icons.py            icon_url(slug)
@@ -41,7 +43,8 @@ frontend/
   static/css/app.css
   static/js/
     api.js              shared transport: request(), probe()
-    home.js, login.js, setup.js
+    shell.js            status, error handling, logout, command palette
+    home.js, settings.js, login.js, setup.js
     apps/html-render/   client.js, state.js, ui.js, index.js
     apps/scratchpad/    index.js
     apps/host-info/     index.js
@@ -64,6 +67,10 @@ data/                   runtime state, gitignored
 - The iframe sandbox is fixed. Never add `allow-same-origin`.
 - Named constants live in `backend/config.py`; no magic numbers.
 - No inline `<script>` or inline `style` — the portal CSP forbids them.
+- The shell is defined once: `base.html` owns the status region, palette, and
+  `shell.js`; `app_base.html` owns the header and logout. An app template extends
+  `app_base.html` and supplies only content and its module. Never repeat the
+  header, status region, or logout wiring in an app.
 - New apps: registry entry carrying the blueprint, template under
   `templates/apps/`, modules under `static/js/apps/<slug>/`, icon at
   `static/img/apps/<slug>.svg`. Follow `docs/guides/new-app.md`; copy
@@ -72,7 +79,8 @@ data/                   runtime state, gitignored
 ## Commands
 
 ```sh
-./start.sh                      # run on 8001
+./start.sh                      # waitress on 8001
+DEBUG=1 ./start.sh              # Flask dev server with reload
 python -m pytest tests/ -q      # run the suite
 python -c "from backend.app import create_app; create_app()"
 ```

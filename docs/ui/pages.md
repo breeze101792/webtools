@@ -1,136 +1,138 @@
-# UI — pages and states
+# UI — pages, shell, and states
 
-Portal shell plus one app page. One CSS grid, no framework, no build step.
-Tokens live in `docs/ui/tokens.md`.
+Tokens: `docs/ui/tokens.md`. Component markup: `docs/ui/components.md`.
+
+## Shell
+
+Every signed-in page renders `base.html` (document, status region, palette) and,
+for app pages, `app_base.html` (header). An app template supplies only its
+content and its module.
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ ←  [icon] App name                    [Ctrl K]   [Log out]   │
+├──────────────────────────────────────────────────────────────┤
+│ app content                                                  │
+└──────────────────────────────────────────────────────────────┘
+  status line (only when there is something to say)
+```
+
+- Header height 52px, hairline bottom border.
+- Left: back arrow to `/`, app icon, app name.
+- Right: palette button, then a user menu showing the signed-in name.
+  The menu holds Settings and Log out.
+- The status line is `role="status"`, `aria-live="polite"`. It is hidden while
+  empty and shows errors in `--danger`.
+- The palette is a `<dialog>` in the document flow of every page. On
+  unauthenticated pages it stays closed and the palette buttons are absent.
 
 ## `/` — home
 
 ```
-┌──────────────────────────────────────────────┐
-│ webtools                        shaowu [Log out] │
-├──────────────────────────────────────────────┤
-│ APPS                                         │
-│ ┌────────────────┐ ┌────────────────┐        │
-│ │ HTML Renderer  │ │ (next app)     │        │
-│ │ List the .html │ │                │        │
-│ │ files …        │ │                │        │
-│ └────────────────┘ └────────────────┘        │
-└──────────────────────────────────────────────┘
-```
-
-- App grid: `repeat(auto-fill, minmax(240px, 1fr))`, one card per registry entry.
-- A card shows the app name and one-sentence description and links to
-  `/apps/<slug>`.
-- Cards are the only interactive element. Hover changes the border to `--accent`.
-- Empty registry (impossible today, but defined): "No apps installed." in
-  `--text-muted`.
-- States: signed out → `/login`; unconfigured → `/setup`; no loading state, the
-  page is server-rendered.
-
-## `/apps/html-render` — HTML Renderer
-
-```
 ┌──────────────────────────────────────────────────────────────┐
-│ ←  HTML Renderer  [ /home/shaowu/tools   ] [Scan]   [Log out]│
-├────────────────┬─────────────────────────────────────────────┤
-│ [filter…]      │ adc/scope.html [Full screen] [Copy] [New tab] │
-│ Files (12)     ├─────────────────────────────────────────────┤
-│  adc/scope.html│                                             │
-│  uart.html     │       selected tool in a sandboxed iframe   │
-│  …             │                                             │
-└────────────────┴─────────────────────────────────────────────┘
+│ webtools                        [Ctrl K] [shaowu ▾]          │
+├──────────────────────────────────────────────────────────────┤
+│ APPS                                                         │
+│ ┌──────────────────────────┐ ┌──────────────────────────┐    │
+│ │ [icon] HTML Renderer  1  │ │ [icon] Scratchpad     2  │    │
+│ │ List files, open one.    │ │ One autosaving note.     │    │
+│ └──────────────────────────┘ └──────────────────────────┘    │
+├──────────────────────────────────────────────────────────────┤
+│ ● ok · v0.2.0 · 3 apps       1–9 open an app · Ctrl+K jumps   │
+└──────────────────────────────────────────────────────────────┘
 ```
 
-- **Bar**: back link to `/`, app name, logout.
-- **Edge strip**: a 28 px vertical bar on the far left, always visible, showing a
-  document icon (inline SVG, `aria-hidden`). Clicking it hides or shows the whole
-  rail so the pane gets the full width; state persists in `localStorage`.
-  `aria-expanded`, `aria-label`, and the tooltip follow the state, and the icon
-  dims while the rail is hidden. On narrow windows the strip becomes a 28 px
-  horizontal bar above the rail.
-- **Full screen**: puts the pane into the browser's full screen so the tool
-  fills the display; the label becomes `Exit full screen`. `New tab` opens the
-  tool without portal chrome; `Reload` re-runs it.
-- **Rail form**: path input plus `Add`. Submitting scans the folder, makes it
-  the active root, and saves it to the folder list. A datalist offers allowed
-  roots.
-- **Rail list**: below the folders, filter input (`aria-label="Filter files"`),
-  heading `Files (n)`, then the list, filling the rest of the rail. `n` shows `2000+` when `truncated` is true. Each row reads
-  `name.html (dir/sub)` in mono: the file name in `--text`, the parent path in
-  `--text-muted`. Root-level files show only the name. Long rows ellipsise at the
-  end, so the name survives.
-- **Saved folders**: section directly under the path input, `Folders` heading,
-  most recent first. Each row shows `…/last/two` in mono with the full path in its tooltip;
-  the active folder is highlighted. Clicking a row scans that folder. The `×`
-  removes it from the list without unloading the current files.
-- **Resizer**: a 6px handle between rail and pane. Drag to set the width
-  (180–520 px); `←`/`→` adjust it by 16 px when focused. Width persists in
-  `localStorage`. Hidden on narrow windows and while the rail is hidden.
-- **Pane header**: full relative path (wraps, never ellipsised), Copy path, Open
-  in new tab, Reload. Hidden while nothing is selected.
-- **Pane**: the iframe fills the rest; with nothing selected the pane is empty.
+- Grid: `repeat(auto-fill, minmax(260px, 1fr))`, gap 12px.
+- Card: icon, name, description, and a number badge for the first nine apps.
+  Hover lifts the card 1px and adds a shadow. Reduced motion removes the lift.
+- Pressing `1`–`9` outside an input opens that card. The digit is the badge.
+- Footer: health line on the left (`ok`, `degraded`, `unreachable`), hint on the
+  right.
+- With one app the grid still renders one card; with twenty it wraps. There is
+  no empty state in practice: an empty registry is a code error, and the page
+  renders the header and footer only.
 
-### Keyboard
+## Command palette
 
-The rail is a `listbox` with roving `tabindex`.
+- Opens with `Ctrl`/`Cmd`+`K` or the header button. Only on signed-in pages.
+- First open fetches `/api/apps` and caches it for the page lifetime.
+- Filters by name or description, case-insensitive.
+- `↑`/`↓` move, `Enter` opens, `Esc` closes (native dialog).
+- Empty result: "No apps match."
+- The dialog has a backdrop. It is not reachable when signed out.
 
-| Key | Action |
-| --- | --- |
-| `↑` / `↓` | move the active row |
-| `Home` / `End` | first / last row |
-| `Enter` / `Space` | open the active row |
-| `/` | focus the filter from anywhere outside an input |
-| `Escape` | clear the filter |
+## `/settings`
 
-Focus is always visible (`2px` ring). The selected row carries
-`aria-selected="true"`.
+- Data card: export and import buttons, one sentence about backups.
+- About card: version, app count, data directory.
+- Export downloads `webtools-settings.json`. Import reads a file, validates
+  client-side JSON, and posts it; the server validates the version and slugs.
+- Result appears in the status line.
 
-### States
+## `/apps/html-render`
 
-| State | What the user sees |
-| --- | --- |
-| First load, no folder | Rail: "Enter a folder above to list its HTML files." Pane: blank. |
-| Restore in progress | Bar input disabled, rail shows `SKELETON_ROWS` skeleton rows. |
-| Restore, tool still exists | Tool loads automatically; row highlighted. |
-| Restore, file gone | Folder scans, no selection, notice "Last file is gone. Pick another." `last_tool` is cleared. |
-| Restore, folder gone | Notice "Saved folder is unavailable." Rail empty, settings root cleared. |
-| Scanning | `Scan` disabled, rail skeletons. |
-| Scan ok | Rows and count update; a still-listed selection stays open. |
-| Scan ok, no HTML | Rail: "No .html files in this folder." |
-| Scan error | Inline error under the bar (`role="status"`); the previous listing stays. |
-| No filter match | Rail: "No files match \"foo\"." |
-| Tool selected | Row highlighted, iframe `src` set; the pane shows the file. |
-| Tool preflight fails | Status line: "Could not load <rel>: <reason>". The pane stays blank. |
-| Session expired | `api.js` sees 401 → `/login`. |
-| Long paths | Middle truncation in the rail; the pane header wraps. |
+```
+│ ← [icon] HTML Renderer                        [Ctrl K] [Log out] │
+├──┬───────────────────────┬───┬──────────────────────────────────┤
+│▤ │ [~/projects/webapp] Add│   │ adc/scope.html  [Full screen]   │
+│  │ FOLDERS                │   │                 [Copy] [New tab]│
+│  │ …/docs/design      ×   │   │                 [Reload]        │
+│  │ FILES (11)             │   │                                  │
+│  │ search-panel.html …    │   │   selected tool in an iframe     │
+└──┴───────────────────────┴───┴──────────────────────────────────┘
+```
 
-### Edge cases
+- Edge strip: 28px, document icon, toggles the rail; dims while collapsed.
+- Rail: path form, saved folders (most recent first, full path in tooltip,
+  active row highlighted, `×` removes), filter, `Files (n)`, rows as
+  `name.html (dir)` with the directory in `--text-muted`.
+- Resizer: 6px, drag 180–520px, arrow keys move 16px.
+- Pane header: relative path, Full screen, Copy path, New tab, Reload.
+- Pane: sandboxed iframe, no `allow-same-origin`.
 
-- Trailing slashes normalised; `~` expanded server-side.
-- Symlinks followed only when the resolved target stays inside the scanned
-  folder; a symlink that leaves it is not listed.
-- More than `MAX_TOOL_ENTRIES` files: listing stops at the cap with
-  "Showing the first 2000 files."
-- Selecting the already-open tool does nothing; `Reload` re-runs it.
-- The filter is client-side and case-insensitive.
-- The tool iframe has a `title` equal to its relative path.
-- `data-app-slug` on `<body>` marks which app owns the page.
+States: no folder, restoring, scanning, no HTML, no match, scan error, tool
+error in the status line, session expiry redirect.
 
-## `/setup` — first run
+## `/apps/scratchpad`
 
-Shown only while `users.json` has no user. Any other page redirects here.
+- Full-height monospace textarea, autosave after 700ms idle, `Ctrl`/`Cmd`+`S`
+  saves immediately.
+- Footer row: word/char count, save state, Save button.
+- Saved text is rendered escaped into the textarea on load.
 
-- Centered card: app name, username, password, confirm password, submit.
-- Inline hint: "At least 8 characters". `autocomplete="username"` and
-  `"new-password"`.
-- Submit → `POST /api/auth/setup`, then redirect to `/`.
-- Errors inline: password too short, mismatch, empty username, already
-  configured. The password field keeps focus.
+## `/apps/host-info`
 
-## `/login`
+- Header row: "This machine", Refresh.
+- Definition list: hostname, platform, kernel, Python, cores, uptime, load,
+  disk total/used/free.
+- Unavailable values read `unavailable`.
 
-- Centered card: username, password, submit.
-- `autocomplete="username"` and `"current-password"`.
-- `POST /api/auth/login` → redirect to `/`.
-- Error: inline `--danger` text "Wrong username or password". Inputs keep their
-  values and the password field keeps focus.
+## Keyboard summary
+
+| Key | Where | Action |
+| --- | --- | --- |
+| `Ctrl`/`Cmd`+`K` | signed-in pages | open the palette |
+| `1`–`9` | home | open the nth app |
+| `↑`/`↓`, `Enter`, `Esc` | palette | navigate, open, close |
+| `/` | renderer | focus the file filter |
+| `↑`/`↓`, `Home`/`End`, `Enter`, `Space` | file list | move and open |
+| `Esc` | file filter | clear it |
+| `Ctrl`/`Cmd`+`S` | scratchpad | save now |
+| `←`/`→` | resizer | resize the rail |
+| `Esc` | full screen | leave full screen |
+
+## Responsive
+
+- Below 760px the renderer becomes rows: rail above pane, resizer hidden, edge
+  strip horizontal.
+- Home grid drops to one column via `minmax` + available width.
+- Palette width is `min(560px, 100vw - 32px)`.
+
+## Accessibility
+
+- One `h1` per page; app names in the header, section headings below.
+- Landmarks: `header`, `main`, `aside`, `footer`, `nav`.
+- Focus ring: 2px `--focus-ring` with 2px offset on every interactive element.
+- Palette inputs and lists carry labels; file list is a `listbox` with roving
+  `tabindex`.
+- `prefers-reduced-motion` disables the card lift.

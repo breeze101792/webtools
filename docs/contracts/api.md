@@ -18,7 +18,10 @@ Session cookie: `HttpOnly`, `SameSite=Lax`, signed with the portal secret.
 | Prefix | Owner |
 | --- | --- |
 | `/api/auth/*` | portal auth |
-| `/` , `/login` , `/setup` | portal pages |
+| `/api/apps` | portal app registry |
+| `/api/settings/export`, `/api/settings/import` | portal settings backup |
+| `/healthz` | health check, public |
+| `/` , `/settings` , `/login` , `/setup` | portal pages |
 | `/apps/<slug>` | app page |
 | `/apps/<slug>/api/*` | app API |
 | `/apps/<slug>/tool/*` | app-served tool content (HTML Renderer) |
@@ -52,6 +55,43 @@ Request `{ "username": "shaowu", "password": "…" }`
 
 - 200 `{ "ok": true, "data": {} }`; clears the session
 - 401 unauthenticated
+
+## Portal
+
+### `GET /api/apps` — auth
+
+```json
+{ "ok": true, "data": { "apps": [ { "slug": "scratchpad", "name": "Scratchpad", "description": "…", "url": "/apps/scratchpad", "icon_url": "/static/img/apps/scratchpad.svg" } ] } }
+```
+
+- 200 list in registry order
+- 401 JSON when unauthenticated
+
+### `GET /api/settings/export` — auth
+
+```json
+{ "ok": true, "data": { "settings": { "version": 1, "apps": { "scratchpad": { "text": "…" } } } } }
+```
+
+### `POST /api/settings/import` — auth
+
+Request `{ "settings": { "version": 1, "apps": { … } } }`.
+
+- 200 `{ "ok": true, "data": { "imported": true } }` after an atomic write
+- 400 when `settings` is missing, not an object, has an unsupported `version`,
+  an app entry that is not an object, or an app slug the registry does not know
+- 401 JSON when unauthenticated
+
+Import replaces the whole settings document. It does not merge.
+
+### `GET /healthz` — public
+
+```json
+{ "ok": true, "data": { "status": "ok", "version": "0.2.0", "apps": 3, "data_writable": true } }
+```
+
+`status` is `degraded` when the data directory is not writable. The response
+never contains a filesystem path. Errors on this path are JSON.
 
 ## HTML Renderer — `/apps/html-render`
 
@@ -137,11 +177,15 @@ deduplicated in order.
 | Path | Auth | Behavior |
 | --- | --- | --- |
 | `/` | required | Redirect to `/setup` if unconfigured, `/login` if unauthenticated; otherwise the app list |
+| `/settings` | required | Same redirects; export/import and version info |
 | `/login` | public | Redirect to `/setup` if unconfigured, `/` if authenticated |
 | `/setup` | public | Redirect to `/login` if configured |
 
 Portal pages send `Content-Security-Policy: default-src 'self'; style-src 'self';
 script-src 'self'; frame-ancestors 'none'` and no inline script or style.
+Responses under `/static/` carry `Cache-Control: no-cache` so a change is picked
+up on the next load. Every non-static request logs
+`method path status duration`.
 
 ## Errors
 

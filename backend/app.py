@@ -1,12 +1,16 @@
+import logging
 import os
 import secrets
+import time
 
-from flask import Flask, jsonify, request
+from flask import Flask, g, jsonify, request
 
 from . import config
 from .apps import APPS
 from .blueprints.auth import bp as auth_bp
+from .blueprints.health import bp as health_bp
 from .blueprints.pages import bp as pages_bp
+from .blueprints.portal import bp as portal_bp
 from .util import PathError, wants_json
 
 SECRET_KEY_BYTES = 32
@@ -50,19 +54,38 @@ def create_app(data_dir=None):
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=False,
+        MAX_CONTENT_LENGTH=config.MAX_REQUEST_BYTES,
     )
+    app.logger.setLevel(logging.INFO)
 
     app.register_blueprint(pages_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(portal_bp)
+    app.register_blueprint(health_bp)
     for entry in APPS:
         app.register_blueprint(entry.blueprint)
 
     @app.before_request
-    def _cookie_secure():
+    def _request_start():
+        g.request_started = time.monotonic()
         app.config["SESSION_COOKIE_SECURE"] = request.is_secure
 
     @app.after_request
     def _portal_headers(response):
+        if request.path.startswith("/static/"):
+            response.headers["Cache-Control"] = config.STATIC_CACHE_CONTROL
+
+        started = getattr(g, "request_started", None)
+        if started is not None and not request.path.startswith("/static/"):
+            duration_ms = (time.monotonic() - started) * 1000
+            app.logger.info(
+                "%s %s %s %.1fms",
+                request.method,
+                request.path,
+                response.status_code,
+                duration_ms,
+            )
+
         if wants_json(request.path):
             return response
         response.headers["Content-Security-Policy"] = config.PORTAL_CSP

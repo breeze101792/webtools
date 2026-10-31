@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block body_class %}app-page{% endblock %}
+{% block body_attrs %}data-auth="true" data-app-slug="{{ app_slug }}"{% endblock %}
+
+{% block content %}
+<header class="bar">
+  <a class="back-link" href="/" aria-label="Back to all apps">←</a>
+  <span class="brand-group">
+    <img class="brand-icon" src="{{ app_icon }}" alt="" width="18" height="18">
+    <h1 class="brand">{{ app_name }}</h1>
+  </span>
+  <span class="grow"></span>
+  <button type="button" class="ghost palette-open" data-palette-open
+          aria-label="Open the command palette">
+    <kbd>Ctrl</kbd><kbd>K</kbd>
+  </button>
+  {% include "partials/user_menu.html" %}
+</header>
+{% block app_content %}{% endblock %}
+{% endblock %}

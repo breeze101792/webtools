@@ -1,0 +1,79 @@
+# Architecture overview
+
+## Shape
+
+One Flask process serves five things:
+
+| Surface | Path | Auth |
+| --- | --- | --- |
+| Portal pages | `/`, `/settings`, `/login`, `/setup` | first three require a session |
+| Portal API | `/api/auth/*`, `/api/apps`, `/api/settings/*` | all but status/setup/login |
+| App pages | `/apps/<slug>` | session |
+| App API | `/apps/<slug>/api/*` | session |
+| App content | `/apps/html-render/tool/<token>/<rel>` | session |
+| Health | `/healthz` | public, JSON |
+
+Templates: `base.html` owns the document, status region, palette, and
+`shell.js`. `app_base.html` adds the app header. Every app template extends
+`app_base.html` and supplies only its content and its module.
+
+## Request lifecycle
+
+1. `before_request` records a monotonic start and sets the cookie `Secure` flag
+   from `request.is_secure`.
+2. Auth or route handler runs.
+3. `after_request` sets `Cache-Control: no-cache` for `/static/`, logs
+   `method path status duration`, then adds the CSP and nosniff headers for
+   non-JSON paths.
+4. Errors: `util.wants_json(path)` decides between the JSON envelope and plain
+   text. `/api/`, `/tool/`, and `/healthz` always get JSON.
+
+## App lifecycle
+
+- Import time: each app package exposes `SLUG`, `NAME`, `DESCRIPTION`, and a
+  `bp`. The registry imports all of them and stores the blueprint on
+  `PortalApp`.
+- Startup: `create_app()` registers pages, auth, portal, health, then loops over
+  `APPS`. A duplicate or invalid route is a startup failure, which is the
+  correct place to fail.
+- Request time: the home page and `/api/apps` read `app_entries()`; nothing is
+  cached, so adding an app requires only a restart.
+
+## Error model
+
+| Layer | Mechanism |
+| --- | --- |
+| API | `util.ok` / `util.err`; global handlers convert 404/405/413/500 to JSON |
+| Page | plain-text status with the HTTP code |
+| App script | `shell.js` listens for `error` and `unhandledrejection` and writes the status region |
+| App request | `api.js` throws `ApiError`; the module decides where to show it |
+| Disk | `atomic_write_json`; a corrupt settings file reads as empty, a corrupt users file fails closed |
+
+## Settings lifecycle
+
+- One document: `{"version": 1, "apps": {slug: {...}}}`.
+- `get_app_settings(slug, defaults)` merges stored values over app defaults.
+- `update_app_settings(slug, changes)` merges and writes atomically.
+- Export returns the document. Import validates version and structure, rejects
+  unknown slugs at the API layer, and writes atomically.
+- Legacy top-level `root`/`last_tool` is migrated once to `"html-render"`.
+
+## Operational model
+
+- Server: waitress, one process, four threads, started by `start.sh`.
+  `DEBUG=1` switches to the Flask development server.
+- Binding: `0.0.0.0` by default, `HOST` overrides.
+- Logs: one stderr line per request, plus tracebacks on 5xx.
+- Backup: export from `/settings`, or copy `data/` while the server is stopped.
+- Health: `/healthz` reports status, version, app count, and whether the data
+  directory is writable. It never reports paths.
+- Secrets: `data/secret_key` mode 0600, or `WEBTOOLS_SECRET_KEY`.
+
+## Boundaries
+
+- Path confinement stays in `util.safe_path`; no app re-implements it.
+- The iframe sandbox stays in the HTML Renderer template; no shared component
+  loosens it.
+- Apps cannot write outside `data/` through the settings helpers.
+- The palette reads the registry over `/api/apps`; it does not import app
+  metadata into the frontend.

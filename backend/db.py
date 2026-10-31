@@ -103,6 +103,32 @@ def get_app_settings(slug, defaults=None):
     return settings
 
 
+def export_settings():
+    return _load_document()
+
+
+def import_settings(document):
+    if not isinstance(document, dict):
+        raise ValueError("Settings must be a JSON object")
+    if document.get("version") != SETTINGS_VERSION:
+        raise ValueError(f"Settings version must be {SETTINGS_VERSION}")
+    apps = document.get(APPS_KEY)
+    if not isinstance(apps, dict):
+        raise ValueError("Settings must contain an apps object")
+
+    cleaned = {}
+    for slug, values in apps.items():
+        if not isinstance(slug, str) or not slug:
+            raise ValueError("Every app key must be a non-empty string")
+        if not isinstance(values, dict):
+            raise ValueError("Every app entry must be an object")
+        cleaned[slug] = values
+
+    payload = {"version": SETTINGS_VERSION, APPS_KEY: cleaned}
+    atomic_write_json(settings_path(), payload)
+    return payload
+
+
 def update_app_settings(slug, changes):
     document = _load_document()
     stored = document[APPS_KEY].get(slug)

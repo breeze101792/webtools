@@ -7,7 +7,7 @@ from flask import jsonify
 
 from . import config
 
-JSON_MARKERS = ("/api/", "/tool/")
+JSON_MARKERS = ("/api/", "/tool/", "/healthz")
 
 
 def wants_json(path):

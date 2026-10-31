@@ -10,10 +10,13 @@ under it, and it opens the one you pick in a sandboxed iframe.
 ## What it does
 
 - First run creates one account; later runs ask for it.
-- `/` lists the apps from the code registry.
+- `/` lists the apps from the code registry. Press `1`–`9` to open one.
+- `Ctrl`/`Cmd`+`K` opens a command palette on any signed-in page.
+- `/settings` exports and imports every app's state as one JSON file.
+- `/healthz` reports status, version, and app count for uptime checks.
 - An app lives at `/apps/<slug>` with its API at `/apps/<slug>/api/`.
 - The renderer scans an absolute folder path recursively for `.html`/`.htm`,
-  remembers the last folder and tool, and serves tool files from the same
+  remembers saved folders and the last tool, and serves tool files from the same
   origin under `/apps/html-render/tool/`.
 
 ## Setup
@@ -23,7 +26,9 @@ under it, and it opens the one you pick in a sandboxed iframe.
 ```
 
 The launcher creates a per-host virtualenv (`.venv_$(hostname)`), installs
-`backend/requirements.txt`, and runs the app. Open <http://127.0.0.1:8001>.
+`backend/requirements.txt`, and serves the app with waitress. Open
+<http://127.0.0.1:8001>. `DEBUG=1 ./start.sh` uses the Flask development server
+instead.
 
 ## Configuration
 
@@ -31,7 +36,7 @@ The launcher creates a per-host virtualenv (`.venv_$(hostname)`), installs
 | --- | --- | --- |
 | `PORT` | `8001` | Listen port |
 | `HOST` | `0.0.0.0` | Listen address |
-| `DEBUG` | `0` | Flask debug mode |
+| `DEBUG` | `0` | `1` runs the Flask development server |
 | `WEBTOOLS_DATA_DIR` | `./data` | Users, settings, secret key |
 | `WEBTOOLS_ALLOWED_ROOTS` | `~/` | `os.pathsep`-separated folders an app may touch; defaults strictly to your home directory |
 | `WEBTOOLS_SECRET_KEY` | generated file | Session signing key |
@@ -62,6 +67,16 @@ See `docs/guides/new-app.md`.
 - One user, no rate limiting. Do not expose it to the internet.
 - The first client to reach `/setup` claims the account.
 
+## Operations
+
+- Requests are logged as `method path status duration` on stderr.
+- `/healthz` returns `{"status": "ok", ...}`; `degraded` means the data directory
+  is not writable.
+- Back up by exporting from `/settings`, or copy `data/` while the server is
+  stopped.
+- Static files revalidate (`Cache-Control: no-cache`), so a deploy is visible on
+  the next load.
+
 ## Tests
 
 ```sh
@@ -81,11 +96,11 @@ contract, security, and the test plan.
 ```
 backend/
   apps/            app registry and one package per app
-  blueprints/      portal auth and pages
+  blueprints/      portal pages, auth, portal API, health
   app.py           factory, error handling, headers
 frontend/
-  templates/       portal pages and apps/<slug>.html
-  static/js/       shared api.js and apps/<slug>/
+  templates/       base.html, app_base.html, portal pages, apps/<slug>.html
+  static/js/       api.js, shell.js, and apps/<slug>/
 docs/              design documents
 tests/             pytest suite
 data/              runtime state (gitignored)

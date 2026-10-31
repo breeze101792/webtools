@@ -46,7 +46,7 @@ pinned to the literal slug `"html-render"`.
 | 1 | `backend/apps/scratchpad/__init__.py` | new | `SLUG`, `NAME`, `DESCRIPTION` |
 | 2 | `backend/apps/scratchpad/blueprint.py` | new | `bp` with page + API routes |
 | 3 | `backend/apps/__init__.py` | 3 lines | two imports + one `PortalApp(...)` entry |
-| 4 | `frontend/templates/apps/scratchpad.html` | new | app page |
+| 4 | `frontend/templates/apps/scratchpad.html` | new | app page; extends `app_base.html` |
 | 5 | `frontend/static/js/apps/scratchpad/index.js` | new | page behaviour |
 | 6 | `frontend/static/img/apps/scratchpad.svg` | new | icon at the path the registry derives |
 | 7 | `frontend/static/css/app.css` | append | app-scoped styles |
@@ -150,57 +150,34 @@ is derived as `<blueprint name>.page`; keep the blueprint name stable —
 ### 4. `frontend/templates/apps/scratchpad.html`
 
 ```html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ app_name }} — webtools</title>
-  <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
-  <link rel="stylesheet" href="/static/css/app.css">
-  <script type="module" src="/static/js/apps/scratchpad/index.js"></script>
-</head>
-<body data-app-slug="{{ app_slug }}">
-  <header class="bar">
-    <a class="back-link" href="/" aria-label="Back to all apps">←</a>
-    <span class="brand-group">
-      <img class="brand-icon" src="{{ app_icon }}" alt="" width="18" height="18">
-      <h1 class="brand">{{ app_name }}</h1>
-    </span>
-    <span class="grow"></span>
-    <button type="button" id="logout-button" class="ghost">Log out</button>
-  </header>
+{% extends "app_base.html" %}
 
-  <main class="scratchpad" aria-label="Scratchpad">
-    <label class="sr-only" for="note">Note</label>
-    <textarea id="note" class="note">{{ text }}</textarea>
-    <div class="note-bar">
-      <span id="save-state" class="muted" role="status" aria-live="polite"></span>
-      <button type="button" id="save-button" class="ghost">Save</button>
-    </div>
-  </main>
+{% block title %}{{ app_name }} — webtools{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/apps/scratchpad/index.js"></script>{% endblock %}
 
-  <p id="status" class="status" role="status" aria-live="polite"></p>
-</body>
-</html>
+{% block app_content %}
+<main class="scratchpad" aria-label="Scratchpad">
+  <label class="sr-only" for="note">Note</label>
+  <textarea id="note" class="note">{{ text }}</textarea>
+  <div class="note-bar">
+    <span id="save-state" class="muted" role="status" aria-live="polite"></span>
+    <button type="button" id="save-button" class="ghost">Save</button>
+  </div>
+</main>
+{% endblock %}
 ```
 
-The header and status region are the app-page shell. The logout button is not
-shared — each app page wires it itself.
+`app_base.html` supplies the header, logout, status line, and command palette.
+Do not repeat them in the app template.
 
 ### 5. `frontend/static/js/apps/scratchpad/index.js`
 
 ```js
 import { request } from "../../api.js";
+import { setStatus } from "../../shell.js";
 
 const note = document.getElementById("note");
 const saveState = document.getElementById("save-state");
-const status = document.getElementById("status");
-
-function showError(message) {
-  status.textContent = message;
-  status.dataset.tone = "error";
-}
 
 async function save() {
   saveState.textContent = "Saving…";
@@ -209,21 +186,15 @@ async function save() {
     saveState.textContent = "Saved";
   } catch (error) {
     saveState.textContent = "";
-    showError(error.message);
+    setStatus(error.message, "error");
   }
 }
 
 document.getElementById("save-button").addEventListener("click", save);
-
-document.getElementById("logout-button").addEventListener("click", async () => {
-  await request("POST", "/api/auth/logout").catch(() => {});
-  window.location.assign("/login");
-});
 ```
 
-A simple app needs only this one file. The HTML Renderer's
-`client.js`/`state.js`/`ui.js` split is how a complex UI organises itself, not
-a required ceremony. Grow into it when the page has real state.
+Logout and global error handling are already wired by `shell.js`. Import
+`setStatus` only when the page should use the shared status line.
 
 ### 6. `frontend/static/img/apps/scratchpad.svg`
 
@@ -359,9 +330,8 @@ icon serving, and the no-inline-script rule.
     401 envelope because of rule 2.
 11. **`util.safe_path()` for any user-supplied filesystem path.** Never
     `os.path.join` a request value directly.
-12. **Logout wiring is per page.** Each app template carries the header, and
-    each app's JS wires the logout button itself (four lines, see the
-    skeleton).
+12. **Never repeat the shell.** Logout, the status region, the palette, and the
+    global error handler belong to `shell.js`, not to an app module.
 13. **Constants.** Portal-wide limits and names go in `backend/config.py`;
     app-local limits go at the top of the app's blueprint (`MAX_TEXT_LENGTH`,
     `MAX_NAME_LENGTH`). No magic numbers inline. Tests monkeypatch these.

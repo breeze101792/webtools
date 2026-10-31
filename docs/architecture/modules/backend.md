@@ -5,84 +5,74 @@ filesystem; no ORM, no DB server.
 
 | Module | Responsibility |
 | --- | --- |
-| `backend/app.py` | `create_app(data_dir=None)`; config, secret key, registers every registry blueprint in one loop, JSON error handlers |
-| `backend/config.py` | Env vars, limits, cookie flags, CSP |
+| `backend/app.py` | `create_app`; config, secret key, registry-driven registration, request timing logging, static cache header, JSON error handlers |
+| `backend/config.py` | Env vars, limits, version, cookie flags, CSP |
 | `backend/util.py` | `ok()`, `err()`, `atomic_write_json()`, `safe_path()`, `root_token()`, `wants_json()` |
-| `backend/db.py` | `users.json`, namespaced `settings.json` |
+| `backend/db.py` | `users.json`, namespaced `settings.json`, export/import |
 | `backend/auth.py` | `configured()`, `current_user()`, `login_required` |
-| `backend/blueprints/pages.py` | `/`, `/login`, `/setup` |
+| `backend/blueprints/pages.py` | `/`, `/settings`, `/login`, `/setup` |
 | `backend/blueprints/auth.py` | `/api/auth/*` |
-| `backend/apps/__init__.py` | `PortalApp` registry: the one list the home page reads and the blueprints `create_app()` registers |
-| `backend/apps/icons.py` | `icon_url(slug)`; keeps the icon path convention out of the registry |
-| `backend/apps/html_render/__init__.py` | App metadata: slug, name, description |
-| `backend/apps/html_render/blueprint.py` | Renderer page, API, and tool serving |
-| `backend/apps/scratchpad/blueprint.py` | Worked example: page, GET, and PUT over one settings key |
-| `backend/apps/host_info/blueprint.py` | Example: read-only GET of host facts, no settings |
+| `backend/blueprints/portal.py` | `/api/apps`, `/api/settings/export`, `/api/settings/import` |
+| `backend/blueprints/health.py` | `/healthz` |
+| `backend/apps/__init__.py` | `PortalApp` registry: home data and the blueprints `create_app()` registers |
+| `backend/apps/icons.py` | `icon_url(slug)` |
+| `backend/apps/html_render/` | Renderer page, API, tool serving |
+| `backend/apps/scratchpad/` | Worked example: page, GET/PUT of one settings key |
+| `backend/apps/host_info/` | Example: read-only host facts |
 
-There is no service layer. Shared logic is `util.py`; a second app reuses it
-rather than growing an abstraction.
+No service layer. Shared logic is `util.py`; a second app reuses it rather than
+growing an abstraction.
 
 ## Adding an app
 
 1. `backend/apps/<name>/__init__.py` with `SLUG`, `NAME`, `DESCRIPTION`.
 2. `backend/apps/<name>/blueprint.py` with `bp` at
-   `url_prefix=f"/apps/{SLUG}"`.
+   `url_prefix=f"/apps/{SLUG}"` and a `page` view.
 3. One `PortalApp(...)` entry in `backend/apps/__init__.py`, carrying `bp`.
-   There is no separate registration step; `create_app()` loops over the
-   registry.
-4. `frontend/templates/apps/<name>.html` and
-   `frontend/static/js/apps/<name>/index.js`.
-5. `frontend/static/img/apps/<slug>.svg` — the app's icon. The registry derives
-   its URL from the slug, so the file name is the only coupling.
+   `create_app()` loops over the registry; there is no separate registration.
+4. `frontend/templates/apps/<name>.html` extending `app_base.html`.
+5. `frontend/static/js/apps/<slug>/index.js`.
+6. `frontend/static/img/apps/<slug>.svg`.
 
-No portal shell change is needed. The home page reads the registry.
-
-Full checklist with a copy-paste skeleton: [guides/new-app.md](../../guides/new-app.md).
+Full checklist: [guides/new-app.md](../../guides/new-app.md).
 
 ## Settings
 
-`db.get_app_settings(slug, defaults)` merges the stored values over the app's
-own defaults; `db.update_app_settings(slug, changes)` stores a plain merge under
-`{"apps": {"<slug>": {...}}}`. Each app owns its key set, so keys never collide.
-A legacy top-level `root`/`last_tool` document is migrated under the literal
-slug `"html-render"` on the first read.
+- Document: `{"version": 1, "apps": {"<slug>": {...}}}`.
+- `get_app_settings(slug, defaults)` merges stored values over app defaults.
+- `update_app_settings(slug, changes)` merges and writes atomically.
+- `export_settings()` returns the document; `import_settings(document)` validates
+  version and structure, then writes atomically.
+- A corrupt settings file reads as empty. A corrupt `users.json` fails closed.
+
+## Request pipeline
+
+1. `before_request`: record start time; set the cookie `Secure` flag.
+2. Handler.
+3. `after_request`: `Cache-Control: no-cache` for `/static/`; log
+   `method path status duration`; add CSP, nosniff, and referrer policy for
+   non-JSON paths.
+4. `wants_json(path)` is true for `/api/`, `/tool/`, and `/healthz`, so those
+   paths always receive the JSON envelope, including 404/405/413/500.
 
 ## Path confinement
 
 `safe_path(path, base=None)` is the only way a user path reaches the filesystem.
 
-1. `os.path.expanduser`, then `os.path.abspath` — `..` is collapsed before any
-   check.
+1. `expanduser`, then `abspath` — `..` is collapsed.
 2. The lexical path must sit inside an allowed root with `os.path.commonpath`.
-   `ValueError` is a 403.
-3. Symlinks are not resolved for that check, so `~/projects` may point at
-   `/mnt/projects` and still be inside `~/`. The user owns the link.
-4. For a relative tool path, a component that is `..` or starts with `.` is
-   rejected, and the resolved target must stay inside the resolved tool folder.
+3. Symlinks are not resolved for that check; `~/projects` may point at
+   `/mnt/projects` and stay inside `~/`.
+4. For a relative tool path, `.`-prefixed and `..` components are rejected and
+   the resolved target must stay inside the resolved tool folder.
 
 ## Root token
 
-The scanned root is identified by `sha256(realpath(root))[:ROOT_TOKEN_LEN]`. Scan
-responses include it; `/apps/html-render/tool/<token>/<rel>` recomputes it from
-the current settings and 404s on mismatch, so a stale iframe or second tab cannot
-serve a same-named file from a different folder.
+`sha256(realpath(root))[:ROOT_TOKEN_LEN]`. Scan responses include it;
+`/apps/html-render/tool/<token>/<rel>` recomputes it and 404s on mismatch, so a
+stale iframe cannot serve a same-named file from another folder.
 
-## Serving tool files
+## Running
 
-- Token must match the current root, else 404.
-- Resolve under the settings root with `safe_path()`, so a symlink inside the
-  root cannot escape it.
-- Missing file, directory, dot component, `..`, or empty `rel` → 404.
-- Outside the allowed roots or the tool folder → 403.
-- Over `MAX_TOOL_BYTES` → 413.
-- MIME from the lowercased extension; unknown → `application/octet-stream`.
-- Headers: `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`,
-  `Referrer-Policy: no-referrer`, `X-Frame-Options: SAMEORIGIN`.
-- No CSP on tool responses — it would break arbitrary tools.
-
-## Errors
-
-`util.wants_json(path)` is true when the path contains `/api/` or `/tool/`.
-Those responses are always JSON, including 404/405/413/500. Portal pages get
-plain text on error. Both share one helper so auth and the error handlers cannot
-disagree.
+`start.sh` runs `waitress-serve --call backend.app:create_app` unless `DEBUG=1`,
+which runs the Flask development server with reload.
