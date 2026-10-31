@@ -4,7 +4,7 @@ import os
 from flask import Blueprint, render_template, request, send_file
 
 from ... import auth, config, db
-from .. import icon_url
+from ..icons import icon_url
 from ...util import PathError, err, is_within, ok, root_token, safe_path
 from . import NAME, SLUG
 
@@ -12,10 +12,23 @@ bp = Blueprint("html_render", __name__, url_prefix=f"/apps/{SLUG}")
 
 TOOL_DENIED = "Tool is not available"
 UNKNOWN_MIME = "application/octet-stream"
+DEFAULT_SETTINGS = {"root": None, "last_tool": None, "folders": []}
+
+
+def _settings():
+    raw = db.get_app_settings(SLUG, DEFAULT_SETTINGS)
+    root = raw.get("root") if isinstance(raw.get("root"), str) else None
+    last_tool = raw.get("last_tool") if isinstance(raw.get("last_tool"), str) else None
+    folders = []
+    if isinstance(raw.get("folders"), list):
+        for entry in raw["folders"]:
+            if isinstance(entry, str) and entry and entry not in folders:
+                folders.append(entry)
+    return {"root": root, "last_tool": last_tool, "folders": folders}
 
 
 def _settings_with_token():
-    settings = db.get_app_settings(SLUG)
+    settings = _settings()
     token = root_token(settings["root"]) if settings["root"] else None
     return {
         "root": settings["root"],
@@ -179,7 +192,7 @@ def put_settings():
 @bp.get("/tool/<token>/<path:rel>")
 @auth.login_required
 def serve_tool(token, rel):
-    settings = db.get_app_settings(SLUG)
+    settings = _settings()
     root = settings["root"]
     if not root:
         return err("No folder configured", 404)

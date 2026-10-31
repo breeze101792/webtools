@@ -5,16 +5,19 @@ filesystem; no ORM, no DB server.
 
 | Module | Responsibility |
 | --- | --- |
-| `backend/app.py` | `create_app(data_dir=None)`; config, secret key, blueprint registration, JSON error handlers |
+| `backend/app.py` | `create_app(data_dir=None)`; config, secret key, registers every registry blueprint in one loop, JSON error handlers |
 | `backend/config.py` | Env vars, limits, cookie flags, CSP |
 | `backend/util.py` | `ok()`, `err()`, `atomic_write_json()`, `safe_path()`, `root_token()`, `wants_json()` |
 | `backend/db.py` | `users.json`, namespaced `settings.json` |
 | `backend/auth.py` | `configured()`, `current_user()`, `login_required` |
 | `backend/blueprints/pages.py` | `/`, `/login`, `/setup` |
 | `backend/blueprints/auth.py` | `/api/auth/*` |
-| `backend/apps/__init__.py` | `PortalApp` registry: the one list the home page reads, plus `icon_url(slug)` |
+| `backend/apps/__init__.py` | `PortalApp` registry: the one list the home page reads and the blueprints `create_app()` registers |
+| `backend/apps/icons.py` | `icon_url(slug)`; keeps the icon path convention out of the registry |
 | `backend/apps/html_render/__init__.py` | App metadata: slug, name, description |
 | `backend/apps/html_render/blueprint.py` | Renderer page, API, and tool serving |
+| `backend/apps/scratchpad/blueprint.py` | Worked example: page, GET, and PUT over one settings key |
+| `backend/apps/host_info/blueprint.py` | Example: read-only GET of host facts, no settings |
 
 There is no service layer. Shared logic is `util.py`; a second app reuses it
 rather than growing an abstraction.
@@ -24,21 +27,25 @@ rather than growing an abstraction.
 1. `backend/apps/<name>/__init__.py` with `SLUG`, `NAME`, `DESCRIPTION`.
 2. `backend/apps/<name>/blueprint.py` with `bp` at
    `url_prefix=f"/apps/{SLUG}"`.
-3. One `PortalApp(...)` entry in `backend/apps/__init__.py`.
-4. Register `bp` in `create_app()`.
-5. `frontend/templates/apps/<name>.html` and
+3. One `PortalApp(...)` entry in `backend/apps/__init__.py`, carrying `bp`.
+   There is no separate registration step; `create_app()` loops over the
+   registry.
+4. `frontend/templates/apps/<name>.html` and
    `frontend/static/js/apps/<name>/index.js`.
-6. `frontend/static/img/apps/<slug>.svg` — the app's icon. The registry derives
+5. `frontend/static/img/apps/<slug>.svg` — the app's icon. The registry derives
    its URL from the slug, so the file name is the only coupling.
 
 No portal shell change is needed. The home page reads the registry.
 
+Full checklist with a copy-paste skeleton: [guides/new-app.md](../../guides/new-app.md).
+
 ## Settings
 
-`db.get_app_settings(slug)` and `db.update_app_settings(slug, changes)` keep each
-app's state under `{"apps": {"<slug>": {...}}}`. A legacy top-level
-`root`/`last_tool` document is migrated under the first registered app on the
-first read.
+`db.get_app_settings(slug, defaults)` merges the stored values over the app's
+own defaults; `db.update_app_settings(slug, changes)` stores a plain merge under
+`{"apps": {"<slug>": {...}}}`. Each app owns its key set, so keys never collide.
+A legacy top-level `root`/`last_tool` document is migrated under the literal
+slug `"html-render"` on the first read.
 
 ## Path confinement
 

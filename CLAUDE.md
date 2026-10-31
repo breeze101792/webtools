@@ -20,20 +20,31 @@ backend/
     pages.py            /, /login, /setup
     auth.py             /api/auth/*
   apps/
-    __init__.py         PortalApp registry — the one list the home page reads
+    __init__.py         PortalApp registry — home page list + blueprint registration
+    icons.py            icon_url(slug)
     html_render/
       __init__.py       SLUG, NAME, DESCRIPTION
       blueprint.py      /apps/html-render page, API, tool serving
+    scratchpad/
+      __init__.py       SLUG, NAME, DESCRIPTION
+      blueprint.py      worked example: page + GET/PUT of one settings key
+    host_info/
+      __init__.py       SLUG, NAME, DESCRIPTION
+      blueprint.py      example: read-only host facts
 frontend/
   templates/
     index.html          home page (app grid)
     login.html, setup.html
     apps/html_render.html
+    apps/scratchpad.html
+    apps/host_info.html
   static/css/app.css
   static/js/
     api.js              shared transport: request(), probe()
     home.js, login.js, setup.js
     apps/html-render/   client.js, state.js, ui.js, index.js
+    apps/scratchpad/    index.js
+    apps/host-info/     index.js
 tests/                  pytest suite; conftest.py owns isolation
 docs/                   design documents, indexed by docs/README.md
 data/                   runtime state, gitignored
@@ -53,8 +64,10 @@ data/                   runtime state, gitignored
 - The iframe sandbox is fixed. Never add `allow-same-origin`.
 - Named constants live in `backend/config.py`; no magic numbers.
 - No inline `<script>` or inline `style` — the portal CSP forbids them.
-- New apps: registry entry, blueprint at `/apps/<slug>`, template under
-  `templates/apps/`, modules under `static/js/apps/<slug>/`.
+- New apps: registry entry carrying the blueprint, template under
+  `templates/apps/`, modules under `static/js/apps/<slug>/`, icon at
+  `static/img/apps/<slug>.svg`. Follow `docs/guides/new-app.md`; copy
+  `backend/apps/scratchpad` and `templates/apps/scratchpad.html`.
 
 ## Commands
 

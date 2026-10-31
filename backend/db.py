@@ -5,12 +5,12 @@ from datetime import datetime, timezone
 from werkzeug.security import generate_password_hash
 
 from . import config
-from .apps import APPS
 from .util import atomic_write_json
 
 SETTINGS_VERSION = 1
 APPS_KEY = "apps"
-DEFAULT_APP_SETTINGS = {"root": None, "last_tool": None, "folders": []}
+LEGACY_APP_SLUG = "html-render"
+LEGACY_KEYS = ("root", "last_tool")
 
 
 class CorruptState(Exception):
@@ -59,28 +59,14 @@ def _empty_document():
     return {"version": SETTINGS_VERSION, APPS_KEY: {}}
 
 
-def _normalise_app_settings(payload):
-    if not isinstance(payload, dict):
-        return dict(DEFAULT_APP_SETTINGS)
-    root = payload.get("root") if isinstance(payload.get("root"), str) else None
-    last_tool = (
-        payload.get("last_tool") if isinstance(payload.get("last_tool"), str) else None
-    )
-    raw_folders = payload.get("folders")
-    folders = []
-    if isinstance(raw_folders, list):
-        for entry in raw_folders:
-            if isinstance(entry, str) and entry and entry not in folders:
-                folders.append(entry)
-    return {"root": root, "last_tool": last_tool, "folders": folders}
-
-
 def _migrate_legacy(payload):
-    """Move pre-portal top-level root/last_tool keys under the first app."""
-    if not any(key in payload for key in DEFAULT_APP_SETTINGS):
+    """Move pre-portal top-level root/last_tool keys under the HTML Renderer."""
+    if not any(key in payload for key in LEGACY_KEYS):
         return None
     migrated = _empty_document()
-    migrated[APPS_KEY][APPS[0].slug] = _normalise_app_settings(payload)
+    migrated[APPS_KEY][LEGACY_APP_SLUG] = {
+        key: payload[key] for key in LEGACY_KEYS if key in payload
+    }
     return migrated
 
 
@@ -103,19 +89,24 @@ def _load_document():
     apps = payload.get(APPS_KEY)
     if isinstance(apps, dict):
         document[APPS_KEY] = {
-            slug: _normalise_app_settings(values) for slug, values in apps.items()
+            slug: dict(values) for slug, values in apps.items() if isinstance(values, dict)
         }
     return document
 
 
-def get_app_settings(slug):
+def get_app_settings(slug, defaults=None):
     document = _load_document()
-    return _normalise_app_settings(document[APPS_KEY].get(slug))
+    settings = dict(defaults or {})
+    stored = document[APPS_KEY].get(slug)
+    if isinstance(stored, dict):
+        settings.update(stored)
+    return settings
 
 
 def update_app_settings(slug, changes):
     document = _load_document()
-    current = _normalise_app_settings(document[APPS_KEY].get(slug))
+    stored = document[APPS_KEY].get(slug)
+    current = dict(stored) if isinstance(stored, dict) else {}
     current.update(changes)
     document[APPS_KEY][slug] = current
     atomic_write_json(settings_path(), document)

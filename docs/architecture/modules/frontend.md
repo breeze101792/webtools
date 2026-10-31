@@ -61,3 +61,5 @@ state.subscribe(() => { renderAll(state); });
 Create `static/js/apps/<slug>/index.js` and import it from
 `templates/apps/<slug>.html`. Shared behaviour goes in `api.js`; app state and
 rendering stay in the app's own folder.
+
+Full checklist with a copy-paste skeleton: [guides/new-app.md](../../guides/new-app.md).

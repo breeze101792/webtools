@@ -15,6 +15,7 @@ point it at a folder, list the HTML files, open one.
 | [contracts/api.md](contracts/api.md) | Every endpoint, payload, and error |
 | [security/security.md](security/security.md) | Auth, path confinement, iframe sandbox |
 | [testing/test-plan.md](testing/test-plan.md) | What is tested and how |
+| [guides/new-app.md](guides/new-app.md) | Adding an app: touch-point checklist, copy-paste skeleton, conventions, verification |
 
 ## Decisions
 

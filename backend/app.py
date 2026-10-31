@@ -4,7 +4,7 @@ import secrets
 from flask import Flask, jsonify, request
 
 from . import config
-from .apps.html_render.blueprint import bp as html_render_bp
+from .apps import APPS
 from .blueprints.auth import bp as auth_bp
 from .blueprints.pages import bp as pages_bp
 from .util import PathError, wants_json
@@ -54,7 +54,8 @@ def create_app(data_dir=None):
 
     app.register_blueprint(pages_bp)
     app.register_blueprint(auth_bp)
-    app.register_blueprint(html_render_bp)
+    for entry in APPS:
+        app.register_blueprint(entry.blueprint)
 
     @app.before_request
     def _cookie_secure():

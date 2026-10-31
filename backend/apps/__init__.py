@@ -1,6 +1,12 @@
 from dataclasses import dataclass
 
-from . import html_render
+from flask import Blueprint, url_for
+
+from . import host_info, html_render, scratchpad
+from .host_info.blueprint import bp as host_info_bp
+from .html_render.blueprint import bp as html_render_bp
+from .icons import icon_url
+from .scratchpad.blueprint import bp as scratchpad_bp
 
 
 @dataclass(frozen=True)
@@ -8,7 +14,7 @@ class PortalApp:
     slug: str
     name: str
     description: str
-    page_endpoint: str
+    blueprint: Blueprint
 
 
 APPS = (
@@ -16,7 +22,19 @@ APPS = (
         slug=html_render.SLUG,
         name=html_render.NAME,
         description=html_render.DESCRIPTION,
-        page_endpoint="html_render.page",
+        blueprint=html_render_bp,
+    ),
+    PortalApp(
+        slug=scratchpad.SLUG,
+        name=scratchpad.NAME,
+        description=scratchpad.DESCRIPTION,
+        blueprint=scratchpad_bp,
+    ),
+    PortalApp(
+        slug=host_info.SLUG,
+        name=host_info.NAME,
+        description=host_info.DESCRIPTION,
+        blueprint=host_info_bp,
     ),
 )
 
@@ -28,25 +46,13 @@ def get_app(slug):
     return None
 
 
-def icon_filename(slug):
-    return f"img/apps/{slug}.svg"
-
-
-def icon_url(slug):
-    from flask import url_for
-
-    return url_for("static", filename=icon_filename(slug))
-
-
 def app_entries():
-    from flask import url_for
-
     return [
         {
             "slug": app.slug,
             "name": app.name,
             "description": app.description,
-            "url": url_for(app.page_endpoint),
+            "url": url_for(f"{app.blueprint.name}.page"),
             "icon_url": icon_url(app.slug),
         }
         for app in APPS

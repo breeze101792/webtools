@@ -43,14 +43,16 @@ the allowlist bounds what a URL can reach.
 
 1. `backend/apps/<name>/__init__.py` — `SLUG`, `NAME`, `DESCRIPTION`.
 2. `backend/apps/<name>/blueprint.py` — `bp` at `/apps/<slug>`.
-3. One `PortalApp(...)` entry in `backend/apps/__init__.py`; register the
-   blueprint in `create_app()`.
+3. One `PortalApp(...)` entry in `backend/apps/__init__.py`, carrying the
+   blueprint; `create_app()` registers it from the registry.
 4. `frontend/templates/apps/<name>.html` and `frontend/static/js/apps/<name>/`.
 5. `frontend/static/img/apps/<slug>.svg` for the home card and page header.
 6. Settings through `db.get_app_settings(slug)` / `update_app_settings(slug, …)`,
    which keeps each app's state namespaced.
 
-The home page reads the registry, so no shell change is needed.
+The home page reads the registry, so no shell change is needed. The Scratchpad app
+(`/apps/scratchpad`) is the worked example; Host Info shows a read-only API.
+See `docs/guides/new-app.md`.
 
 ## Limits, by design
 
