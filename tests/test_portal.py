@@ -8,7 +8,7 @@ APPS_PATH = "/api/apps"
 EXPORT_PATH = "/api/settings/export"
 IMPORT_PATH = "/api/settings/import"
 HEALTH_PATH = "/healthz"
-SETTINGS_PAGE = "/settings"
+SETTINGS_PAGE = "/settings/general"
 
 
 def test_apps_api_requires_auth(client):
@@ -471,6 +471,50 @@ def test_layout_round_trips_through_export_and_import(authed):
     assert slugs == ["host-info", "scratchpad", "html-render"]
     exported = authed.get(EXPORT_PATH).get_json()["data"]["settings"]
     assert exported["portal"]["layout"] == original
+
+
+def test_import_rejects_an_invalid_title(authed):
+    document = {
+        "version": 1,
+        "apps": {},
+        "portal": {"title": "   "},
+    }
+
+    response = authed.post(IMPORT_PATH, json={"settings": document})
+
+    assert response.status_code == 400
+    body = response.get_json()
+    assert body["ok"] is False
+    assert body["error"].startswith("Settings contain an invalid title:")
+
+
+def test_import_rejects_an_unknown_portal_field(authed):
+    document = {
+        "version": 1,
+        "apps": {},
+        "portal": {"title": "Bench", "extra": True},
+    }
+
+    response = authed.post(IMPORT_PATH, json={"settings": document})
+
+    assert response.status_code == 400
+    assert response.get_json()["error"] == (
+        "Settings contain an unknown portal field"
+    )
+
+
+def test_import_trims_a_valid_title(authed):
+    document = {
+        "version": 1,
+        "apps": {},
+        "portal": {"title": "  Bench Tools  "},
+    }
+
+    response = authed.post(IMPORT_PATH, json={"settings": document})
+
+    assert response.status_code == 200
+    portal = authed.get(PORTAL_PATH).get_json()["data"]["portal"]
+    assert portal["title"] == "Bench Tools"
 
 
 def test_import_rejects_an_invalid_layout(authed):

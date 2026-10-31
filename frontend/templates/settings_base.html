@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Settings — {{ brand }}{% endblock %}
+{% block body_class %}app-page page-settings{% endblock %}
+{% block body_attrs %}data-auth="true"{% endblock %}
+
+{% block content %}
+<header class="bar">
+  <a class="back-link" href="/" aria-label="Back to all apps">←</a>
+  <h1 class="brand">Settings</h1>
+  <span class="grow"></span>
+  <button type="button" class="ghost palette-open" data-palette-open
+          aria-label="Open the command palette">
+    <kbd>Ctrl</kbd><kbd>K</kbd>
+  </button>
+  {% include "partials/user_menu.html" %}
+</header>
+
+<nav class="settings-subnav" aria-label="Settings pages">
+  <div class="settings-subnav-inner">
+    <a href="/settings/general"{% if settings_page == "general" %} aria-current="page"{% endif %}>General</a>
+    <a href="/settings/apps"{% if settings_page == "apps" %} aria-current="page"{% endif %}>Apps &amp; groups</a>
+  </div>
+</nav>
+
+<main class="settings">
+  <div class="settings-body">
+    <div class="settings-column">
+      {% block settings_content %}{% endblock %}
+    </div>
+  </div>
+</main>
+{% endblock %}

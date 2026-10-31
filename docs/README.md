@@ -7,11 +7,14 @@ point it at a folder, list the HTML files, open one.
 | Document | Contents |
 | --- | --- |
 | [requirements/overview.md](requirements/overview.md) | Goal, scope, non-goals, acceptance criteria |
+| [requirements/settings-unified.md](requirements/settings-unified.md) | Settings: two-subpage IA, save model, states, copy deck, accessibility, API impact, acceptance criteria |
 | [ui/pages.md](ui/pages.md) | Pages, layout, keyboard, every view state |
+| [ui/settings-unified.md](ui/settings-unified.md) | Settings: shared shell, tab nav, components, states, responsive, accessibility, CSS contract |
 | [ui/tokens.md](ui/tokens.md) | The complete design token set |
 | [ui/components.md](ui/components.md) | Component markup and classes |
-| [ui/settings-redesign.md](ui/settings-redesign.md) | Settings hub and the Apps & groups subpage |
-| [design/settings-redesign.html](design/settings-redesign.html) | Reference mockup for the Settings redesign |
+| [ui/settings-redesign.md](ui/settings-redesign.md) | Home-page design (no visible management buttons; right-click menu). Its Settings hub and subpage are retired by ui/settings-unified.md |
+| [design/settings-unified.html](design/settings-unified.html) | Settings mockup: General and Apps & groups screens, title and save states, loading, load error, empty groups, empty registry, 12-group limit, rename error, dark theme, four widths |
+| [design/settings-redesign.html](design/settings-redesign.html) | Earlier two-page Settings mockup; its Settings screens are superseded by design/settings-unified.html. Home screens remain a reference |
 | [architecture/overview.md](architecture/overview.md) | System map, request and settings lifecycle, operations |
 | [architecture/decisions.md](architecture/decisions.md) | Numbered decisions with rejected alternatives |
 | [architecture/data-model.md](architecture/data-model.md) | Entities and on-disk JSON shapes |
@@ -45,3 +48,15 @@ point it at a folder, list the HTML files, open one.
   saved together through `PUT /api/settings/portal`. Reads normalise tolerantly
   and append new registry apps to Ungrouped; writes validate strictly. Last write
   wins, and a settings lock serialises the read-modify-write.
+- **Two Settings subpages under one shell.** `/settings/general` holds Portal
+  title, Data, and About. `/settings/apps` holds Groups and Apps. Both share the
+  bar and a two-tab subnav. `/settings` redirects to `/settings/general`; the old
+  `/settings/groups` URL is a 302 alias to `/settings/apps`.
+- **Two save models, locally reported.** The title saves explicitly with
+  `Save title`. Groups and apps autosave through one optimistic, single-flight
+  layout PUT and one section-head chip. Data actions report through the global
+  status line.
+- **44px targets on Settings.** Visible controls stay compact (36px buttons,
+  28px shell controls); `.page-settings` gives every target a 44px hit area, and
+  inputs/selects are 44px tall. The rule is page-scoped; other pages keep their
+  existing control sizes.

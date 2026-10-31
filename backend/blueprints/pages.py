@@ -13,6 +13,14 @@ def _home_layout(entries):
     return groups, ungrouped
 
 
+def _settings_guard():
+    if not auth.configured():
+        return redirect(url_for("pages.setup"))
+    if not auth.current_user():
+        return redirect(url_for("pages.login"))
+    return None
+
+
 @bp.get("/")
 def index():
     if not auth.configured():
@@ -32,31 +40,42 @@ def index():
 
 @bp.get("/settings")
 def settings():
-    if not auth.configured():
-        return redirect(url_for("pages.setup"))
-    if not auth.current_user():
-        return redirect(url_for("pages.login"))
+    response = _settings_guard()
+    if response:
+        return response
+    return redirect(url_for("pages.settings_general"))
+
+
+@bp.get("/settings/general")
+def settings_general():
+    response = _settings_guard()
+    if response:
+        return response
     entries = app_entries()
-    known = [entry["slug"] for entry in entries]
-    document = layout.load(known)
     return render_template(
-        "settings.html",
+        "settings_general.html",
+        settings_page="general",
         version=config.APP_VERSION,
         app_count=len(entries),
-        group_count=len(document["groups"]),
-        ungrouped_count=len(document["ungrouped"]),
-        max_groups=config.MAX_LAYOUT_GROUPS,
+        max_brand_len=config.MAX_BRAND_LEN,
         data_dir=str(config.data_dir()),
     )
 
 
+@bp.get("/settings/apps")
+def settings_apps():
+    response = _settings_guard()
+    if response:
+        return response
+    return render_template("settings_apps.html", settings_page="apps")
+
+
 @bp.get("/settings/groups")
 def settings_groups():
-    if not auth.configured():
-        return redirect(url_for("pages.setup"))
-    if not auth.current_user():
-        return redirect(url_for("pages.login"))
-    return render_template("groups.html", max_groups=config.MAX_LAYOUT_GROUPS)
+    response = _settings_guard()
+    if response:
+        return response
+    return redirect(url_for("pages.settings_apps"))
 
 
 @bp.get("/login")

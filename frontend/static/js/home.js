@@ -597,7 +597,7 @@ function handleMenuCommand(command, target, destination) {
       moveGroupBy(target.groupId, 1);
       break;
     case "manage":
-      window.location.assign("/settings/groups");
+      window.location.assign("/settings/apps");
       break;
     case "delete":
       removeGroup(target.groupId);

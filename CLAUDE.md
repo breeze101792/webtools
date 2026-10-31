@@ -18,7 +18,7 @@ backend/
   layout.py             home layout normalize/validate/sections
   auth.py               configured(), current_user(), login_required
   blueprints/
-    pages.py            /, /settings, /settings/groups, /login, /setup
+    pages.py            /, /settings, /settings/general, /settings/apps, /settings/groups, /login, /setup
     auth.py             /api/auth/*
     portal.py           /api/apps, /api/settings/portal, export, import
     health.py           /healthz
@@ -37,8 +37,8 @@ backend/
 frontend/
   templates/
     index.html          home page (app grid)
-    settings.html       settings hub
-    groups.html         /settings/groups — Apps & groups
+    settings_base.html  shared Settings shell and subnav
+    settings_general.html, settings_apps.html  Settings subpages
     login.html, setup.html
     apps/html_render.html
     apps/scratchpad.html
@@ -49,8 +49,7 @@ frontend/
     shell.js            status, error handling, logout, command palette
     home.js             home entry: selection, drag/drop, layout saves
     home/               layout.js, render.js, dnd.js, menu.js
-    settings.js         settings hub submit and backup
-    groups.js           Apps & groups page: groups + app moves
+    settings/           general.js, apps.js, title.js, layout.js, data.js
     login.js, setup.js
     apps/html-render/   client.js, state.js, ui.js, index.js
     apps/scratchpad/    index.js

@@ -22,10 +22,14 @@ Session cookie: `HttpOnly`, `SameSite=Lax`, signed with the portal secret.
 | `/api/settings/portal` | portal title and home layout read/write |
 | `/api/settings/export`, `/api/settings/import` | portal settings backup |
 | `/healthz` | health check, public |
-| `/` , `/settings` , `/settings/groups` , `/login` , `/setup` | portal pages |
+| `/`, `/settings`, `/settings/general`, `/settings/apps`, `/settings/groups`, `/login`, `/setup` | portal pages |
 | `/apps/<slug>` | app page |
 | `/apps/<slug>/api/*` | app API |
 | `/apps/<slug>/tool/*` | app-served tool content (HTML Renderer) |
+
+`/settings` is a 302 redirect to `/settings/general`. `/settings/groups` is a
+302 alias to `/settings/apps`; it does not render the old page. Both apply the
+same auth checks as the Settings subpages before redirecting.
 
 ## Auth
 
@@ -71,8 +75,8 @@ Request `{ "username": "shaowu", "password": "…" }`
 
 ### `GET /api/settings/portal` — auth
 
-Returns the portal title and the canonical home layout. `/settings/groups` loads
-through this endpoint.
+Returns the portal title and the canonical home layout. `/settings/general`
+uses the title; `/settings/apps` loads the layout through this endpoint.
 
 ```json
 {
@@ -164,6 +168,11 @@ Request `{ "settings": { "version": 1, "portal": { "title": "…", "layout": { �
   an app entry that is not an object, or an app slug the registry does not know
 - 400 `"Settings contain an invalid layout: <reason>"` when `portal.layout` is
   present and fails the strict layout validation above
+- 400 `"Settings contain an invalid title: <reason>"` when `portal.title` is
+  present and fails the same rules as `PUT /api/settings/portal`; the stored
+  title is trimmed
+- 400 `"Settings contain an unknown portal field"` when `portal` has a key other
+  than `title` or `layout`
 - 401 JSON when unauthenticated
 
 Import replaces the whole settings document. It does not merge.
@@ -261,7 +270,10 @@ deduplicated in order.
 | Path | Auth | Behavior |
 | --- | --- | --- |
 | `/` | required | Redirect to `/setup` if unconfigured, `/login` if unauthenticated; otherwise the grouped app list |
-| `/settings` | required | Same redirects; export/import and version info |
+| `/settings` | required | Same redirects; 302 to `/settings/general` |
+| `/settings/general` | required | Same redirects; portal title, export/import, version and app info |
+| `/settings/apps` | required | Same redirects; Apps & groups editor |
+| `/settings/groups` | required | Same redirects; 302 to `/settings/apps` |
 | `/login` | public | Redirect to `/setup` if unconfigured, `/` if authenticated |
 | `/setup` | public | Redirect to `/login` if configured |
 

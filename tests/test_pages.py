@@ -446,14 +446,33 @@ def test_home_loads_the_home_module(authed):
     assert "/static/js/home.js" in body
 
 
-# Settings redesign
+# Settings
+
+
+def test_settings_redirects_to_setup_when_unconfigured(client):
+    response = client.get("/settings")
+
+    _assert_redirect(response, "/setup")
+
+
+def test_settings_redirects_to_login_when_unauthenticated(authed):
+    authed.post("/api/auth/logout")
+
+    response = authed.get("/settings")
+
+    _assert_redirect(response, "/login")
+
+
+def test_settings_redirects_to_general_when_signed_in(authed):
+    response = authed.get("/settings")
+
+    _assert_redirect(response, "/settings/general")
 
 
 def test_settings_groups_redirects_to_setup_when_unconfigured(client):
     response = client.get(GROUPS_PAGE)
 
-    assert response.status_code == 302
-    assert response.headers["Location"] == "/setup"
+    _assert_redirect(response, "/setup")
 
 
 def test_settings_groups_redirects_to_login_when_unauthenticated(authed):
@@ -461,46 +480,155 @@ def test_settings_groups_redirects_to_login_when_unauthenticated(authed):
 
     response = authed.get(GROUPS_PAGE)
 
-    assert response.status_code == 302
-    assert response.headers["Location"] == "/login"
+    _assert_redirect(response, "/login")
 
 
-def test_settings_groups_page_renders_when_signed_in(authed):
+def test_settings_groups_redirects_to_apps_when_signed_in(authed):
     response = authed.get(GROUPS_PAGE)
+
+    _assert_redirect(response, "/settings/apps")
+
+
+def test_settings_groups_never_renders_a_page(authed):
+    response = authed.get(GROUPS_PAGE)
+
+    assert response.status_code == 302
+    assert b"groups-panel" not in response.data
+    assert b"/static/js/groups.js" not in response.data
+
+
+@pytest.mark.parametrize("path", ["/settings/general", "/settings/apps"])
+def test_settings_subpages_redirect_to_setup_when_unconfigured(client, path):
+    response = client.get(path)
+
+    _assert_redirect(response, "/setup")
+
+
+@pytest.mark.parametrize("path", ["/settings/general", "/settings/apps"])
+def test_settings_subpages_redirect_to_login_when_unauthenticated(authed, path):
+    authed.post("/api/auth/logout")
+
+    response = authed.get(path)
+
+    _assert_redirect(response, "/login")
+
+
+def test_settings_general_renders_its_sections(authed):
+    response = authed.get("/settings/general")
     body = response.get_data(as_text=True)
 
     assert response.status_code == 200
-    assert response.content_type.startswith("text/html")
-    assert "groups-panel" in body
-    assert 'id="new-group"' in body
-    assert 'class="save-chip"' in body
-    assert 'id="groups-heading"' in body
-
-
-def test_settings_groups_page_loads_its_module(authed):
-    body = authed.get(GROUPS_PAGE).get_data(as_text=True)
-
-    assert "/static/js/groups.js" in body
-
-
-def test_settings_hub_renders_four_cards(authed):
-    response = authed.get("/settings")
-    body = response.get_data(as_text=True)
-
-    assert response.status_code == 200
-    assert body.count('class="settings-card"') == 4
-    for heading in ("portal-heading", "groups-heading", "data-heading", "about-heading"):
+    assert body.count("<h1") == 1
+    assert '<h1 class="brand">Settings</h1>' in body
+    for heading in ("portal-heading", "data-heading", "about-heading"):
         assert f'id="{heading}"' in body
-    assert 'href="/settings/groups"' in body
+    assert body.index('id="portal"') < body.index('id="data"')
+    assert body.index('id="data"') < body.index('id="about"')
+    assert 'id="apps-groups-body"' not in body
+    assert "/static/js/settings/layout.js" not in body
+    assert "/static/js/settings/apps.js" not in body
+
+
+def test_settings_general_renders_the_shared_subnav(authed):
+    body = authed.get("/settings/general").get_data(as_text=True)
+
+    assert 'aria-label="Settings pages"' in body
+    nav_start = body.index('aria-label="Settings pages"')
+    nav_end = body.index("</nav>", nav_start)
+    nav = body[nav_start:nav_end]
+    assert nav.index('href="/settings/general"') < nav.index(
+        'href="/settings/apps"'
+    )
+    assert 'href="/settings/general" aria-current="page">General' in nav
+    assert 'aria-current="page">Apps &amp; groups' not in nav
+
+
+def test_settings_general_loads_only_the_general_module(authed):
+    body = authed.get("/settings/general").get_data(as_text=True)
+
+    assert "/static/js/settings/general.js" in body
+    assert "/static/js/settings/apps.js" not in body
+    assert "/static/js/settings/index.js" not in body
+
+
+def test_settings_general_has_data_and_about_values(authed, app):
+    body = authed.get("/settings/general").get_data(as_text=True)
+
     assert "Export settings" in body
+    assert "Import settings" in body
+    assert "Import replaces all settings." in body
     assert config.APP_VERSION in body
+    assert str(app.data_directory) in body
+    assert '<dt>Version</dt>' in body
+    assert '<dt>Apps</dt>' in body
+    assert '<dt>Data directory</dt>' in body
 
 
-def test_settings_hub_has_no_standalone_logout_button(authed):
-    body = authed.get("/settings").get_data(as_text=True)
+def test_settings_general_has_no_standalone_logout_button(authed):
+    body = authed.get("/settings/general").get_data(as_text=True)
 
     assert body.count('id="logout-button"') == 1
     assert body.index("data-user-menu") < body.index('id="logout-button"')
+
+
+def test_settings_general_has_no_inline_script_or_style(authed):
+    body = authed.get("/settings/general").get_data(as_text=True)
+
+    assert re.search(r"<script(?![^>]*\bsrc=)[^>]*>", body) is None
+    assert re.search(r"<style[^>]*>", body) is None
+    assert re.search(r'<[^>]+\bstyle="', body) is None
+
+
+def test_settings_apps_renders_the_loading_state(authed):
+    response = authed.get("/settings/apps")
+    body = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert body.count("<h1") == 1
+    assert '<h1 class="brand">Settings</h1>' in body
+    assert 'id="apps-groups-body" data-state="loading"' in body
+    assert body.count('class="skeleton-row"') == 5
+    assert 'aria-busy="true"' in body
+    assert "Loading apps and groups…" in body
+    assert 'id="layout-save" data-state="saved" hidden' in body
+    assert 'id="new-group"' not in body
+
+
+def test_settings_apps_renders_the_shared_subnav(authed):
+    body = authed.get("/settings/apps").get_data(as_text=True)
+
+    assert 'aria-label="Settings pages"' in body
+    nav_start = body.index('aria-label="Settings pages"')
+    nav_end = body.index("</nav>", nav_start)
+    nav = body[nav_start:nav_end]
+    assert 'href="/settings/general">General' in nav
+    assert 'href="/settings/apps" aria-current="page">Apps &amp; groups' in nav
+    assert 'aria-current="page">General' not in nav
+
+
+def test_settings_apps_loads_only_the_apps_module(authed):
+    body = authed.get("/settings/apps").get_data(as_text=True)
+
+    assert "/static/js/settings/apps.js" in body
+    assert "/static/js/settings/general.js" not in body
+    assert "/static/js/settings/index.js" not in body
+
+
+def test_settings_apps_does_not_render_general_controls(authed):
+    body = authed.get("/settings/apps").get_data(as_text=True)
+
+    assert 'id="portal-form"' not in body
+    assert 'id="portal-title"' not in body
+    assert 'id="export-button"' not in body
+    assert 'id="about-heading"' not in body
+
+
+def test_settings_apps_has_no_inline_script_or_style(authed):
+    body = authed.get("/settings/apps").get_data(as_text=True)
+
+    assert re.search(r"<script(?![^>]*\bsrc=)[^>]*>", body) is None
+    assert re.search(r"<style[^>]*>", body) is None
+    assert re.search(r'<[^>]+\bstyle="', body) is None
 
 
 def test_home_removes_group_editing_controls(authed):
@@ -554,9 +682,16 @@ def test_home_group_head_shows_name_and_count_without_more_button(authed):
 
 @pytest.mark.parametrize(
     "path",
-    ["/static/js/groups.js", "/static/js/home/menu.js", "/static/js/settings.js"],
+    [
+        "/static/js/settings/general.js",
+        "/static/js/settings/apps.js",
+        "/static/js/settings/title.js",
+        "/static/js/settings/layout.js",
+        "/static/js/settings/data.js",
+        "/static/js/home/menu.js",
+    ],
 )
-def test_redesign_static_modules_are_served(authed, path):
+def test_settings_static_modules_are_served(authed, path):
     response = authed.get(path)
 
     assert response.status_code == 200
@@ -564,77 +699,41 @@ def test_redesign_static_modules_are_served(authed, path):
     assert response.data
 
 
-def test_home_menu_module_is_served(authed):
-    response = authed.get("/static/js/home/menu.js")
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/static/js/groups.js",
+        "/static/js/settings.js",
+        "/static/js/settings/index.js",
+    ],
+)
+def test_retired_settings_modules_are_gone(authed, path):
+    response = authed.get(path)
 
-    assert response.status_code == 200
-    assert "javascript" in response.content_type
-    assert response.data
-
-
-def test_settings_hub_groups_card_with_no_groups(authed):
-    body = authed.get("/settings").get_data(as_text=True)
-
-    assert "No groups yet" in body
-    assert "All 3 apps appear in one grid on Home." in body
-    assert "Manage apps &amp; groups" in body
-    assert '<h2 class="settings-title" id="groups-heading">Apps &amp; groups</h2>' in body
-    assert "Manage groups" not in body
-    assert 'href="/settings/groups"' in body
+    assert response.status_code == 404
 
 
-def test_settings_hub_groups_card_with_a_group(authed):
-    authed.put(
-        "/api/settings/portal",
-        json={
-            "layout": {
-                "groups": [
-                    {"id": "g-1", "name": "Daily", "apps": ["scratchpad"]}
-                ],
-                "ungrouped": ["html-render"],
-            }
-        },
-    )
+def test_home_manage_groups_goes_to_the_apps_page(authed):
+    module = authed.get("/static/js/home.js").get_data(as_text=True)
 
-    body = authed.get("/settings").get_data(as_text=True)
-
-    assert "1 group · 3 apps" in body
-    assert "2 apps in Ungrouped" in body
-    assert "Manage apps &amp; groups" in body
-    assert '<h2 class="settings-title" id="groups-heading">Apps &amp; groups</h2>' in body
-    assert "Manage groups" not in body
-    assert "No groups yet" not in body
-    assert 'href="/settings/groups"' in body
+    assert 'window.location.assign("/settings/apps")' in module
+    assert 'window.location.assign("/settings#apps")' not in module
+    assert 'window.location.assign("/settings/groups")' not in module
 
 
-@pytest.mark.parametrize("path", ["/settings", GROUPS_PAGE])
-def test_settings_pages_have_no_inline_script_or_style(authed, path):
-    body = authed.get(path).get_data(as_text=True)
+def test_settings_entry_modules_import_only_their_own_helpers(authed):
+    general = authed.get("/static/js/settings/general.js").get_data(as_text=True)
+    apps = authed.get("/static/js/settings/apps.js").get_data(as_text=True)
 
-    assert re.search(r"<script(?![^>]*\bsrc=)[^>]*>", body) is None
-    assert re.search(r"<style[^>]*>", body) is None
-    assert re.search(r'<[^>]+\bstyle="', body) is None
-
-
-def test_settings_groups_page_renders_the_loading_skeletons(authed):
-    body = authed.get(GROUPS_PAGE).get_data(as_text=True)
-
-    for panel in ("groups-panel", "apps-panel"):
-        assert re.search(
-            rf'<section class="settings-card {panel}"[^>]*data-state="loading"',
-            body,
-        ) is not None
-    assert body.count('aria-busy="true"') == 2
-    assert body.count('class="groups-loading"') == 2
-    assert body.count('class="skeleton-row"') == 8
-    assert "Loading groups…" in body
-    assert "Loading apps…" in body
+    assert 'from "./title.js"' in general
+    assert 'from "./data.js"' in general
+    assert 'from "./layout.js"' not in general
+    assert 'from "./layout.js"' in apps
+    assert 'from "./title.js"' not in apps
+    assert 'from "./data.js"' not in apps
 
 
-def test_settings_groups_page_renders_the_apps_panel(authed):
-    body = authed.get(GROUPS_PAGE).get_data(as_text=True)
+def test_settings_import_returns_to_the_general_page(authed):
+    module = authed.get("/static/js/settings/data.js").get_data(as_text=True)
 
-    assert 'class="settings-card apps-panel"' in body
-    assert '<h2 class="settings-title" id="apps-heading">Apps</h2>' in body
-    assert 'id="apps-body"' in body
-    assert "/static/js/groups.js" in body
+    assert 'const SETTINGS_PATH = "/settings/general";' in module

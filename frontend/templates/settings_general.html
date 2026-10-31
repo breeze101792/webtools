@@ -1,0 +1,82 @@
+{% extends "settings_base.html" %}
+
+{% block settings_content %}
+<section class="settings-section" id="portal" aria-labelledby="portal-heading">
+  <div class="settings-section-head">
+    <h2 class="settings-heading" id="portal-heading">Portal title</h2>
+    <span class="settings-section-rule" aria-hidden="true"></span>
+  </div>
+
+  <div class="settings-card settings-card--pad">
+    <form class="title-form" id="portal-form" autocomplete="off" novalidate>
+      <label class="title-label" for="portal-title">Top-bar title</label>
+      <div class="title-row">
+        <input class="title-input" id="portal-title" type="text"
+               maxlength="{{ max_brand_len }}" value="{{ brand }}" required
+               aria-describedby="portal-hint portal-state portal-error">
+        <button class="primary" type="submit" id="portal-save" disabled>
+          Save title
+        </button>
+        <p class="title-state" id="portal-state" role="status"
+           aria-live="polite"></p>
+      </div>
+      <p class="field-error" id="portal-error" role="alert" hidden></p>
+      <p class="title-hint" id="portal-hint">
+        Shown in the top bar and in every page title.
+      </p>
+    </form>
+  </div>
+</section>
+
+<section class="settings-section" id="data" aria-labelledby="data-heading">
+  <div class="settings-section-head">
+    <h2 class="settings-heading" id="data-heading">Data</h2>
+    <span class="settings-section-rule" aria-hidden="true"></span>
+  </div>
+
+  <div class="settings-card settings-card--pad">
+    <p class="settings-copy">
+      One JSON file holds every app's settings. Export it before an upgrade;
+      import it to restore.
+    </p>
+
+    <div class="settings-actions">
+      <button type="button" id="export-button">Export settings</button>
+      <label class="file-label" id="import-label">
+        Import settings
+        <input id="import-input" type="file" accept="application/json,.json"
+               class="sr-only">
+      </label>
+    </div>
+
+    <p class="settings-hint">
+      <strong>Import replaces all settings.</strong> There is no merge.
+    </p>
+  </div>
+</section>
+
+<section class="settings-section" id="about" aria-labelledby="about-heading">
+  <div class="settings-section-head">
+    <h2 class="settings-heading" id="about-heading">About</h2>
+    <span class="settings-section-rule" aria-hidden="true"></span>
+  </div>
+
+  <div class="settings-card settings-card--pad">
+    <dl class="about-list">
+      <div class="about-row">
+        <dt>Version</dt><dd>{{ version }}</dd>
+      </div>
+      <div class="about-row">
+        <dt>Apps</dt><dd>{{ app_count }}</dd>
+      </div>
+      <div class="about-row">
+        <dt>Data directory</dt><dd>{{ data_dir }}</dd>
+      </div>
+    </dl>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="/static/js/settings/general.js"></script>
+{% endblock %}

@@ -1,24 +1,34 @@
 # Settings redesign
 
-Design handoff for the Settings hub and the `/settings/groups` **Apps & groups**
-subpage.
+Home-page design handoff. The Settings parts are retired.
+
+> **Status: retired for Settings; current for the home page.**
+>
+> The Settings hub (§5) and the `/settings/groups` subpage (§6) were replaced by
+> two Settings subpages, `/settings/general` and `/settings/apps`, under one
+> shared shell. For Settings use `docs/ui/settings-unified.md` and
+> `docs/design/settings-unified.html`. This document remains the source of truth
+> for the home page (§7–§8), its right-click menu, and the home-page decisions
+> D3 and D9. Everything under §5, §6, the Settings rows of §9, §11, §12, and §14
+> is kept for history and must not be implemented.
 
 > **Update — right-click restored, visible `⋯` removed.** The home page keeps no
 > visible `⋯` buttons and no group action buttons. Right-click or `Shift+F10`
 > opens the quick menu for cards, group heads, and empty space, as recorded in
-> §7 and §8. Full app and group management also remains on the Settings
-> **Apps & groups** subpage.
+> §7 and §8. Full app and group management moved to `/settings/apps`.
 
-- Reference mockup: `docs/design/settings-redesign.html`
+- Historical mockup: `docs/design/settings-redesign.html` (the Settings screens
+  are superseded by `docs/design/settings-unified.html`)
 - Tokens: `docs/ui/tokens.md` (unchanged; no new colour tokens)
 - Current pages: `docs/ui/pages.md`
 - Current components: `docs/ui/components.md`
+- Current Settings design: `docs/ui/settings-unified.md`
 - API: `docs/contracts/api.md`
 - Data model: `docs/architecture/data-model.md`
 
-This document is the source of truth for the redesign. Where it and an older
-page disagree, this document wins and `pages.md` / `components.md` have been
-updated to match.
+For the home page, this document remains the source of truth. Where it and an
+older page disagree, this document wins and `pages.md` / `components.md` have
+been updated to match. For Settings, `docs/ui/settings-unified.md` wins.
 
 ---
 
@@ -119,7 +129,7 @@ is the only place where apps and groups are changed.
 
 ---
 
-## 5. `/settings` — the hub
+## 5. `/settings` — the hub (retired)
 
 ### 5.1 Layout
 
@@ -298,7 +308,7 @@ the label as a button-like control:
 
 ---
 
-## 6. `/settings/groups` — Apps & groups management
+## 6. `/settings/groups` — Apps & groups management (retired)
 
 ### 6.1 Layout
 
@@ -736,7 +746,7 @@ text fields.
 - Right-click never changes the selection. A selected card's menu applies to
   the whole selection, in display order.
 
-The full management surface remains `/settings/groups`; the menu is a quick
+The full management surface is `/settings/apps`; the menu is a quick
 accelerator. Keyboard navigation uses arrows, `Home`/`End`, `Enter`, `Esc`, and
 `Tab`; focus returns to the trigger: the card for a card menu, the group's first
 card or head for a group menu, the Apps heading for the page menu, and the
@@ -752,6 +762,9 @@ duplicate hidden-only path.
 ---
 
 ## 9. Tokens, classes, and CSS
+
+> The Settings classes in this section are historical. The current Settings CSS
+> contract is `docs/ui/settings-unified.md` §13.
 
 No new colour, space, radius, or type tokens. New classes and where they live:
 
@@ -830,6 +843,9 @@ block, next to the group rows. Keep the file's ordering: tokens → shell → ho
 
 ## 11. Responsive summary
 
+> The Settings rows below are historical; use the responsive table in
+> `docs/ui/settings-unified.md` §11.
+
 | Surface | ≥720px | 560–719px | <560px |
 | --- | --- | --- | --- |
 | Settings hub | 2×2 cards, 32px page padding | 2 columns if 320px fits, else 1 | 1 column, 16px padding |
@@ -840,6 +856,9 @@ block, next to the group rows. Keep the file's ordering: tokens → shell → ho
 ---
 
 ## 12. Copy deck
+
+> The hub and Apps & groups entries below are historical. The current copy deck
+> is `docs/requirements/settings-unified.md` §8.
 
 **Hub**
 
@@ -969,6 +988,9 @@ path because the brief requires real loading and load-error states.
 ---
 
 ## 14. Handoff checklist
+
+> The hub and Apps & groups subpage items below are retired. Use the checklist
+> in `docs/ui/settings-unified.md` §16.
 
 **Hub**
 

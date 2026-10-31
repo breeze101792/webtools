@@ -6,16 +6,21 @@ One Flask process serves five things:
 
 | Surface | Path | Auth |
 | --- | --- | --- |
-| Portal pages | `/`, `/settings`, `/settings/groups`, `/login`, `/setup` | first three require a session |
+| Portal pages | `/`, `/settings`, `/settings/general`, `/settings/apps`, `/settings/groups`, `/login`, `/setup` | the first five require a session |
 | Portal API | `/api/auth/*`, `/api/apps`, `/api/settings/*` | all but status/setup/login |
 | App pages | `/apps/<slug>` | session |
 | App API | `/apps/<slug>/api/*` | session |
 | App content | `/apps/html-render/tool/<token>/<rel>` | session |
 | Health | `/healthz` | public, JSON |
 
+`/settings` is a 302 redirect to `/settings/general`, and `/settings/groups` is
+a 302 alias to `/settings/apps`. Both apply the same auth checks as the
+subpages. Neither alias renders a page.
+
 Templates: `base.html` owns the document, status region, palette, and
-`shell.js`. `app_base.html` adds the app header. Every app template extends
-`app_base.html` and supplies only its content and its module.
+`shell.js`. `settings_base.html` adds the Settings bar and tab nav.
+`app_base.html` adds the app header. Every app template extends `app_base.html`
+and supplies only its content and its module.
 
 ## Request lifecycle
 
@@ -70,7 +75,7 @@ Templates: `base.html` owns the document, status region, palette, and
   `DEBUG=1` switches to the Flask development server.
 - Binding: `0.0.0.0` by default, `HOST` overrides.
 - Logs: one stderr line per request, plus tracebacks on 5xx.
-- Backup: export from `/settings`, or copy `data/` while the server is stopped.
+- Backup: export from `/settings/general`, or copy `data/` while the server is stopped.
 - Health: `/healthz` reports status, version, app count, and whether the data
   directory is writable. It never reports paths.
 - Secrets: `data/secret_key` mode 0600, or `WEBTOOLS_SECRET_KEY`.

@@ -1,0 +1,36 @@
+{% extends "settings_base.html" %}
+
+{% block settings_content %}
+<section class="settings-section" id="apps" aria-labelledby="apps-groups-heading">
+  <div class="settings-section-head">
+    <h2 class="settings-heading" id="apps-groups-heading">Apps &amp; groups</h2>
+    <span class="settings-section-rule" aria-hidden="true"></span>
+    <span class="save-chip" id="layout-save" data-state="saved" hidden>
+      All changes saved
+    </span>
+  </div>
+
+  <p class="settings-lede">
+    Groups organise the home page. Deleting a group moves its apps to
+    Ungrouped — apps are never deleted. Changes save automatically.
+  </p>
+
+  <p class="sr-only" id="layout-announcer" role="status"
+     aria-live="polite" aria-atomic="true"></p>
+
+  <div class="apps-groups" id="apps-groups-body" data-state="loading">
+    <div class="settings-panel settings-loading" aria-busy="true">
+      <div class="skeleton-row"></div>
+      <div class="skeleton-row"></div>
+      <div class="skeleton-row"></div>
+      <div class="skeleton-row"></div>
+      <div class="skeleton-row"></div>
+      <p class="sr-only" role="status">Loading apps and groups…</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="/static/js/settings/apps.js"></script>
+{% endblock %}

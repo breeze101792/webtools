@@ -11,7 +11,7 @@ filesystem; no ORM, no DB server.
 | `backend/db.py` | `users.json`, namespaced `settings.json`, export/import, settings write lock |
 | `backend/layout.py` | Home-page layout: tolerant `normalize`, strict `validate`, `load`, `ordered_entries`, `build_sections` |
 | `backend/auth.py` | `configured()`, `current_user()`, `login_required` |
-| `backend/blueprints/pages.py` | `/`, `/settings`, `/settings/groups`, `/login`, `/setup` |
+| `backend/blueprints/pages.py` | `/`, `/settings`, `/settings/general`, `/settings/apps`, `/settings/groups`, `/login`, `/setup` |
 | `backend/blueprints/auth.py` | `/api/auth/*` |
 | `backend/blueprints/portal.py` | `/api/apps`, `/api/settings/portal`, `/api/settings/export`, `/api/settings/import` |
 | `backend/blueprints/health.py` | `/healthz` |

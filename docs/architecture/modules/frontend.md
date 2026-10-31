@@ -14,8 +14,11 @@ owns `static/js/apps/<slug>/`.
 | `static/js/home/layout.js` | Pure layout helpers: clone, flatten, equals, group add/rename/delete/reorder, move selection, keyboard moves, id and name helpers |
 | `static/js/home/render.js` | Hydrates the server DOM and rebuilds sections and cards with `createElement` + `textContent`; selection classes, running indexes, focus restore |
 | `static/js/home/dnd.js` | Native desktop drag and drop: custom MIME payload, drop index, `.drop-*` markers |
-| `static/js/settings.js` | Settings hub: portal title save, export download, import upload |
-| `static/js/groups.js` | `/settings/groups`: parallel load of the layout and app catalog, group create/rename/delete/reorder, app move and group picker, validation, optimistic autosave queue and chip |
+| `static/js/settings/general.js` | General subpage entry: wires the title form and Data actions |
+| `static/js/settings/apps.js` | Apps & groups subpage entry: wires the layout controller |
+| `static/js/settings/title.js` | Portal title form: explicit save, validation, dirty/saved/error states |
+| `static/js/settings/layout.js` | Apps & groups: parallel load of the layout and catalog, group and app editing, validation, optimistic autosave queue and chip |
+| `static/js/settings/data.js` | Export and import, imported-flag handling, import exclusivity |
 | `static/js/login.js`, `setup.js` | Form submit, inline error, redirect |
 | `static/css/app.css` | Tokens and all components |
 
@@ -59,7 +62,7 @@ An app script that throws therefore produces a message, not a dead page.
   `lastConfirmed`; on failure the UI rolls back to `lastConfirmed` and the status
   line reports the undo. `pagehide` sends a keepalive PUT when a layout is still
   pending, so a drop followed by opening an app is not lost.
-- On every successful save, `home.js` and `groups.js` dispatch
+- On every successful save, `home.js` and `settings/layout.js` dispatch
   `webtools:apps-reordered` with `{detail: {slugs}}`. `shell.js` listens, reorders
   its cached `/api/apps` array, and re-renders the palette if it is open. It does
   not refetch.
@@ -67,7 +70,7 @@ An app script that throws therefore produces a message, not a dead page.
 ## Home quick menu
 
 - `home.js` imports `home/menu.js` and owns the command handlers. Full app and
-  group management is on `/settings/groups`; the menu is the quick accelerator.
+  group management is on `/settings/apps`; the menu is the quick accelerator.
 - Home keeps hydration, selection, drag/drop, `Alt`+arrow keyboard moves, `1`–`9`
   shortcuts, the health line, and the optimistic single-flight save queue.
 - `home/render.js` rebuilds sections and cards; group heads have no visible
@@ -76,20 +79,30 @@ An app script that throws therefore produces a message, not a dead page.
   submenu, viewport clamping, outside dismissal, and focus return. The native
   menu is suppressed only inside `main.home`; text fields keep it.
 
-## Apps & groups page
+## Settings subpages
 
-- `groups.js` fetches `GET /api/settings/portal` and `GET /api/apps` in parallel
-  on load, then renders one of loading, load-error, empty, or normal into both
-  `#groups-body` and `#apps-body`. `Retry` re-runs both fetches.
-- `#groups-body` is the existing group list. `#apps-body` renders sections in
-  layout order: one `.apps-group` per group, then Ungrouped. Each `.app-row` has
+- `settings_base.html` owns the shared Settings bar and the `settings-subnav`
+  tab bar. `settings_general.html` and `settings_apps.html` extend it and supply
+  one content block and one entry module each.
+- `/settings` redirects to `/settings/general`; `/settings/groups` redirects to
+  `/settings/apps`. The home page's **Manage groups** action uses
+  `/settings/apps`.
+- `settings/general.js` wires `title.js` and `data.js`. `title.js` owns the
+  explicit title save; `data.js` owns export and import. Data actions disable
+  while a title save is in flight, and import locks the title control. Import
+  reloads `/settings/general?imported=1`.
+- `settings/apps.js` wires `layout.js`. `layout.js` fetches
+  `GET /api/settings/portal` and `GET /api/apps` in parallel on load, then
+  renders one of loading, load-error, or ready into `#apps-groups-body`. `Retry`
+  re-runs both fetches.
+- The ready state renders two panels. The Groups panel lists groups with name,
+  count, up/down, Rename, and Delete. The Apps panel renders sections in layout
+  order: one `.apps-group` per group, then Ungrouped. Each `.app-row` has
   up/down buttons inside its section and a group `<select>` listing every group
   plus Ungrouped.
 - `moveWithin` swaps an app with its neighbour; `moveSelection` moves it to the
-  end of the chosen section. `focusAppAction(slug, selector)` restores focus to
-  the moved app's control; at a boundary it falls back to the group select, then
-  the row. `renderAll()` redraws both panels; rename updates the Apps panel in
-  place.
+  end of the chosen section. Focus restoration returns to the same control on
+  failure, or to the Apps & groups heading when the target no longer exists.
 - Mutations use the same optimistic single-flight queue as home. A successful
   PUT adopts the canonical layout as `confirmed`; it re-renders only when no
   newer layout is pending. A failed PUT restores `confirmed`, reports through
@@ -98,8 +111,11 @@ An app script that throws therefore produces a message, not a dead page.
 - Rename is in place: the name span becomes `.group-row-input`, `Enter` or blur
   commits, and `Escape` restores the name. Validation keeps the input open and
   writes the message to the row's `role="alert"` paragraph.
-- The chip is visual only: `saved`, `saving`, `error`. Results go to the shared
-  status line. The page has no Save button.
+- The chip is visual only: `saved`, `saving`, `error`. The visually hidden
+  `#layout-announcer` announces `All changes saved.` only when the queue drains.
+  Results go to the shared status line. The page has no Save button for layout.
+- Deleting a group moves its apps to the end of Ungrouped and never deletes an
+  app. The 12-group limit is enforced in the client mirror and by the server.
 
 ## Palette
 
@@ -115,8 +131,9 @@ An app script that throws therefore produces a message, not a dead page.
 base.html          document, status, palette, shell.js
 app_base.html      extends base; app header; supplies app_content block
 index.html         home
-settings.html      settings hub
-groups.html        Apps & groups management
+settings_base.html shared Settings shell
+settings_general.html General subpage
+settings_apps.html Apps & groups subpage
 login.html         login
 setup.html         setup
 apps/<name>.html   extends app_base; content + module script only

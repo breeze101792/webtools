@@ -99,13 +99,19 @@ All app endpoints live under `/apps/html-render/`.
 - import and export require auth
 - `/healthz` is public, reports status/version/apps/data_writable, and never
   contains the data path
-- `/settings` redirects when unconfigured or signed out and renders when signed in
-- `/settings/groups` uses the same redirects and renders when signed in
+- `/settings` redirects when unconfigured or signed out and returns 302 to
+  `/settings/general` when signed in
+- `/settings/groups` applies the same redirects and returns 302 to
+  `/settings/apps` when signed in
 - `GET /api/settings/portal` requires auth and returns `{title, layout}` with the
   normalised canonical layout
-- the settings hub renders the four cards, the `Apps &amp; groups` card link,
-  Export, and the version
-- the groups page renders both panels' skeletons, panel heads, and module
+- `/settings/general` renders the title form, Data, About, and the shared subnav
+  with General marked `aria-current="page"`; it loads
+  `/static/js/settings/general.js` and not `layout.js`
+- `/settings/apps` renders the Apps & groups loading state and the shared subnav
+  with Apps & groups marked; it loads `/static/js/settings/apps.js` and not the
+  title form
+- neither subpage contains a hash link or loads the retired `settings/index.js`
 - `/static/` responses carry `Cache-Control: no-cache`
 - home and app pages load `shell.js` and the palette, and contain exactly one
   logout button and one status region
@@ -169,7 +175,7 @@ Manual frontend checklist (desktop only):
     line says `Could not save the layout. Your change was undone.`
 12. Check the browser console for CSP violations; there should be none.
 
-### Settings hub and Apps & groups page
+### Unified Settings page
 
 Backend and page coverage (owned by the pytest suite):
 
@@ -180,12 +186,14 @@ Backend and page coverage (owned by the pytest suite):
   trims stored names, matching the `PUT` response.
 - `PUT /api/settings/portal` still returns the same canonical `portal` object.
 - `/settings` and `/settings/groups` redirect to `/setup` when unconfigured and
-  to `/login` when signed out; both render when signed in.
-- `/settings` shows the four cards, the `Apps & groups` heading, the summary for
-  zero and one group, and the link to `/settings/groups`; the max-12 variant
-  stays a manual check.
-- `/settings/groups` loads `/static/js/groups.js`, renders the Groups panel, and
-  contains the Apps panel (`apps-panel`, `apps-body`, `apps-heading`).
+  to `/login` when signed out.
+- `/settings` returns 302 to `/settings/general` for a signed-in user.
+- `/settings/groups` returns 302 to `/settings/apps` for a signed-in user and
+  never renders the retired page.
+- `/settings/general` renders one `h1`, the title form, Data, About, and the
+  shared subnav with General marked. `/settings/apps` renders one `h1`, the Apps
+  & groups section in the initial loading state, and the shared subnav with Apps
+  & groups marked.
 - `/` loads `/static/js/home.js` and `/static/js/home/menu.js`; it has no
   `.home-more` or `.app-group-more` buttons, and contains `#context-menu` and
   `#context-submenu`. Right-click and `Shift+F10` open the menu.
@@ -194,56 +202,55 @@ Backend and page coverage (owned by the pytest suite):
 
 Manual frontend checklist (desktop unless stated):
 
-1. Hub: save a title and confirm every `[data-brand]` node and `document.title`
-   update, then the status line reads `Title saved.` `#portal-title` has
-   `required` and `maxlength="40"`, so native validation blocks empty and
-   over-40 submits; verify that, then exercise the server-error path through
-   `PUT /api/settings/portal` with an invalid title and confirm the message
-   format `#portal-error` displays. Export downloads
-   `webtools-settings.json`; import restores it.
-2. Hub responsive: four cards form 2×2 above 720px and one column below the
-   width where 320px cards stop fitting; no horizontal scroll at 320px. Check
-   light and dark.
-3. Apps & groups page: confirm the title and heading read `Apps & groups`, the
-   back link returns to `/settings`, and no management control appears on home.
-4. Groups panel: create a group and confirm the rename input is focused and
+1. Title: type a new value and confirm `Unsaved changes`, an enabled Save, and
+   zero requests. Submit and confirm `Saving…`, then `Title saved.`, a disabled
+   Save, and updated `[data-brand]` nodes and `document.title`. Invalid values
+   show the inline copy with no request. A rejected save shows the server
+   message and `Not saved.`
+2. Title responsive: the input, Save button, and state line stay usable at
+   320px; no horizontal scroll. Check light and dark.
+3. Subnav: the General and Apps & groups tabs switch subpages; the current tab
+   has `aria-current="page"` and the active style. At 320px the tabs wrap without
+   horizontal page scroll.
+4. Apps & groups: confirm loading skeletons, then both panels. Force either GET
+   to fail and confirm one alert with `Retry`; after retry success focus moves to
+   New group, to Create a group when empty, or to the Groups heading at the
+   limit.
+5. Groups panel: create a group and confirm the rename input is focused and
    selected. Commit with `Enter`, cancel with `Escape`, and commit by tabbing
    away. Duplicate, empty, control-character, and `Ungrouped` names keep the
-   input open with the right row error. The input's `maxlength="40"` makes an
-   over-long typed name unreachable.
-5. Groups panel: move a group up and down and confirm focus stays on the same
+   input open with the right row error. After a rename committed by blur, the
+   Apps panel section head, row group labels, and every group select option show
+   the new name without a manual reload.
+6. Groups panel: move a group up and down and confirm focus stays on the same
    control, or on Rename when the move button becomes disabled at a boundary;
    Delete moves its apps to the end of Ungrouped and focus lands on the next
-   Delete, else the previous, else New group. No app setting is lost.
-6. Apps panel: sections render in layout order with each group's name and count,
+   Delete, else the previous, else Create a group. No app setting is lost.
+7. Apps panel: sections render in layout order with each group's name and count,
    then Ungrouped. Each row shows the app name, its current group, up/down, and a
    group select listing every group plus Ungrouped. Up/down swap within the
    section and are disabled at the ends. Changing the select moves the app to the
-   end of the chosen section. Focus stays on the moved app's control; at a
-   boundary it moves to the group select, or the row when no groups exist.
-7. Apps panel: with no groups, the select contains only Ungrouped and is
-   disabled, and every app still lists under Ungrouped. Empty groups still
-   render a section head.
-8. Apps panel states: block either GET and confirm the load-error block with
-   `Retry`; an empty registry shows its own empty state; the initial skeleton
-   becomes sections and rows.
-9. Apps panel update: create, rename, delete, and reorder groups and confirm the
-   Apps panel section heads, counts, and pickers update immediately; rename
-   updates in place, the other group changes redraw it.
-10. Apps & groups autosave: while a PUT is in flight the chip reads `Saving…`;
-    on success `All changes saved`; force a failure and confirm both panels roll
-    back, the chip reads `Could not save — change undone.`, and the status line
-    reports the undo. Make several quick moves and confirm only one PUT is in
-    flight.
-11. Groups panel states: the initial skeleton becomes rows; delete all groups
-    for the empty state and use its CTA; reach 12 groups and confirm New group is
-    disabled with the limit line.
+   end of the chosen section. Focus returns to the same control on failure.
+8. Apps panel states: with no groups the select contains only Ungrouped and is
+   disabled; every app still lists under Ungrouped. Empty groups still render a
+   section head; an empty registry shows its own empty state.
+9. Autosave: while a PUT is in flight the chip reads `Saving…`; on success
+   `All changes saved`; force a failure and confirm the panels roll back, the
+   chip reads `Could not save — change undone.`, and the status line reports the
+   undo. Make several quick moves and confirm at most one follow-up PUT.
+10. Limit: reach 12 groups and confirm New group is disabled with the limit line
+    and `aria-describedby`, and rows remain operable.
+11. Data: Export downloads `webtools-settings.json`. Import a valid file and
+    confirm the reload, `Settings imported.`, and the removed query flag. A
+    non-JSON file sends no POST and reports the parse error. A rejected import
+    leaves the page unchanged and resets the file input.
 12. Home: no `.home-more` or `.app-group-more` buttons exist; group heads show
     only name and count. Right-click, `Shift+F10`, and the `ContextMenu` key open
     the context menu; the native menu is suppressed inside `main.home`.
     Confirm focus returns to the card, the group's first card or head, the Apps
     heading for the page menu, and the first app after deleting the last group.
     Drag/drop, multi-select, `1`–`9`, and `Alt`+arrow moves still work.
+    Manage groups opens `/settings/apps`.
 13. Home footer: select a card; the selection message appears in the footer bar
     and the hint hides. Deselect the last card or press `Escape`; the status
     clears and the hint returns. There is exactly one status region and no

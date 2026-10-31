@@ -2,11 +2,11 @@
 
 Tokens: `docs/ui/tokens.md`. Component markup: `docs/ui/components.md`.
 
-The Settings hub and the `/settings/groups` **Apps & groups** page are specified
-in `docs/ui/settings-redesign.md`. The visual reference is
-`docs/design/settings-redesign.html`. Where this page and that document differ,
-the redesign document wins. The home page has no visible app or group
-management buttons, but keeps the right-click / `Shift+F10` quick menu.
+The Settings subpages are specified in `docs/ui/settings-unified.md`; the
+visual reference is `docs/design/settings-unified.html`. The earlier home-page
+design (no visible management buttons; right-click / `Shift+F10` menu) remains in
+`docs/ui/settings-redesign.md`. Where this page and those documents differ, the
+specific design document wins.
 
 ## Shell
 
@@ -16,7 +16,7 @@ content and its module.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ ←  [icon] App name                    [Ctrl K]   [Log out]   │
+│ ←  [icon] Page name                   [Ctrl K]   [user ▾]    │
 ├──────────────────────────────────────────────────────────────┤
 │ app content                                                  │
 └──────────────────────────────────────────────────────────────┘
@@ -24,7 +24,7 @@ content and its module.
 ```
 
 - Header height 52px, hairline bottom border.
-- Left: back arrow to `/`, app icon, app name.
+- Left: back arrow to `/`, optional app icon, page name.
 - Right: palette button, then a user menu showing the signed-in name.
   The menu holds one theme toggle that cycles Auto → Light → Dark, Settings,
   and Log out.
@@ -67,14 +67,15 @@ content and its module.
 - The grid starts directly; there is no `Apps` heading. Every group head shows
   only the group name and an app count. There is no visible `⋯`, New group,
   Rename, or Delete button. Full app and group management is on
-  `/settings/groups`.
+  `/settings/apps`.
 - Right-click a card, group head, or empty `main.home`, or press `Shift+F10` /
   ContextMenu, for the quick menu. Right-click does not change the selection.
   The card menu has Move to group, New group…, and Select/Deselect; the group
-  menu has Rename, Move up/down, New group…, Manage groups, and Delete. Text
+  menu has Rename, Move up/down, New group…, Manage groups (to
+  `/settings/apps`), and Delete. Text
   fields keep the native menu.
 - The menu is the accelerator; the same actions remain labelled on
-  `/settings/groups`. Group delete has no confirmation dialog; its apps fall to
+  `/settings/apps`. Group delete has no confirmation dialog; its apps fall to
   the end of Ungrouped in order, and the status line says so.
 - Pressing `1`–`9` outside an input opens that card. The digit is the current
   display index and is renumbered after every reorder.
@@ -135,81 +136,100 @@ content and its module.
 - Empty result: "No apps match."
 - The dialog has a backdrop. It is not reachable when signed out.
 
-## `/settings`
+## `/settings/general` and `/settings/apps`
 
-The Settings hub is four cards in a 960px, 2×2 grid. The bar keeps the back
-link, palette, and user menu; there is one primary action per screen.
-
-- Portal title card: label, one text input (1–40 characters), helper, inline
-  error, and `Save title`. Saving updates every `[data-brand]` node and
-  `document.title`.
-- Apps & groups card: `{n} groups · {m} apps` (or `No groups yet`), an
-  Ungrouped hint, and `Manage apps & groups →` to `/settings/groups`. Empty and
-  12-group variants change the summary and hint; the link copy stays the same.
-- Data card: one sentence, `Export settings`, and an `Import settings` file
-  label. Export downloads `webtools-settings.json`. Import reads a file,
-  validates client-side JSON, and posts it; the server validates the version and
-  slugs. Import replaces the whole document; there is no merge.
-- About card: version, app count, and data directory in an `info-grid`.
-- Results appear in the status line.
-
-## `/settings/groups` — Apps & groups
+Two subpages under one shared shell: bar, then a two-tab subnav, then one 960px
+column. `/settings` redirects to `/settings/general`; `/settings/groups`
+redirects to `/settings/apps`. Full design: `docs/ui/settings-unified.md`;
+mockup: `docs/design/settings-unified.html`.
 
 ```
-│ ←  Apps & groups                     [Ctrl K]  [shaowu ▾]   │
-├─────────────────────────────────────────────────────────────┤
-│ Groups organise the home page. Deleting a group moves its    │
-│ apps to Ungrouped — apps are never deleted.                  │
-│ ┌─────────────────────────────────────────────────────────┐ │
-│ │ GROUPS   4 of 12   ● All changes saved       [New group]│ │
-│ │ Daily          2 apps           ↑ ↓  Rename  Delete      │ │
-│ │ Bench          2 apps           ↑ ↓  Rename  Delete      │ │
-│ │ Reference      1 app            ↑ ↓  Rename  Delete      │ │
-│ │ Archive        0 apps           ↑ ↓  Rename  Delete      │ │
-│ └─────────────────────────────────────────────────────────┘ │
-│ Ungrouped: 1 app · Changes save automatically.               │
-│ ┌─────────────────────────────────────────────────────────┐ │
-│ │ APPS                                                     │ │
-│ │ DAILY                                        2           │ │
-│ │ HTML Renderer   Daily          ↑ ↓  [Daily        ▾]    │ │
-│ │ Scratchpad      Daily          ↑ ↓  [Daily        ▾]    │ │
-│ │ UNGROUPED                                    1           │ │
-│ │ Host Info       Ungrouped      ↑ ↓  [Ungrouped    ▾]    │ │
-│ └─────────────────────────────────────────────────────────┘ │
-└─────────────────────────────────────────────────────────────┘
-  status line
+│ ←  Settings                                  [Ctrl K]  [shaowu ▾] │
+├──────────────────────────────────────────────────────────────────┤
+│ [General]   Apps & groups                                        │
+│                                                                  │
+│ GENERAL                                                          │
+│ Portal title ──────────────────────────────────────────────────── │
+│ ┌──────────────────────────────────────────────────────────────┐ │
+│ │ Top-bar title                                                │ │
+│ │ [ Bench Tools                ] [Save title]   Title saved.   │ │
+│ │ Shown in the top bar and in every page title.                │ │
+│ └──────────────────────────────────────────────────────────────┘ │
+│ Data ─────────────────────────────────────────────────────────── │
+│ ┌──────────────────────────────────────────────────────────────┐ │
+│ │ One JSON file holds every app's settings…                    │ │
+│ │ [Export settings]  [Import settings]                         │ │
+│ │ Import replaces all settings. There is no merge.             │ │
+│ └──────────────────────────────────────────────────────────────┘ │
+│ About ────────────────────────────────────────────────────────── │
+│ ┌──────────────────────────────────────────────────────────────┐ │
+│ │ Version 0.2.0   Apps 3   Data directory /…/data              │ │
+│ └──────────────────────────────────────────────────────────────┘ │
+├──────────────────────────────────────────────────────────────────┤
+│ status line (only when there is something to say)                │
+└──────────────────────────────────────────────────────────────────┘
 ```
 
-- 760px page. The page title and heading are `Apps & groups`. The Groups panel
-  head holds the title, `n of 12`, the autosave chip, and `New group`. Each
-  row shows name, app count, up/down, Rename, and Delete.
-- The Apps panel loads `GET /api/apps` in parallel with
-  `GET /api/settings/portal`. Sections render in layout order: each group (name
-  and count), then Ungrouped. Each app row shows name, current group, up/down
-  inside its section, and a group `<select>` containing every group plus
-  Ungrouped.
-- Up/down swap the app with its neighbour in the current section and are
-  disabled at the ends. Changing the select moves the app to the end of the
-  chosen section. Focus stays on the moved app's control; at a boundary it moves
-  to the group select, or the other move button when no groups exist.
-- When there are no groups the select contains only Ungrouped and is disabled;
-  every app still lists under Ungrouped. Empty groups still render their
-  section.
-- The Apps panel updates in place on rename and redraws when a group is created,
-  deleted, or reordered.
-- Both panels share one optimistic, single-flight autosave queue: render, PUT
-  the whole layout, adopt the canonical response, roll back and report on
-  failure. There is no Save button.
-- Chip states: `All changes saved`, `Saving…`, `Could not save — change undone.`
-  The chip is visual only; results go to the status line.
-- Delete is immediate and never deletes an app; its apps move to the end of
-  Ungrouped. Group reorder is up/down, disabled at the ends.
-- States: loading (skeleton rows), load error (Retry), empty groups (folder icon
-  and `Create a group`), empty registry, saving, save error, inline rename
-  validation, and the 12-group limit (New group disabled plus a limit line).
-- Names are trimmed, 1–40 characters, plain text, not `Ungrouped`, and unique
-  case-insensitively. Errors show in the row; `aria-invalid` and
-  `aria-describedby` point at them.
+```
+│ ←  Settings                                  [Ctrl K]  [shaowu ▾] │
+├──────────────────────────────────────────────────────────────────┤
+│ General   [Apps & groups]                                        │
+│                                                                  │
+│ APPS & GROUPS ────────────────────────────── ● All changes saved  │
+│ Groups organise the home page. Deleting a group moves its apps to │
+│ Ungrouped — apps are never deleted. Changes save automatically.   │
+│ ┌ GROUPS   3 of 12                                   [New group]┐ │
+│ │ Daily            2 apps           ↑ ↓   Rename   Delete      │ │
+│ │ Reference        1 app            ↑ ↓   Rename   Delete      │ │
+│ │ Archive          0 apps           ↑ ↓   Rename   Delete      │ │
+│ └──────────────────────────────────────────────────────────────┘ │
+│ ┌ APPS ────────────────────────────────────────────────────────┐ │
+│ │ DAILY                                                  2     │ │
+│ │ HTML Renderer   Daily · List files, open one. ↑ ↓ [Daily ▾]  │ │
+│ │ Scratchpad      Daily · One autosaving note.  ↑ ↓ [Daily ▾]  │ │
+│ │ REFERENCE                                              1     │ │
+│ │ Host Info       Reference · Read-only host facts.    [Ref ▾] │ │
+│ │ ARCHIVE                                                0     │ │
+│ │ UNGROUPED                                              0     │ │
+│ └──────────────────────────────────────────────────────────────┘ │
+├──────────────────────────────────────────────────────────────────┤
+│ status line (only when there is something to say)                │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+- One `h1` (`Settings`) on both subpages. The shared subnav sits outside `main`,
+  is labelled `Settings pages`, and has two links: `General` →
+  `/settings/general`, `Apps & groups` → `/settings/apps`. The current tab has
+  `aria-current="page"` and the active style.
+- General has three `h2` sections: Portal title, Data, About. Apps & groups has
+  one `h2`, two `h3` panels, and one `h4` per app section.
+- Portal title: explicit save. The input is 1–40 characters, the helper and
+  inline error are wired through `aria-describedby`, and `Save title` is
+  disabled while pristine or saving. Enter submits; validation is inline.
+- Apps & groups: one state container renders loading (static skeletons), one
+  load-error alert with `Retry`, or the ready state. Ready stacks the Groups and
+  Apps panels. The autosave chip sits in the section head, not the panel head; it
+  is hidden during loading and load error and is not a live region.
+- Groups: `n of 12`, `New group` (or the empty-state `Create a group`), rows with
+  name, count, up/down, Rename, and Delete; inline rename with Enter/blur commit
+  and Escape cancel; immediate delete that moves apps to Ungrouped; a limit line
+  at 12.
+- Apps: sections in layout order, each with an `h4` name and count, including
+  empty groups and Ungrouped. Each row shows icon, name, current group,
+  description, up/down inside its section, and a native group select containing
+  every group plus Ungrouped. The select is disabled when there are no groups.
+- Layout changes autosave through one optimistic, single-flight queue with
+  rollback and canonical adoption. The chip reports saved/saving/error; the
+  visually hidden announcer says `All changes saved.` after the queue drains;
+  receipts and failures go to the global status line.
+- Data: `Export settings` downloads `webtools-settings.json`; `Import settings`
+  replaces the whole document with no merge. Both are neutral and report through
+  the status line. Import reloads `/settings/general?imported=1`.
+- About: version, app count, and the data directory in definition rows.
+- `/settings` and `/settings/groups` are 302 redirects after the auth checks and
+  never render HTML. The old hub summary, `Manage apps & groups →` link,
+  `groups.html`, `settings.html`, and the `groups.js`/`settings/index.js` entries
+  are removed.
 
 ## `/apps/html-render`
 
@@ -261,7 +281,8 @@ error in the status line, session expiry redirect.
 | `Alt`+`↑`/`↓` | home | move selection within its section |
 | `Alt`+`←`/`→` | home | move selection to the adjacent section |
 | `Esc` | home | clear the selection |
-| `Enter` / `Esc` | apps & groups rename | commit / cancel the row rename |
+| `Enter` | Settings title input | submit the title form |
+| `Enter` / `Esc` | Settings group rename | commit / cancel the row rename |
 | `↑`/`↓`, `Enter`, `Esc` | palette | navigate, open, close |
 | `/` | renderer | focus the file filter |
 | `↑`/`↓`, `Home`/`End`, `Enter`, `Space` | file list | move and open |
@@ -276,11 +297,10 @@ error in the status line, session expiry redirect.
   strip horizontal.
 - Home grid drops to one column via `minmax` + available width.
 - Palette width is `min(560px, 100vw - 32px)`.
-- Settings hub: 2×2 above 720px, one column when 320px cards do not fit, 16px
-  page padding below 720px.
-- Apps & groups page: the panel head wraps to two lines below 720px; group row
-  actions and app rows wrap below 560px; the rename input and app group select
-  are full width.
+- Settings: one 960px column per subpage; 16px page padding below 720px and
+  32px at ≥720px. The two-tab subnav wraps at narrow widths. Group row actions
+  wrap below 560px; app rows become one column with a full-width group select.
+  No horizontal scroll at 320px.
 
 ## Accessibility
 
@@ -292,6 +312,8 @@ error in the status line, session expiry redirect.
 - App and group row controls are native buttons and selects named with their
   target (`Move Scratchpad up`, `Group for Scratchpad`). No action depends on
   right-click.
-- The autosave chip is visual only; results and errors use the existing status
-  region.
+- The autosave chip is visual only. A visually hidden polite region announces
+  `All changes saved.` after the queue drains; receipts and failures use the
+  existing status region. Settings targets are at least 44×44px; visible boxes
+  may be smaller.
 - `prefers-reduced-motion` disables the card lift.

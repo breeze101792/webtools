@@ -3,10 +3,11 @@
 Every component is a class or a small class set in `app.css`. No inline `<style>` blocks or markup `style=` attributes; CSSOM writes for runtime positioning and sizing are allowed, as the renderer uses.
 Icons are inline SVG, `aria-hidden="true"`, `currentColor` stroke.
 
-The Settings hub, group rows, app rows, and autosave chip follow
-`docs/ui/settings-redesign.md`; the visual reference is
-`docs/design/settings-redesign.html`. This file lists the components, not the
-full behaviour.
+The unified Settings page, group rows, app rows, and autosave chip follow
+`docs/ui/settings-unified.md`; the visual reference is
+`docs/design/settings-unified.html`. The home-page components and the quick menu
+still follow `docs/ui/settings-redesign.md`. This file lists the components, not
+the full behaviour.
 
 ## Bar
 
@@ -35,7 +36,8 @@ full behaviour.
 <a class="back-link" href="/" aria-label="Back to all apps">←</a>
 ```
 
-28 × 28, 1px border, 6px radius.
+28 × 28, 1px border, 6px radius. On Settings the hit area is 44×44px; the
+visible box stays 28×28.
 
 ## Button
 
@@ -45,8 +47,13 @@ full behaviour.
 ```
 
 Base `button` is the neutral variant. `.ghost` is the toolbar variant used in
-headers and rows. `.primary` is accent-filled and reserved for the single main
-action on a card or page. Disabled buttons drop to 50% opacity.
+headers and rows. `.primary` is accent-filled and reserved for the primary action
+of its scope. On Settings there is one per section: `Save title`, or `New group`
+/ `Create a group`. Disabled buttons drop to 50% opacity.
+
+On Settings every target is at least 44×44px. Visible buttons stay 36px high and
+gain an invisible `::after` hit ring; inputs and selects are 44px tall. The
+`.page-settings` body scope owns those rules.
 
 ## Keycap
 
@@ -109,11 +116,12 @@ section carries `data-ungrouped`. With no groups the single flat section carries
         aria-label="Move group Daily up">…</button>
 ```
 
-28 × 28, 1px `--border`, `--radius-sm`, `--surface`, muted icon. Hover uses
-`--row-hover` and `--text`; the SVG is 14px. Used by the group-row and app-row
-up/down controls. Disabled buttons use the native `disabled` attribute. Each
-accessible name includes its target (`Move group Daily up`,
-`Move Scratchpad down`).
+28 × 28 on the home page; 36 × 36 on Settings, where each target gains a 44px
+hit ring. 1px `--border`, `--radius-sm`, `--surface`, muted icon. Hover uses
+`--row-hover` and `--text`; the SVG is 14px on home and 16px on Settings. Used by
+the Settings group-row and app-row up/down controls. Disabled buttons use the
+native `disabled` attribute. Each accessible name includes its target
+(`Move group Daily up`, `Move Scratchpad down`).
 
 ## Drop indicators
 
@@ -224,33 +232,92 @@ The `#logout-button` lives here, not in the app header.
 </button>
 ```
 
-## Settings hub
+## Settings subpages
 
 ```html
+<header class="bar">…</header>
+<nav class="settings-subnav" aria-label="Settings pages">
+  <div class="settings-subnav-inner">
+    <a href="/settings/general" aria-current="page">General</a>
+    <a href="/settings/apps">Apps &amp; groups</a>
+  </div>
+</nav>
 <main class="settings">
-  <div class="settings-grid">
-    <section class="settings-card" aria-labelledby="portal-heading">
-      <div class="settings-card-head">
-        <h2 class="settings-title" id="portal-heading">Portal title</h2>
-      </div>
-      <form class="settings-form">…</form>
-    </section>
-    …
+  <div class="settings-body">
+    <div class="settings-column">
+      <section class="settings-section" id="portal" aria-labelledby="portal-heading">
+        <div class="settings-section-head">
+          <h2 class="settings-heading" id="portal-heading">Portal title</h2>
+          <span class="settings-section-rule" aria-hidden="true"></span>
+        </div>
+        <div class="settings-card settings-card--pad">…</div>
+      </section>
+      …
+    </div>
   </div>
 </main>
 ```
 
-`.settings` is 960px wide and centred with 16/32px padding. `.settings-grid` is
-`repeat(auto-fit, minmax(min(320px, 100%), 1fr))` with a `--space-3` gap, so four cards form
-2×2 when they fit and one column otherwise. `.settings-card` uses `--surface`, a
-1px `--border`, `--radius-md`, and 16px padding. `.settings-card-head` is a flex
-row with a `--space-2` gap and a `--space-3` bottom margin.
+The shared shell lives in `settings_base.html`; `settings_general.html` and
+`settings_apps.html` supply the content. `.settings-subnav` sits outside `main`,
+between the bar and the scroll container. It is a full-bleed opaque `--bg` band
+with a bottom hairline; `.settings-subnav-inner` centers a wrapping flex row of
+44px tab links in the same 960px column as the page content. The current tab has
+`aria-current="page"`, an `--accent-soft` background, `--accent` text, and medium
+weight. There is no in-page anchor nav.
 
-The four cards are Portal title, Apps & groups, Data, and About. Only `Save
-title` is `.primary`. `.settings-link` is the accent text link (`Manage apps &
-groups →`); `.settings-summary` is base size at weight 550; `.settings-hint` is
-12.5px muted. The Data card's import control is a `.file-label` with a real
-button box and a `:focus-within` ring.
+`.settings` is the scroll container with no padding. `.settings-body` supplies
+16px page padding, or 32px at ≥720px. `.settings-column` is 960px max and
+centered.
+
+`.settings-section` is 32px below the previous one. `.settings-section-head` is
+a wrapping flex row of an `h2` (`.settings-heading`, 14px/550, sentence case), a
+1px `.settings-section-rule`, and an optional `.save-chip`.
+
+`.settings-card` is the flat surface (no shadow). `.settings-card--pad` adds 16px
+padding. `.settings-panel` is the same surface with padding 0 and a tinted
+`.panel-head` (`--surface-2`, 8px 16px, bottom hairline). `.panel-title` is the
+12.5px uppercase muted `h3`; `.panel-count` is mono 12.5px. Two stacked panels sit
+in `.apps-groups-ready` with a 12px gap.
+
+Portal title form:
+
+```html
+<form class="title-form" id="portal-form" novalidate>
+  <label class="title-label" for="portal-title">Top-bar title</label>
+  <div class="title-row">
+    <input class="title-input" id="portal-title" type="text" maxlength="40"
+           value="{{ brand }}" required
+           aria-describedby="portal-hint portal-state portal-error">
+    <button class="primary" type="submit" id="portal-save" disabled>Save title</button>
+    <p class="title-state" id="portal-state" role="status" aria-live="polite"></p>
+  </div>
+  <p class="field-error" id="portal-error" role="alert" hidden></p>
+  <p class="title-hint" id="portal-hint">Shown in the top bar and in every page title.</p>
+</form>
+```
+
+`.title-input` is 44px high and caps at 420px. `.title-row` wraps; below 560px the
+input takes a full row and the button/state follow. `.title-state` reserves a line
+and uses `--text` for dirty/saving and `--danger` for `Not saved.`.
+`.field-error` is the inline alert. `.title-hint` is 12.5px muted.
+
+Data: `.settings-copy` is the 14px sentence (68ch max); `.settings-actions` is a
+wrapping row of neutral buttons; `.file-label` is the Import control with a real
+button box and a `:focus-within` ring; `.settings-hint` is 12.5px muted, with a
+`<strong>` lead on `Import replaces all settings.`.
+
+About uses `.about-list` / `.about-row`:
+
+```html
+<dl class="about-list">
+  <div class="about-row"><dt>Version</dt><dd>0.2.0</dd></div>
+</dl>
+```
+
+Each row is a `minmax(120px, 180px) 1fr` grid with 8px block padding and a
+hairline between rows. Values are mono 12.5px and wrap anywhere. Below 560px the
+row becomes one column.
 
 ## Group row
 
@@ -271,14 +338,16 @@ button box and a `:focus-within` ring.
 </ol>
 ```
 
-`.groups-panel` is a `.settings-card` with padding 0 and a `.groups-panel-head`. Rows are a `minmax(0, 1fr) auto` grid with 12/16 padding
-and a hairline between rows. `.group-row-name` is weight 550 and ellipsises;
-`.group-row-count` is 12.5px muted. `.row-action` is borderless and muted with a
-28px minimum height; `.danger-text` is `--danger`. Up/down are `.icon-button`s,
-disabled at the ends.
+The list lives in `.settings-panel` under a `.panel-head` with
+`h3.panel-title`, `.panel-count`, and `#new-group`. Rows are a
+`minmax(0, 1fr) auto` grid with 12/16 padding and a hairline between rows.
+`.group-row-name` is weight 550 and ellipsises; `.group-row-count` is 12.5px
+muted. `.row-action` is borderless and muted with a 36px minimum height;
+`.danger-text` is `--danger`. Up/down are `.icon-button`s, 36×36 on Settings with
+a 44px hit ring, disabled at the ends.
 
-Renaming swaps the name for `.group-row-input` (240px max). A failed commit
-shows `.group-row-error` in `--danger`, spanning both columns, with
+Renaming swaps the name for `.group-row-input` (260px max, 44px high). A failed
+commit shows `.group-row-error` in `--danger`, spanning both columns, with
 `aria-invalid` and `aria-describedby` on the input.
 
 ## Autosave chip
@@ -287,9 +356,13 @@ shows `.group-row-error` in `--danger`, spanning both columns, with
 <span class="save-chip" data-state="saved">All changes saved</span>
 ```
 
-Inline-flex with a 6px `::before` dot and 12.5px muted text. `data-state` is
-`saved` (`--success` dot), `saving` (`--text-muted` dot), or `error` (`--danger`
-text and dot). It is not a live region; the status line announces results.
+On the unified Settings page the chip is a 24px tag in the Apps & groups
+section head, not the Groups panel head. Inline-flex with a 6px `::before` dot
+and 12.5px muted text. `data-state` is `saved` (`--success` dot), `saving`
+(`--text-muted` dot), or `error` (`--danger` text and dot). It is hidden during
+loading and load error. It is not a live region; a separate visually hidden
+polite region announces `All changes saved.` after the queue drains, and the
+status line carries receipts and failures.
 
 ## Context menu
 
@@ -310,25 +383,25 @@ or `Tab`.
 ## Apps panel
 
 ```html
-<section class="settings-card apps-panel" aria-labelledby="apps-heading"
-         aria-busy="true" data-state="loading">
-  <div class="settings-card-head apps-panel-head">
-    <h2 class="settings-title" id="apps-heading">Apps</h2>
+<section class="settings-panel" id="apps-panel" aria-labelledby="apps-heading">
+  <div class="panel-head">
+    <h3 class="panel-title" id="apps-heading">Apps</h3>
   </div>
   <div id="apps-body">…</div>
 </section>
 ```
 
-The Apps panel is a `.settings-card` with padding 0. `#apps-body` renders one
-of loading, load-error, empty-registry, or normal. Normal renders one
-`.apps-group` per group plus Ungrouped, each with an `.apps-group-head`
-(name + count) and an `.apps-list` of `.app-row`s.
+The Apps panel is a `.settings-panel` with a `.panel-head` holding only the `h3`.
+`#apps-body` renders one of loading, load-error, empty-registry, or normal. Normal
+renders one `.apps-group` per group plus Ungrouped, each with an `.apps-group-head`
+and an `.apps-list` of `.app-row`s. App-section headings are `h4` elements using
+`.app-group-title` and `.app-group-count`.
 
 ```html
 <section class="apps-group" data-group-id="g-3f9a1c0b7d2e">
   <div class="apps-group-head">
-    <h3 class="app-group-title">Daily</h3>
-    <span class="app-group-count muted">2</span>
+    <h4 class="app-group-title">Daily</h4>
+    <span class="app-group-count">2</span>
   </div>
   <ul class="apps-list">
     <li class="app-row" data-slug="scratchpad">
@@ -337,8 +410,11 @@ of loading, load-error, empty-registry, or normal. Normal renders one
              width="20" height="20">
         <span class="app-row-text">
           <span class="app-row-name">Scratchpad</span>
-          <span class="app-row-group">Daily</span>
-          <span class="app-row-desc">One autosaving note.</span>
+          <span class="app-row-meta">
+            <span class="app-row-group">Daily</span>
+            <span class="app-row-dot" aria-hidden="true">·</span>
+            <span class="app-row-desc">One autosaving note.</span>
+          </span>
         </span>
       </div>
       <div class="app-row-actions">
@@ -353,11 +429,12 @@ of loading, load-error, empty-registry, or normal. Normal renders one
 
 `.app-row` is a `minmax(0, 1fr) auto` grid with a hairline between rows.
 `.app-row-main` holds a 20px `.app-icon` and a `.app-row-text` column.
-`.app-row-name` is weight 550; `.app-row-group` and `.app-row-desc` are 12.5px
-muted. `.app-row-actions` wraps and right-aligns its controls.
-`.app-row-select` is a native select styled with the input border and
+`.app-row-name` is weight 550; `.app-row-meta` is the 12.5px group · description
+line; `.app-row-group` is `--text` at weight 550, and `.app-row-desc` is muted.
+`.app-row-actions` wraps and right-aligns its controls with an 8px gap.
+`.app-row-select` is a native select, 44px high, styled with the input border and
 `--radius-sm`. Up/down are `.icon-button`s disabled at the section's ends. Long
-text wraps; rows drop to one column below 560px.
+text wraps; rows drop to one column below 560px and the select goes full width.
 
 ## Info grid
 
@@ -374,10 +451,11 @@ Two-column grid, `max-content 1fr`, mono values, muted labels.
 - Rail empty: `.rail-empty` paragraph with one sentence.
 - App grid empty: impossible with a non-empty registry; no component.
 - Renderer loading: `.skeleton` rows while scanning.
-- Apps & groups page: `.groups-loading` with `.skeleton-row`, `.groups-empty`
-  (folder icon, title, sentence, CTA), and `.groups-load-error` (title,
-  sentence, Retry). The empty-groups state hides the toolbar New group.
-- Apps panel: the same loading and load-error components with app-specific copy,
-  plus a `.groups-empty` block for an empty registry.
+- Settings Apps & groups: one state container renders `.settings-loading` with
+  static `.skeleton-row`s, `.settings-load-error` (alert, title, sentence,
+  Retry), or the ready state. Loading and load error replace both panels; there
+  is no partial panel. `.settings-empty` is the shared empty block for no groups
+  and no apps.
+- `.groups-loading`, `.groups-empty*`, and `.groups-load-error*` are retired.
 - Failure elsewhere: status line, never an alert or a modal. Row validation is
   the one inline `role="alert"` exception.

@@ -22,6 +22,17 @@ def _portal_payload(stored=None):
     }
 
 
+def _title_error(value):
+    if not isinstance(value, str):
+        return "A title is required"
+    title = value.strip()
+    if not title or len(title) > config.MAX_BRAND_LEN:
+        return f"Title must be 1-{config.MAX_BRAND_LEN} characters"
+    if BRAND_CONTROL_CHARS.search(title):
+        return "Title contains control characters"
+    return None
+
+
 @bp.get("/apps")
 @auth.login_required
 def apps():
@@ -52,15 +63,10 @@ def update_portal():
     changes = {}
 
     if "title" in payload:
-        title = payload["title"]
-        if not isinstance(title, str):
-            return err("A title is required", 400)
-        title = title.strip()
-        if not title or len(title) > config.MAX_BRAND_LEN:
-            return err(f"Title must be 1-{config.MAX_BRAND_LEN} characters", 400)
-        if BRAND_CONTROL_CHARS.search(title):
-            return err("Title contains control characters", 400)
-        changes["title"] = title
+        message = _title_error(payload["title"])
+        if message:
+            return err(message, 400)
+        changes["title"] = payload["title"].strip()
 
     if "layout" in payload:
         try:
@@ -100,11 +106,22 @@ def import_settings():
             return err("Settings contain an unknown app", 400)
 
     portal = document.get("portal")
-    if isinstance(portal, dict) and "layout" in portal:
-        try:
-            portal["layout"] = layout.validate(portal["layout"], KNOWN_SLUG_ORDER)
-        except layout.LayoutError as exc:
-            return err(f"Settings contain an invalid layout: {exc}", 400)
+    if isinstance(portal, dict):
+        unknown = set(portal) - PORTAL_KEYS
+        if unknown:
+            return err("Settings contain an unknown portal field", 400)
+        if "title" in portal:
+            message = _title_error(portal["title"])
+            if message:
+                return err(f"Settings contain an invalid title: {message}", 400)
+            portal["title"] = portal["title"].strip()
+        if "layout" in portal:
+            try:
+                portal["layout"] = layout.validate(
+                    portal["layout"], KNOWN_SLUG_ORDER
+                )
+            except layout.LayoutError as exc:
+                return err(f"Settings contain an invalid layout: {exc}", 400)
 
     try:
         db.import_settings(document)
