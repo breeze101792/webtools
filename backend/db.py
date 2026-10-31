@@ -1,5 +1,6 @@
 import json
 import os
+import threading
 from datetime import datetime, timezone
 
 from werkzeug.security import generate_password_hash
@@ -13,6 +14,8 @@ PORTAL_KEY = "portal"
 DEFAULT_BRAND = "Web Tools"
 LEGACY_APP_SLUG = "html-render"
 LEGACY_KEYS = ("root", "last_tool")
+
+_SETTINGS_LOCK = threading.RLock()
 
 
 class CorruptState(Exception):
@@ -111,13 +114,14 @@ def get_portal_settings(defaults=None):
 
 
 def update_portal_settings(changes):
-    document = _load_document()
-    stored = document[PORTAL_KEY]
-    current = dict(stored) if isinstance(stored, dict) else {}
-    current.update(changes)
-    document[PORTAL_KEY] = current
-    atomic_write_json(settings_path(), document)
-    return current
+    with _SETTINGS_LOCK:
+        document = _load_document()
+        stored = document[PORTAL_KEY]
+        current = dict(stored) if isinstance(stored, dict) else {}
+        current.update(changes)
+        document[PORTAL_KEY] = current
+        atomic_write_json(settings_path(), document)
+        return current
 
 
 def get_app_settings(slug, defaults=None):
@@ -155,15 +159,17 @@ def import_settings(document):
         cleaned[slug] = values
 
     payload = {"version": SETTINGS_VERSION, PORTAL_KEY: portal, APPS_KEY: cleaned}
-    atomic_write_json(settings_path(), payload)
+    with _SETTINGS_LOCK:
+        atomic_write_json(settings_path(), payload)
     return payload
 
 
 def update_app_settings(slug, changes):
-    document = _load_document()
-    stored = document[APPS_KEY].get(slug)
-    current = dict(stored) if isinstance(stored, dict) else {}
-    current.update(changes)
-    document[APPS_KEY][slug] = current
-    atomic_write_json(settings_path(), document)
-    return current
+    with _SETTINGS_LOCK:
+        document = _load_document()
+        stored = document[APPS_KEY].get(slug)
+        current = dict(stored) if isinstance(stored, dict) else {}
+        current.update(changes)
+        document[APPS_KEY][slug] = current
+        atomic_write_json(settings_path(), document)
+        return current

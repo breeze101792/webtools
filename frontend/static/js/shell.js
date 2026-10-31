@@ -224,3 +224,28 @@ if (paletteList) {
     }
   });
 }
+
+window.addEventListener("webtools:apps-reordered", (event) => {
+  const slugs = event.detail && event.detail.slugs;
+  if (!apps || !Array.isArray(slugs)) {
+    return;
+  }
+  const bySlug = new Map(apps.map((app) => [app.slug, app]));
+  const ordered = [];
+  for (const slug of slugs) {
+    const app = bySlug.get(slug);
+    if (app) {
+      ordered.push(app);
+      bySlug.delete(slug);
+    }
+  }
+  for (const app of apps) {
+    if (bySlug.has(app.slug)) {
+      ordered.push(app);
+    }
+  }
+  apps = ordered;
+  if (palette && palette.open) {
+    renderPalette();
+  }
+});

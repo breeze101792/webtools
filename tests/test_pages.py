@@ -1,8 +1,12 @@
+import json
 import re
+
+import pytest
 
 from backend import config
 
 RENDERER_PATH = "/apps/html-render"
+GROUPS_PAGE = "/settings/groups"
 
 
 def _assert_redirect(response, location):
@@ -320,3 +324,317 @@ def test_user_menu_has_one_theme_toggle(authed):
     assert 'class="theme-label"' in body
     assert 'aria-label="Theme: Auto. Switch to Light."' in body
     assert 'data-theme-set=' not in body
+
+
+# Home layout
+
+
+def _card_slugs(body):
+    return re.findall(r'data-slug="([^"]+)"', body)
+
+
+def _card_indices(body):
+    return re.findall(r'data-index="(\d+)"', body)
+
+
+def _write_settings(app, layout_value):
+    document = {
+        "version": 1,
+        "portal": {"title": "Web Tools", "layout": layout_value},
+        "apps": {},
+    }
+    (app.data_directory / "settings.json").write_text(
+        json.dumps(document), encoding="utf-8"
+    )
+
+
+def test_home_without_a_layout_is_a_flat_grid(authed):
+    body = authed.get("/").get_data(as_text=True)
+
+    assert "data-group-id" not in body
+    assert "Ungrouped" not in body
+    assert "app-group-flat" in body
+    assert _card_slugs(body) == ["html-render", "scratchpad", "host-info"]
+    assert _card_indices(body) == ["1", "2", "3"]
+
+
+def test_home_renders_groups_and_ungrouped_in_display_order(authed):
+    authed.put(
+        "/api/settings/portal",
+        json={
+            "layout": {
+                "groups": [
+                    {
+                        "id": "g-1",
+                        "name": "Daily",
+                        "apps": ["host-info", "scratchpad"],
+                    }
+                ],
+                "ungrouped": ["html-render"],
+            }
+        },
+    )
+
+    body = authed.get("/").get_data(as_text=True)
+
+    assert '<h3 class="app-group-title">Daily</h3>' in body
+    assert 'data-group-id="g-1"' in body
+    assert "Ungrouped" in body
+    assert body.index('data-group-id="g-1"') < body.index("data-ungrouped")
+    assert _card_slugs(body) == ["host-info", "scratchpad", "html-render"]
+    assert _card_indices(body) == ["1", "2", "3"]
+
+
+def test_home_keeps_group_array_order(authed):
+    authed.put(
+        "/api/settings/portal",
+        json={
+            "layout": {
+                "groups": [
+                    {"id": "g-1", "name": "Alpha", "apps": ["scratchpad"]},
+                    {"id": "g-2", "name": "Beta", "apps": ["html-render"]},
+                ],
+                "ungrouped": ["host-info"],
+            }
+        },
+    )
+
+    body = authed.get("/").get_data(as_text=True)
+
+    assert body.index("Alpha") < body.index("Beta")
+    assert _card_slugs(body) == ["scratchpad", "html-render", "host-info"]
+    assert _card_indices(body) == ["1", "2", "3"]
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [
+        pytest.param("garbage", id="string"),
+        pytest.param({"groups": "nope"}, id="groups-not-list"),
+    ],
+)
+def test_corrupt_stored_layout_renders_flat(authed, app, stored):
+    _write_settings(app, stored)
+
+    body = authed.get("/").get_data(as_text=True)
+
+    assert "data-group-id" not in body
+    assert "Ungrouped" not in body
+    assert _card_slugs(body) == ["html-render", "scratchpad", "host-info"]
+    assert _card_indices(body) == ["1", "2", "3"]
+
+
+def test_partial_stored_layout_puts_missing_apps_in_ungrouped(authed, app):
+    _write_settings(
+        app,
+        {
+            "groups": [{"id": "g-1", "name": "Daily", "apps": ["html-render"]}],
+            "ungrouped": ["scratchpad"],
+        },
+    )
+
+    body = authed.get("/").get_data(as_text=True)
+
+    assert "Ungrouped" in body
+    assert _card_slugs(body) == ["html-render", "scratchpad", "host-info"]
+    assert _card_indices(body) == ["1", "2", "3"]
+
+
+def test_home_loads_the_home_module(authed):
+    body = authed.get("/").get_data(as_text=True)
+
+    assert "/static/js/home.js" in body
+
+
+# Settings redesign
+
+
+def test_settings_groups_redirects_to_setup_when_unconfigured(client):
+    response = client.get(GROUPS_PAGE)
+
+    assert response.status_code == 302
+    assert response.headers["Location"] == "/setup"
+
+
+def test_settings_groups_redirects_to_login_when_unauthenticated(authed):
+    authed.post("/api/auth/logout")
+
+    response = authed.get(GROUPS_PAGE)
+
+    assert response.status_code == 302
+    assert response.headers["Location"] == "/login"
+
+
+def test_settings_groups_page_renders_when_signed_in(authed):
+    response = authed.get(GROUPS_PAGE)
+    body = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert response.content_type.startswith("text/html")
+    assert "groups-panel" in body
+    assert 'id="new-group"' in body
+    assert 'class="save-chip"' in body
+    assert 'id="groups-heading"' in body
+
+
+def test_settings_groups_page_loads_its_module(authed):
+    body = authed.get(GROUPS_PAGE).get_data(as_text=True)
+
+    assert "/static/js/groups.js" in body
+
+
+def test_settings_hub_renders_four_cards(authed):
+    response = authed.get("/settings")
+    body = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert body.count('class="settings-card"') == 4
+    for heading in ("portal-heading", "groups-heading", "data-heading", "about-heading"):
+        assert f'id="{heading}"' in body
+    assert 'href="/settings/groups"' in body
+    assert "Export settings" in body
+    assert config.APP_VERSION in body
+
+
+def test_settings_hub_has_no_standalone_logout_button(authed):
+    body = authed.get("/settings").get_data(as_text=True)
+
+    assert body.count('id="logout-button"') == 1
+    assert body.index("data-user-menu") < body.index('id="logout-button"')
+
+
+def test_home_removes_group_editing_controls(authed):
+    body = authed.get("/").get_data(as_text=True)
+
+    assert 'id="new-group"' not in body
+    assert "data-group-rename" not in body
+    assert "data-group-delete" not in body
+
+
+def test_home_has_context_menus_but_no_more_buttons(authed):
+    body = authed.get("/").get_data(as_text=True)
+
+    assert "home-more" not in body
+    assert "app-group-more" not in body
+    assert 'id="context-menu"' in body
+    assert 'id="context-submenu"' in body
+    assert "/static/js/home.js" in body
+    assert "/static/js/shell.js" in body
+    home_module = authed.get("/static/js/home.js").get_data(as_text=True)
+    assert './home/menu.js' in home_module
+    assert 'id="palette"' in body
+    assert body.count('id="status"') == 1
+    assert (
+        "Right-click or Shift+F10 for group actions · 1–9 open · "
+        "Ctrl+click selects · drag to arrange"
+    ) in body
+
+
+def test_home_group_head_shows_name_and_count_without_more_button(authed):
+    authed.put(
+        "/api/settings/portal",
+        json={
+            "layout": {
+                "groups": [
+                    {"id": "g-1", "name": "Daily", "apps": ["scratchpad"]}
+                ],
+                "ungrouped": ["html-render", "host-info"],
+            }
+        },
+    )
+
+    body = authed.get("/").get_data(as_text=True)
+
+    assert '<h3 class="app-group-title">Daily</h3>' in body
+    assert '<span class="app-group-count muted">1</span>' in body
+    assert "app-group-more" not in body
+    assert 'id="context-menu"' in body
+    assert 'id="context-submenu"' in body
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/static/js/groups.js", "/static/js/home/menu.js", "/static/js/settings.js"],
+)
+def test_redesign_static_modules_are_served(authed, path):
+    response = authed.get(path)
+
+    assert response.status_code == 200
+    assert "javascript" in response.content_type
+    assert response.data
+
+
+def test_home_menu_module_is_served(authed):
+    response = authed.get("/static/js/home/menu.js")
+
+    assert response.status_code == 200
+    assert "javascript" in response.content_type
+    assert response.data
+
+
+def test_settings_hub_groups_card_with_no_groups(authed):
+    body = authed.get("/settings").get_data(as_text=True)
+
+    assert "No groups yet" in body
+    assert "All 3 apps appear in one grid on Home." in body
+    assert "Manage apps &amp; groups" in body
+    assert '<h2 class="settings-title" id="groups-heading">Apps &amp; groups</h2>' in body
+    assert "Manage groups" not in body
+    assert 'href="/settings/groups"' in body
+
+
+def test_settings_hub_groups_card_with_a_group(authed):
+    authed.put(
+        "/api/settings/portal",
+        json={
+            "layout": {
+                "groups": [
+                    {"id": "g-1", "name": "Daily", "apps": ["scratchpad"]}
+                ],
+                "ungrouped": ["html-render"],
+            }
+        },
+    )
+
+    body = authed.get("/settings").get_data(as_text=True)
+
+    assert "1 group · 3 apps" in body
+    assert "2 apps in Ungrouped" in body
+    assert "Manage apps &amp; groups" in body
+    assert '<h2 class="settings-title" id="groups-heading">Apps &amp; groups</h2>' in body
+    assert "Manage groups" not in body
+    assert "No groups yet" not in body
+    assert 'href="/settings/groups"' in body
+
+
+@pytest.mark.parametrize("path", ["/settings", GROUPS_PAGE])
+def test_settings_pages_have_no_inline_script_or_style(authed, path):
+    body = authed.get(path).get_data(as_text=True)
+
+    assert re.search(r"<script(?![^>]*\bsrc=)[^>]*>", body) is None
+    assert re.search(r"<style[^>]*>", body) is None
+    assert re.search(r'<[^>]+\bstyle="', body) is None
+
+
+def test_settings_groups_page_renders_the_loading_skeletons(authed):
+    body = authed.get(GROUPS_PAGE).get_data(as_text=True)
+
+    for panel in ("groups-panel", "apps-panel"):
+        assert re.search(
+            rf'<section class="settings-card {panel}"[^>]*data-state="loading"',
+            body,
+        ) is not None
+    assert body.count('aria-busy="true"') == 2
+    assert body.count('class="groups-loading"') == 2
+    assert body.count('class="skeleton-row"') == 8
+    assert "Loading groups…" in body
+    assert "Loading apps…" in body
+
+
+def test_settings_groups_page_renders_the_apps_panel(authed):
+    body = authed.get(GROUPS_PAGE).get_data(as_text=True)
+
+    assert 'class="settings-card apps-panel"' in body
+    assert '<h2 class="settings-title" id="apps-heading">Apps</h2>' in body
+    assert 'id="apps-body"' in body
+    assert "/static/js/groups.js" in body

@@ -15,11 +15,12 @@ backend/
   config.py             env vars and all named constants
   util.py               ok(), err(), atomic_write_json(), safe_path(), wants_json()
   db.py                 users.json; settings.json namespaced by app slug
+  layout.py             home layout normalize/validate/sections
   auth.py               configured(), current_user(), login_required
   blueprints/
-    pages.py            /, /settings, /login, /setup
+    pages.py            /, /settings, /settings/groups, /login, /setup
     auth.py             /api/auth/*
-    portal.py           /api/apps, /api/settings/export, /api/settings/import
+    portal.py           /api/apps, /api/settings/portal, export, import
     health.py           /healthz
   apps/
     __init__.py         PortalApp registry — home page list + blueprint registration
@@ -36,6 +37,8 @@ backend/
 frontend/
   templates/
     index.html          home page (app grid)
+    settings.html       settings hub
+    groups.html         /settings/groups — Apps & groups
     login.html, setup.html
     apps/html_render.html
     apps/scratchpad.html
@@ -44,7 +47,11 @@ frontend/
   static/js/
     api.js              shared transport: request(), probe()
     shell.js            status, error handling, logout, command palette
-    home.js, settings.js, login.js, setup.js
+    home.js             home entry: selection, drag/drop, layout saves
+    home/               layout.js, render.js, dnd.js, menu.js
+    settings.js         settings hub submit and backup
+    groups.js           Apps & groups page: groups + app moves
+    login.js, setup.js
     apps/html-render/   client.js, state.js, ui.js, index.js
     apps/scratchpad/    index.js
     apps/host-info/     index.js

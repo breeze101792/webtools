@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings redesign — reference mockup</title>
+<style>
+/* Reference mockup only. Tokens mirror docs/ui/tokens.md; classes mirror the app. */
+:root{color-scheme:light dark;--bg:#f4f5f7;--surface:#fff;--surface-2:#fafbfc;--border:#e1e5ea;--border-strong:#cbd2da;--text:#14161a;--text-muted:#5b6470;--accent:#2563eb;--accent-fg:#fff;--accent-soft:#e8efff;--danger:#c0362c;--success:#1f7a4d;--row-hover:#eef1f5;--row-selected:#e4ecfd;--focus-ring:#2563eb66;--shadow:0 10px 30px rgba(16,20,28,.1);--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--radius-sm:6px;--radius-md:10px;--font-ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-mono:ui-monospace,"SF Mono","Cascadia Code",monospace;--text-sm:12.5px;--text-base:14px;--weight-medium:550;--bar-h:52px}
+html[data-theme="dark"]{color-scheme:dark;--bg:#101216;--surface:#171a1f;--surface-2:#1c2027;--border:#272c34;--border-strong:#39404b;--text:#e6e8ec;--text-muted:#98a1ae;--accent:#7aa2ff;--accent-fg:#0d1220;--accent-soft:#1d2a44;--danger:#ff7a6e;--success:#6fd39a;--row-hover:#20252c;--row-selected:#25304a;--focus-ring:#7aa2ff80;--shadow:0 14px 40px rgba(0,0,0,.45)}
+html[data-theme="light"]{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-ui);font-size:var(--text-base);line-height:1.45}
+code{font-family:var(--font-mono);font-size:var(--text-sm)}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.grow{flex:1 1 auto}.muted{color:var(--text-muted)}
+.icon{width:14px;height:14px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.icon.dots{fill:currentColor;stroke:none}
+kbd{font-family:var(--font-mono);font-size:var(--text-sm);line-height:1;padding:2px 5px;border:1px solid var(--border-strong);border-bottom-width:2px;border-radius:var(--space-1);color:var(--text-muted);background:var(--surface-2)}
+
+/* mockup chrome (not part of the app) */
+.studio{max-width:1120px;margin:0 auto;padding:24px 16px 48px}
+.studio-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--space-4);padding-bottom:var(--space-4);border-bottom:1px solid var(--border)}
+.eyebrow{margin:0 0 var(--space-1);color:var(--text-muted);font-family:var(--font-mono);font-size:var(--text-sm)}
+.studio-title{margin:0;font-size:var(--text-base);font-weight:var(--weight-medium);letter-spacing:.02em}
+.studio-tools{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.seg{display:inline-flex;gap:2px;padding:2px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm)}
+.seg-btn{min-height:28px;padding:var(--space-1) var(--space-2);border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text-muted);font-size:var(--text-sm)}
+.seg-btn[aria-selected="true"],.seg-btn[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:var(--weight-medium)}
+.studio-note{margin:var(--space-3) 0 var(--space-4);max-width:84ch;color:var(--text-muted);font-size:var(--text-sm)}
+.screen{display:none}.screen.is-active{display:block}
+.frame{display:flex;flex-direction:column;overflow:hidden;background:var(--bg);border:1px solid var(--border-strong);border-radius:var(--radius-md)}
+.caption{margin:var(--space-2) 0 var(--space-4);max-width:92ch;color:var(--text-muted);font-size:var(--text-sm)}
+.caption strong{color:var(--text);font-weight:var(--weight-medium)}.caption code{color:var(--text)}
+
+/* shell */
+.bar{flex:0 0 auto;display:flex;align-items:center;gap:var(--space-3);height:var(--bar-h);padding:0 var(--space-4);background:var(--surface);border-bottom:1px solid var(--border)}
+.brand{margin:0;font-size:var(--text-base);font-weight:var(--weight-medium);letter-spacing:.02em}
+.back-link{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);text-decoration:none}
+.bar-right{display:flex;align-items:center;gap:var(--space-2)}
+button{padding:var(--space-2) var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-family:inherit;font-size:var(--text-sm);cursor:pointer}
+button:hover:not(:disabled){background:var(--row-hover)}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:var(--weight-medium)}
+button.primary:hover{background:var(--accent)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.kbd-btn{display:inline-flex;align-items:center;gap:3px}
+.user-btn{display:inline-flex;align-items:center;gap:6px}
+
+/* home */
+.home{position:relative;flex:1 1 auto;min-height:520px;padding:var(--space-4)}
+.app-group{margin-bottom:var(--space-4)}
+.app-group-head{display:flex;align-items:center;gap:var(--space-2);margin-bottom:var(--space-2)}
+.app-group-title{min-width:0;margin:0;overflow:hidden;color:var(--text-muted);font-size:var(--text-sm);font-weight:var(--weight-medium);letter-spacing:.06em;text-overflow:ellipsis;text-transform:uppercase;white-space:nowrap}
+.app-group-count{color:var(--text-muted);font-size:var(--text-sm)}
+.icon-button{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text-muted)}
+.icon-button:hover{color:var(--text);background:var(--row-hover)}
+.icon-button:disabled{opacity:.4}.icon-button svg{width:14px;height:14px}
+.app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--space-3)}
+.app-card{display:flex;flex-direction:column;gap:var(--space-1);padding:var(--space-4);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);color:var(--text);text-decoration:none}
+.app-card:hover{transform:translateY(-1px);border-color:var(--accent);background:var(--row-hover);box-shadow:var(--shadow)}
+.app-card.selected{background:var(--row-selected);border-color:var(--accent)}
+.app-card-head{display:flex;align-items:center;gap:var(--space-2)}
+.app-icon{width:20px;height:20px;flex:0 0 auto;color:var(--text-muted)}
+.app-name{font-weight:var(--weight-medium)}
+.app-kbd{margin-left:auto;opacity:.5}
+.app-desc{color:var(--text-muted);font-size:var(--text-sm);line-height:1.4}
+.home-foot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-3);padding:var(--space-2) var(--space-4);background:var(--surface);border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--text-sm)}
+.demo-menu{position:absolute;right:24px;top:196px;z-index:2;display:flex;flex-direction:column;gap:2px;min-width:200px;padding:var(--space-1);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);box-shadow:var(--shadow)}
+.demo-menu .menu-item{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-3);border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text);font:inherit;font-size:var(--text-sm);text-align:left}
+.demo-menu .menu-item:hover{background:var(--row-hover)}.demo-menu .menu-item .meta{margin-left:auto;color:var(--text-muted)}.demo-menu .menu-hint{margin:0;padding:var(--space-1) var(--space-3) var(--space-2);border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--text-sm)}
+.status-inline{min-width:0}.status-inline:empty{display:none}#status:not(:empty)~.home-hint{display:none}
+.health::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--success);vertical-align:middle}
+.status{margin:0;padding:var(--space-2) var(--space-4);background:var(--surface);border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--text-sm)}
+.status:empty{display:none}.status[data-tone="error"]{color:var(--danger)}
+
+/* settings hub */
+.settings{flex:1 1 auto;padding:var(--space-4)}
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:var(--space-3);max-width:960px;margin:0 auto}
+.settings-card{padding:var(--space-4);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md)}
+.settings-card-head{display:flex;align-items:center;gap:var(--space-2);margin-bottom:var(--space-3)}
+.settings-title{margin:0;color:var(--text-muted);font-size:var(--text-sm);font-weight:var(--weight-medium);letter-spacing:.06em;text-transform:uppercase}
+.settings-link{color:var(--accent);font-size:var(--text-sm);text-decoration:none;white-space:nowrap}
+.settings-link:hover{text-decoration:underline}
+.settings-summary{margin:0;font-weight:var(--weight-medium)}
+.settings-hint{margin:var(--space-1) 0 0;color:var(--text-muted);font-size:var(--text-sm)}
+.settings-form{display:flex;flex-direction:column;gap:var(--space-2)}
+.settings-form label{color:var(--text-muted);font-size:var(--text-sm)}
+input[type="text"]{padding:var(--space-2) var(--space-3);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:inherit;font-size:var(--text-sm)}
+.settings-actions{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-3)}
+.file-label{display:inline-flex;align-items:center;padding:var(--space-2) var(--space-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;font-size:var(--text-sm)}
+.file-label:hover{background:var(--row-hover)}
+.file-label:focus-within{outline:2px solid var(--focus-ring);outline-offset:2px}
+.info-grid{display:grid;grid-template-columns:max-content 1fr;gap:var(--space-2) var(--space-4);margin:0}
+.info-grid dt{color:var(--text-muted);font-size:var(--text-sm)}
+.info-grid dd{margin:0;font-family:var(--font-mono);font-size:var(--text-sm);overflow-wrap:anywhere}
+
+/* groups subpage */
+.state-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:var(--space-2)}
+.state-bar-label{margin-right:var(--space-1);color:var(--text-muted);font-size:var(--text-sm)}
+.state-btn{min-height:28px;padding:var(--space-1) var(--space-2);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-muted);font-size:var(--text-sm)}
+.state-btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.groups-page{flex:1 1 auto;padding:var(--space-4)}
+.groups-inner{max-width:760px;margin:0 auto}
+.settings-lede{margin:0 0 var(--space-4);max-width:60ch;color:var(--text-muted);font-size:var(--text-sm)}
+.groups-panel{padding:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md)}
+.groups-panel-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-3);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--border)}
+.groups-panel-head .settings-title{margin:0}
+.groups-count{color:var(--text-muted);font-family:var(--font-mono);font-size:var(--text-sm)}
+.save-chip{display:inline-flex;align-items:center;gap:6px;color:var(--text-muted);font-size:var(--text-sm)}
+.save-chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--success)}
+.save-chip[data-state="saving"]::before{background:var(--text-muted)}
+.save-chip[data-state="error"]{color:var(--danger)}
+.save-chip[data-state="error"]::before{background:var(--danger)}
+.groups-list{list-style:none;margin:0;padding:0}
+.group-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--space-1) var(--space-3);padding:var(--space-3) var(--space-4)}
+.group-row + .group-row{border-top:1px solid var(--border)}
+.group-row-main{display:flex;align-items:baseline;gap:var(--space-2);min-width:0}
+.group-row-name{overflow:hidden;font-weight:var(--weight-medium);text-overflow:ellipsis;white-space:nowrap}
+.group-row-count{color:var(--text-muted);font-size:var(--text-sm);white-space:nowrap}
+.group-row-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--space-1)}
+.row-action{min-height:28px;padding:var(--space-1) var(--space-2);border:0;background:transparent;color:var(--text-muted);border-radius:var(--radius-sm);font-size:var(--text-sm)}
+.row-action:hover{background:var(--row-hover);color:var(--text)}
+.row-action.danger-text{color:var(--danger)}
+.group-row-input{display:none;width:min(240px,100%);padding:var(--space-1) var(--space-2)}
+.group-row-error{display:none;grid-column:1 / -1;margin:0;color:var(--danger);font-size:var(--text-sm)}
+.groups-panel[data-state="rename-error"] .group-row-name{display:none}
+.groups-panel[data-state="rename-error"] .group-row-input{display:block;border-color:var(--danger)}
+.groups-panel[data-state="rename-error"] .group-row-error{display:block}
+.groups-note{margin:var(--space-3) 0 var(--space-3);color:var(--text-muted);font-size:var(--text-sm)}
+/* apps panel */
+.apps-panel{padding:0;margin-top:var(--space-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md)}
+.apps-panel-head{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-3) var(--space-4);margin-bottom:0;border-bottom:1px solid var(--border)}
+.apps-panel-head .settings-title{margin:0}
+.apps-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.apps-group{padding:var(--space-3) var(--space-4)}
+.apps-group + .apps-group{border-top:1px solid var(--border)}
+.apps-group-head{display:flex;align-items:baseline;gap:var(--space-2);margin-bottom:var(--space-2)}
+.apps-group-head .app-group-title{margin:0}
+.app-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--space-1) var(--space-3);padding:var(--space-2) 0}
+.app-row + .app-row{border-top:1px solid var(--border)}
+.app-row-main{display:flex;align-items:flex-start;gap:var(--space-2);min-width:0}
+.app-row-text{display:flex;flex-direction:column;gap:var(--space-1);min-width:0}
+.app-row-name{font-weight:var(--weight-medium);overflow-wrap:anywhere}
+.app-row-group,.app-row-desc{color:var(--text-muted);font-size:var(--text-sm);overflow-wrap:anywhere}
+.app-row-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--space-1)}
+.app-row-select{max-width:100%;padding:var(--space-1) var(--space-2);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-family:inherit;font-size:var(--text-sm)}
+.g-empty,.g-loading,.g-loaderror{display:none}
+.groups-panel[data-state="empty"] .g-empty,.groups-panel[data-state="loading"] .g-loading,.groups-panel[data-state="load-error"] .g-loaderror{display:block}
+.groups-panel[data-state="empty"] .groups-list,.groups-panel[data-state="loading"] .groups-list,.groups-panel[data-state="load-error"] .groups-list{display:none}
+.groups-panel[data-state="empty"] #new-group{display:none}
+.groups-panel[data-state="empty"] + .groups-note,.groups-panel[data-state="loading"] + .groups-note,.groups-panel[data-state="load-error"] + .groups-note{display:none}
+.groups-panel[data-state="loading"] .save-chip,.groups-panel[data-state="load-error"] .save-chip{visibility:hidden}
+.g-empty,.g-loaderror{padding:32px var(--space-4);text-align:center}
+.g-empty svg{width:28px;height:28px;margin-bottom:var(--space-2);color:var(--text-muted)}
+.g-empty-title,.g-loaderror-title{margin:0;font-weight:var(--weight-medium)}
+.g-empty p,.g-loaderror p{margin:var(--space-1) 0 var(--space-3);color:var(--text-muted);font-size:var(--text-sm)}
+.g-loaderror{color:var(--danger)}.g-loaderror p{color:var(--text-muted)}
+.g-loading{padding:var(--space-2) var(--space-4)}
+.skeleton-row{height:44px;margin:var(--space-2) 0;background:var(--row-hover);border-radius:var(--radius-sm)}
+@media (max-width:560px){.group-row-actions{justify-content:flex-start;grid-column:1 / -1}.app-row{grid-template-columns:minmax(0,1fr)}.app-row-actions{justify-content:flex-start}.app-row-select{width:100%}}
+</style>
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-up" viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 20 20"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M7 8l-2 2 2 2M13 8l2 2-2 2"/></symbol>
+  <symbol id="i-note" viewBox="0 0 20 20"><rect x="3.5" y="2.5" width="13" height="15" rx="1.5"/><path d="M6.5 7h7M6.5 10.5h7M6.5 14h4"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 20 20"><rect x="4.5" y="4.5" width="11" height="11" rx="1.5"/><path d="M8 2.5v2M12 2.5v2M8 15.5v2M12 15.5v2M2.5 8h2M2.5 12h2M15.5 8h2M15.5 12h2"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 20 20"><path d="M2 10h3l2-5 3 10 2-5h6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 8h14M3 12.5h14M8 3v14M12.5 3v14"/></symbol>
+  <symbol id="i-book" viewBox="0 0 20 20"><path d="M3 4.5A1.5 1.5 0 014.5 3H17v14H4.5A1.5 1.5 0 003 18.5z"/><path d="M3 4.5v14M6.5 7h7M6.5 10.5h7"/></symbol>
+</svg>
+
+<div class="studio">
+  <header class="studio-head">
+    <div>
+      <p class="eyebrow">Reference mockup · not the running app</p>
+      <h1 class="studio-title">Settings redesign</h1>
+    </div>
+    <div class="studio-tools">
+      <div class="seg" role="tablist" aria-label="Screens">
+        <button class="seg-btn screen-tab" role="tab" data-screen="home" aria-selected="true" aria-controls="screen-home">Home</button>
+        <button class="seg-btn screen-tab" role="tab" data-screen="settings" aria-selected="false" aria-controls="screen-settings">Settings</button>
+        <button class="seg-btn screen-tab" role="tab" data-screen="groups" aria-selected="false" aria-controls="screen-groups">Apps &amp; groups</button>
+      </div>
+      <div class="seg" role="group" aria-label="Theme">
+        <button class="seg-btn" data-theme-set="light" aria-pressed="true">Light</button>
+        <button class="seg-btn" data-theme-set="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+  </header>
+  <p class="studio-note">Static reference for <code>docs/ui/settings-redesign.md</code>. Sample data uses six apps; the real registry has three. Tokens and classes mirror <code>docs/ui/tokens.md</code> and <code>docs/ui/components.md</code>.</p>
+
+  <!-- HOME -->
+  <section class="screen is-active" id="screen-home" role="tabpanel" aria-label="Home">
+    <div class="frame">
+      <header class="bar">
+        <h1 class="brand">Bench Tools</h1><span class="grow"></span>
+        <div class="bar-right">
+          <button class="kbd-btn" aria-label="Open the command palette"><kbd>Ctrl</kbd><kbd>K</kbd></button>
+          <button class="user-btn" aria-haspopup="menu" aria-expanded="false">shaowu <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-down"/></svg></button>
+        </div>
+      </header>
+      <div class="home" role="region" aria-label="Home">
+        <section class="app-group" aria-labelledby="home-daily">
+          <div class="app-group-head">
+            <h3 class="app-group-title" id="home-daily">Daily</h3><span class="app-group-count">2</span>
+          </div>
+          <div class="app-grid">
+            <a class="app-card" href="#" aria-label="HTML Renderer">
+              <span class="app-card-head"><svg class="app-icon icon" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-code"/></svg><span class="app-name">HTML Renderer</span><kbd class="app-kbd">1</kbd></span>
+              <span class="app-desc">List files, open one.</span>
+            </a>
+            <a class="app-card selected" href="#" aria-label="Scratchpad">
+              <span class="app-card-head"><svg class="app-icon icon" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-note"/></svg><span class="app-name">Scratchpad</span><kbd class="app-kbd">2</kbd></span>
+              <span class="app-desc">One autosaving note.</span>
+            </a>
+          </div>
+        </section>
+
+        <section class="app-group" aria-labelledby="home-bench">
+          <div class="app-group-head">
+            <h3 class="app-group-title" id="home-bench">Bench</h3><span class="app-group-count">2</span>
+          </div>
+          <div class="app-grid">
+            <a class="app-card selected" href="#" aria-label="Serial Monitor">
+              <span class="app-card-head"><svg class="app-icon icon" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-wave"/></svg><span class="app-name">Serial Monitor</span><kbd class="app-kbd">3</kbd></span>
+              <span class="app-desc">Live UART output.</span>
+            </a>
+            <a class="app-card" href="#" aria-label="Register Map">
+              <span class="app-card-head"><svg class="app-icon icon" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-grid"/></svg><span class="app-name">Register Map</span><kbd class="app-kbd">4</kbd></span>
+              <span class="app-desc">Peripheral bit fields.</span>
+            </a>
+          </div>
+        </section>
+
+        <section class="app-group" aria-labelledby="home-reference">
+          <div class="app-group-head">
+            <h3 class="app-group-title" id="home-reference">Reference</h3><span class="app-group-count">1</span>
+          </div>
+          <div class="app-grid">
+            <a class="app-card" href="#" aria-label="Datasheet Shelf">
+              <span class="app-card-head"><svg class="app-icon icon" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-book"/></svg><span class="app-name">Datasheet Shelf</span><kbd class="app-kbd">5</kbd></span>
+              <span class="app-desc">Saved vendor PDFs.</span>
+            </a>
+          </div>
+        </section>
+
+        <section class="app-group" aria-labelledby="home-ungrouped">
+          <div class="app-group-head">
+            <h3 class="app-group-title" id="home-ungrouped">Ungrouped</h3><span class="app-group-count">1</span>
+          </div>
+          <div class="app-grid">
+            <a class="app-card" href="#" aria-label="Host Info">
+              <span class="app-card-head"><svg class="app-icon icon" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-chip"/></svg><span class="app-name">Host Info</span><kbd class="app-kbd">6</kbd></span>
+              <span class="app-desc">Read-only host facts.</span>
+            </a>
+          </div>
+        </section>
+
+        <div class="demo-menu" role="menu" aria-label="Actions for Scratchpad">
+          <button class="menu-item" role="menuitem">Move to group <span class="meta">›</span></button>
+          <button class="menu-item" role="menuitem">New group…</button>
+          <button class="menu-item" role="menuitem">Deselect 2 apps</button>
+          <p class="menu-hint">2 apps selected · right-click keeps the selection</p>
+        </div>
+      </div>
+      <footer class="home-foot">
+        <span class="health">ok · v0.2.0 · 6 apps</span>
+        <span id="status" class="status-inline" role="status" aria-live="polite">2 selected</span>
+        <span class="grow"></span>
+        <span class="home-hint">Right-click or Shift+F10 for group actions · 1–9 open · Ctrl+click selects · drag to arrange</span>
+      </footer>
+    </div>
+    <p class="caption"><strong>Reference only — home.</strong> Two cards are selected. Home has no visible <code>⋯</code> buttons. Right-click or <code>Shift+F10</code> opens the quick menu for a card, group head, or empty space; a selected card acts on the whole selection. Drag to arrange, Ctrl/Cmd+click to select, and use <code>Alt</code>+arrow keys to move cards. Full app and group management is under Settings → Apps &amp; groups.</p>
+  </section>
+
+  <!-- SETTINGS HUB -->
+  <section class="screen" id="screen-settings" role="tabpanel" aria-label="Settings">
+    <div class="frame">
+      <header class="bar">
+        <a class="back-link" href="#" aria-label="Back to all apps">←</a><h1 class="brand">Settings</h1><span class="grow"></span>
+        <div class="bar-right">
+          <button class="kbd-btn" aria-label="Open the command palette"><kbd>Ctrl</kbd><kbd>K</kbd></button>
+          <button class="user-btn" aria-haspopup="menu" aria-expanded="false">shaowu <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-down"/></svg></button>
+        </div>
+      </header>
+      <div class="settings" role="region" aria-label="Settings">
+        <div class="settings-grid">
+          <section class="settings-card" aria-labelledby="portal-heading">
+            <div class="settings-card-head"><h2 class="settings-title" id="portal-heading">Portal title</h2></div>
+            <form class="settings-form" autocomplete="off">
+              <label for="portal-title">Top-bar title</label>
+              <input id="portal-title" type="text" maxlength="40" value="Bench Tools">
+              <p class="settings-hint">Shown in the top bar and in every page title.</p>
+              <div class="settings-actions"><button class="primary" type="submit">Save title</button></div>
+            </form>
+          </section>
+          <section class="settings-card" aria-labelledby="groups-heading">
+            <div class="settings-card-head"><h2 class="settings-title" id="groups-heading">Apps &amp; groups</h2><span class="grow"></span><a class="settings-link" href="#screen-groups">Manage apps &amp; groups <span aria-hidden="true">→</span></a></div>
+            <p class="settings-summary">4 groups · 6 apps</p>
+            <p class="settings-hint">1 app in Ungrouped · 12 groups max</p>
+          </section>
+          <section class="settings-card" aria-labelledby="data-heading">
+            <div class="settings-card-head"><h2 class="settings-title" id="data-heading">Data</h2></div>
+            <p class="muted">One JSON file holds every app's settings. Export it before an upgrade; import it to restore.</p>
+            <div class="settings-actions">
+              <button type="button">Export settings</button>
+              <label class="file-label">Import settings <input class="sr-only" type="file" accept="application/json,.json"></label>
+            </div>
+            <p class="settings-hint">Import replaces all settings. There is no merge.</p>
+          </section>
+          <section class="settings-card" aria-labelledby="about-heading">
+            <div class="settings-card-head"><h2 class="settings-title" id="about-heading">About</h2></div>
+            <dl class="info-grid">
+              <dt>Version</dt><dd>0.2.0</dd><dt>Apps</dt><dd>6</dd><dt>Data directory</dt><dd>/srv/webtools/data</dd>
+            </dl>
+          </section>
+        </div>
+      </div>
+      <p class="status" role="status" aria-live="polite">Title saved.</p>
+    </div>
+    <p class="caption"><strong>Reference only — /settings.</strong> Four cards, one primary action (<code>Save title</code>). <code>Manage apps &amp; groups →</code> is the only route to app and group management. The bar carries the back link, palette, and user menu; Log out stays in the user menu.</p>
+  </section>
+
+  <!-- GROUPS SUBPAGE -->
+  <section class="screen" id="screen-groups" role="tabpanel" aria-label="Apps and groups">
+    <div class="state-bar" role="group" aria-label="Preview group states">
+      <span class="state-bar-label">Preview state</span>
+      <button class="state-btn" data-state="normal" aria-pressed="true">Normal</button>
+      <button class="state-btn" data-state="saving" aria-pressed="false">Saving</button>
+      <button class="state-btn" data-state="save-error" aria-pressed="false">Save error</button>
+      <button class="state-btn" data-state="empty" aria-pressed="false">Empty</button>
+      <button class="state-btn" data-state="loading" aria-pressed="false">Loading</button>
+      <button class="state-btn" data-state="load-error" aria-pressed="false">Load error</button>
+      <button class="state-btn" data-state="rename-error" aria-pressed="false">Rename error</button>
+    </div>
+    <div class="frame">
+      <header class="bar">
+        <a class="back-link" href="#screen-settings" aria-label="Back to settings">←</a><h1 class="brand">Apps &amp; groups</h1><span class="grow"></span>
+        <div class="bar-right">
+          <button class="kbd-btn" aria-label="Open the command palette"><kbd>Ctrl</kbd><kbd>K</kbd></button>
+          <button class="user-btn" aria-haspopup="menu" aria-expanded="false">shaowu <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-down"/></svg></button>
+        </div>
+      </header>
+      <div class="groups-page" role="region" aria-label="App and group management">
+        <div class="groups-inner">
+          <p class="settings-lede">Groups organise the home page. Deleting a group moves its apps to Ungrouped — apps are never deleted.</p>
+          <section class="groups-panel" data-state="normal" aria-labelledby="groups-page-heading">
+            <div class="groups-panel-head">
+              <h2 class="settings-title" id="groups-page-heading">Groups</h2>
+              <span class="groups-count" id="groups-count">4 of 12</span><span class="grow"></span>
+              <span class="save-chip" id="groups-save" data-state="saved">All changes saved</span>
+              <button class="primary" id="new-group" type="button">New group</button>
+            </div>
+            <div class="g-loading" aria-hidden="true">
+              <div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div>
+            </div>
+            <div class="g-empty">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg>
+              <p class="g-empty-title">No groups yet</p>
+              <p>Apps appear in one grid on Home until you create a group.</p>
+              <button class="primary" type="button">Create a group</button>
+            </div>
+            <div class="g-loaderror" role="alert">
+              <p class="g-loaderror-title">Could not load groups.</p>
+              <p>The portal did not return the group list.</p>
+              <button type="button">Retry</button>
+            </div>
+            <ol class="groups-list" role="list">
+              <li class="group-row">
+                <div class="group-row-main"><span class="group-row-name">Daily</span><input class="group-row-input" type="text" value="Daily" aria-label="Group name" aria-invalid="true"><span class="group-row-count">2 apps</span></div>
+                <div class="group-row-actions">
+                  <button class="icon-button" aria-label="Move group Daily up" disabled><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-up"/></svg></button>
+                  <button class="icon-button" aria-label="Move group Daily down"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-down"/></svg></button>
+                  <button class="row-action" aria-label="Rename group Daily">Rename</button>
+                  <button class="row-action danger-text" aria-label="Delete group Daily">Delete</button>
+                </div>
+                <p class="group-row-error" role="alert">Another group is already named 'Daily'.</p>
+              </li>
+              <li class="group-row">
+                <div class="group-row-main"><span class="group-row-name">Bench</span><span class="group-row-count">2 apps</span></div>
+                <div class="group-row-actions">
+                  <button class="icon-button" aria-label="Move group Bench up"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-up"/></svg></button>
+                  <button class="icon-button" aria-label="Move group Bench down"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-down"/></svg></button>
+                  <button class="row-action" aria-label="Rename group Bench">Rename</button>
+                  <button class="row-action danger-text" aria-label="Delete group Bench">Delete</button>
+                </div>
+              </li>
+              <li class="group-row">
+                <div class="group-row-main"><span class="group-row-name">Reference</span><span class="group-row-count">1 app</span></div>
+                <div class="group-row-actions">
+                  <button class="icon-button" aria-label="Move group Reference up"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-up"/></svg></button>
+                  <button class="icon-button" aria-label="Move group Reference down"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-down"/></svg></button>
+                  <button class="row-action" aria-label="Rename group Reference">Rename</button>
+                  <button class="row-action danger-text" aria-label="Delete group Reference">Delete</button>
+                </div>
+              </li>
+              <li class="group-row">
+                <div class="group-row-main"><span class="group-row-name">Archive</span><span class="group-row-count">0 apps</span></div>
+                <div class="group-row-actions">
+                  <button class="icon-button" aria-label="Move group Archive up"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-up"/></svg></button>
+                  <button class="icon-button" aria-label="Move group Archive down" disabled><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-down"/></svg></button>
+                  <button class="row-action" aria-label="Rename group Archive">Rename</button>
+                  <button class="row-action danger-text" aria-label="Delete group Archive">Delete</button>
+                </div>
+              </li>
+            </ol>
+          </section>
+          <p class="groups-note">Ungrouped: 1 app · Changes save automatically.</p>
+
+          <section class="apps-panel" aria-labelledby="apps-page-heading">
+            <div class="apps-panel-head">
+              <h2 class="settings-title" id="apps-page-heading">Apps</h2>
+            </div>
+            <div>
+              <section class="apps-group" aria-labelledby="apps-daily">
+                <div class="apps-group-head">
+                  <h3 class="app-group-title" id="apps-daily">Daily</h3>
+                  <span class="app-group-count">2</span>
+                </div>
+                <ul class="apps-list">
+                  <li class="app-row" data-slug="html-render">
+                    <div class="app-row-main"><svg class="app-icon icon" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-code"/></svg><span class="app-row-text"><span class="app-row-name">HTML Renderer</span><span class="app-row-group">Daily</span><span class="app-row-desc">List files, open one.</span></span></div>
+                    <div class="app-row-actions">
+                      <button class="icon-button" aria-label="Move HTML Renderer up" disabled><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-up"/></svg></button>
+                      <button class="icon-button" aria-label="Move HTML Renderer down"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-down"/></svg></button>
+                      <select class="app-row-select" aria-label="Group for HTML Renderer"><option value="">Ungrouped</option><option value="daily" selected>Daily</option><option value="bench">Bench</option></select>
+                    </div>
+                  </li>
+                  <li class="app-row" data-slug="scratchpad">
+                    <div class="app-row-main"><svg class="app-icon icon" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-note"/></svg><span class="app-row-text"><span class="app-row-name">Scratchpad</span><span class="app-row-group">Daily</span><span class="app-row-desc">One autosaving note.</span></span></div>
+                    <div class="app-row-actions">
+                      <button class="icon-button" aria-label="Move Scratchpad up"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-up"/></svg></button>
+                      <button class="icon-button" aria-label="Move Scratchpad down"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-down"/></svg></button>
+                      <select class="app-row-select" aria-label="Group for Scratchpad"><option value="">Ungrouped</option><option value="daily" selected>Daily</option><option value="bench">Bench</option></select>
+                    </div>
+                  </li>
+                </ul>
+              </section>
+              <section class="apps-group" aria-labelledby="apps-ungrouped">
+                <div class="apps-group-head">
+                  <h3 class="app-group-title" id="apps-ungrouped">Ungrouped</h3>
+                  <span class="app-group-count">1</span>
+                </div>
+                <ul class="apps-list">
+                  <li class="app-row" data-slug="host-info">
+                    <div class="app-row-main"><svg class="app-icon icon" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-chip"/></svg><span class="app-row-text"><span class="app-row-name">Host Info</span><span class="app-row-group">Ungrouped</span><span class="app-row-desc">Read-only host facts.</span></span></div>
+                    <div class="app-row-actions">
+                      <button class="icon-button" aria-label="Move Host Info up" disabled><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-up"/></svg></button>
+                      <button class="icon-button" aria-label="Move Host Info down" disabled><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-down"/></svg></button>
+                      <select class="app-row-select" aria-label="Group for Host Info"><option value="" selected>Ungrouped</option><option value="daily">Daily</option><option value="bench">Bench</option></select>
+                    </div>
+                  </li>
+                </ul>
+              </section>
+            </div>
+          </section>
+        </div>
+      </div>
+      <p class="status" id="groups-status" role="status" aria-live="polite"></p>
+    </div>
+    <p class="caption"><strong>Reference only — /settings/groups.</strong> This page manages both groups and apps. Group management autosaves; there is no Save button. The chip reports saved, saving, or failed. Delete moves the group's apps to Ungrouped and never deletes an app. The Apps panel lists every app in layout order, with up/down inside its section and a group select. Use the preview buttons to switch the group loading, empty, and error states.</p>
+  </section>
+</div>
+
+<script>
+  // Mockup chrome only: tabs, theme, and group-state preview.
+  const tabs = [...document.querySelectorAll('.screen-tab')];
+  tabs.forEach((tab) => tab.addEventListener('click', () => {
+    tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+    document.querySelectorAll('.screen').forEach((s) => {
+      s.classList.toggle('is-active', s.id === 'screen-' + tab.dataset.screen);
+    });
+  }));
+  document.querySelectorAll('[data-theme-set]').forEach((btn) => btn.addEventListener('click', () => {
+    document.documentElement.dataset.theme = btn.dataset.themeSet;
+    document.querySelectorAll('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+  }));
+  const panel = document.querySelector('.groups-panel');
+  const chip = document.querySelector('#groups-save');
+  const count = document.querySelector('#groups-count');
+  const status = document.querySelector('#groups-status');
+  const newGroup = document.querySelector('#new-group');
+  const chips = {
+    normal: ['saved', 'All changes saved'], saving: ['saving', 'Saving…'],
+    'save-error': ['error', 'Could not save — change undone.'],
+    empty: ['saved', 'All changes saved'], loading: ['saved', 'All changes saved'],
+    'load-error': ['saved', 'All changes saved'], 'rename-error': ['saved', 'All changes saved']
+  };
+  document.querySelectorAll('.state-btn').forEach((btn) => btn.addEventListener('click', () => {
+    const state = btn.dataset.state;
+    panel.dataset.state = state;
+    document.querySelectorAll('.state-btn').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    const [chipState, chipText] = chips[state];
+    chip.dataset.state = chipState;
+    chip.textContent = chipText;
+    count.textContent = state === 'empty' ? '0 of 12' : state === 'loading' ? '— of 12' : '4 of 12';
+    newGroup.disabled = state === 'loading' || state === 'load-error';
+    status.dataset.tone = state === 'save-error' ? 'error' : '';
+    status.textContent = state === 'save-error' ? 'Could not save the layout. Your change was undone.' : '';
+  }));
+  document.querySelectorAll('a[href^="#screen-"]').forEach((a) => a.addEventListener('click', (event) => {
+    event.preventDefault();
+    const name = a.getAttribute('href').slice('#screen-'.length);
+    document.querySelector('.screen-tab[data-screen="' + name + '"]')?.click();
+  }));
+  document.querySelectorAll('a[href="#"]').forEach((a) => a.addEventListener('click', (event) => event.preventDefault()));
+</script>
+</body>
+</html>

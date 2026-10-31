@@ -19,9 +19,10 @@ Session cookie: `HttpOnly`, `SameSite=Lax`, signed with the portal secret.
 | --- | --- |
 | `/api/auth/*` | portal auth |
 | `/api/apps` | portal app registry |
+| `/api/settings/portal` | portal title and home layout read/write |
 | `/api/settings/export`, `/api/settings/import` | portal settings backup |
 | `/healthz` | health check, public |
-| `/` , `/settings` , `/login` , `/setup` | portal pages |
+| `/` , `/settings` , `/settings/groups` , `/login` , `/setup` | portal pages |
 | `/apps/<slug>` | app page |
 | `/apps/<slug>/api/*` | app API |
 | `/apps/<slug>/tool/*` | app-served tool content (HTML Renderer) |
@@ -64,33 +65,105 @@ Request `{ "username": "shaowu", "password": "…" }`
 { "ok": true, "data": { "apps": [ { "slug": "scratchpad", "name": "Scratchpad", "description": "…", "url": "/apps/scratchpad", "icon_url": "/static/img/apps/scratchpad.svg" } ] } }
 ```
 
-- 200 list in registry order
+- 200 display order: each stored group in array order, then `ungrouped` in its
+  stored order. A normalised layout contains every registry app exactly once.
 - 401 JSON when unauthenticated
+
+### `GET /api/settings/portal` — auth
+
+Returns the portal title and the canonical home layout. `/settings/groups` loads
+through this endpoint.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "portal": {
+      "title": "Web Tools",
+      "layout": {
+        "groups": [
+          { "id": "g-3f9a1c0b7d2e", "name": "Daily", "apps": ["scratchpad", "host-info"] }
+        ],
+        "ungrouped": ["html-render"]
+      }
+    }
+  }
+}
+```
+
+- 200 with the normalised canonical layout: names trimmed, missing registry apps
+  appended to `ungrouped`.
+- 401 JSON when unauthenticated
+- No other fields
 
 ### `PUT /api/settings/portal` — auth
 
-Request `{ "title": "Bench Tools" }`.
+Request is a JSON object with any non-empty subset of `title` and `layout`:
 
-- 200 `{ "ok": true, "data": { "portal": { "title": "Bench Tools" } } }`
-- 400 empty after trim, longer than 40 characters, non-string, or control chars
+```json
+{
+  "title": "Bench Tools",
+  "layout": {
+    "groups": [
+      { "id": "g-3f9a1c0b7d2e", "name": "Daily", "apps": ["scratchpad", "host-info"] }
+    ],
+    "ungrouped": ["html-render"]
+  }
+}
+```
+
+- 200 `{ "ok": true, "data": { "portal": { "title": "Bench Tools", "layout": { …canonical… } } } }`
+- 400 `"Unknown field: <name>"` for a top-level key other than `title` or `layout`
+- 400 `"At least one of title or layout is required"` when neither key is present
+- 400 for a title that is non-string, empty after trim, over 40 characters, or
+  contains control characters
+- 400 for any layout validation failure described below
 - 401 JSON when unauthenticated
+
+Each supplied key is validated before one settings write. Supplying `title`
+alone leaves the stored layout untouched; supplying `layout` alone leaves the
+title untouched. The response layout is the canonical layout: names are
+trimmed, and every known app missing from the request is appended to
+`ungrouped` in registry order.
+
+Layout write validation (strict, all failures 400):
+
+| Check | Rule |
+| --- | --- |
+| Shape | object with only `groups` and `ungrouped`; `groups` required list, `ungrouped` optional list |
+| Group count | at most 12 |
+| Group shape | object with only `id`, `name`, `apps` |
+| `id` | 1–64 characters matching `^[A-Za-z0-9][A-Za-z0-9_-]*$`, unique |
+| `name` | trimmed 1–40 characters, no control characters, not `Ungrouped`, unique case-insensitively |
+| `apps` | list of known slug strings; no slug repeated anywhere |
+| `ungrouped` | list of known slug strings; no slug repeated anywhere |
+
+Empty `apps`, empty `groups`, and a missing `ungrouped` are valid. Unknown slugs
+are rejected on write; stored unknown slugs are dropped on read.
 
 The title renders in the top bar of every page and in every page title.
 
 ### `GET /api/settings/export` — auth
 
 ```json
-{ "ok": true, "data": { "settings": { "version": 1, "portal": { "title": "Web Tools" }, "apps": { "scratchpad": { "text": "…" } } } } }
+{ "ok": true, "data": { "settings": { "version": 1, "portal": { "title": "Web Tools", "layout": { "groups": [], "ungrouped": ["html-render", "scratchpad", "host-info"] } }, "apps": { "scratchpad": { "text": "…" } } } } }
 ```
+
+`portal.layout` is the normalised canonical layout, not the raw stored value.
+`apps` drops entries whose slug is no longer in the registry. An exported
+document therefore always imports cleanly, even after the registry changes or if
+the stored layout was corrupt.
 
 ### `POST /api/settings/import` — auth
 
-Request `{ "settings": { "version": 1, "portal": { "title": "…" }, "apps": { … } } }`.
+Request `{ "settings": { "version": 1, "portal": { "title": "…", "layout": { … } }, "apps": { … } } }`.
 `portal` is optional in an import; when absent the title resets to the default.
 
 - 200 `{ "ok": true, "data": { "imported": true } }` after an atomic write
 - 400 when `settings` is missing, not an object, has an unsupported `version`,
   an app entry that is not an object, or an app slug the registry does not know
+- 400 `"Settings contain an invalid layout: <reason>"` when `portal.layout` is
+  present and fails the strict layout validation above
 - 401 JSON when unauthenticated
 
 Import replaces the whole settings document. It does not merge.
@@ -187,7 +260,7 @@ deduplicated in order.
 
 | Path | Auth | Behavior |
 | --- | --- | --- |
-| `/` | required | Redirect to `/setup` if unconfigured, `/login` if unauthenticated; otherwise the app list |
+| `/` | required | Redirect to `/setup` if unconfigured, `/login` if unauthenticated; otherwise the grouped app list |
 | `/settings` | required | Same redirects; export/import and version info |
 | `/login` | public | Redirect to `/setup` if unconfigured, `/` if authenticated |
 | `/setup` | public | Redirect to `/login` if configured |

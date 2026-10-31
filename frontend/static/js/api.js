@@ -15,16 +15,21 @@ async function parse(response) {
   }
 }
 
-export async function request(method, url, body) {
-  const options = { method, credentials: "same-origin", headers: {} };
+export async function request(method, url, body, options = {}) {
+  const fetchOptions = {
+    ...options,
+    method,
+    credentials: "same-origin",
+    headers: { ...(options.headers || {}) },
+  };
   if (body !== undefined) {
-    options.headers["Content-Type"] = "application/json";
-    options.body = JSON.stringify(body);
+    fetchOptions.headers["Content-Type"] = "application/json";
+    fetchOptions.body = JSON.stringify(body);
   }
 
   let response;
   try {
-    response = await fetch(url, options);
+    response = await fetch(url, fetchOptions);
   } catch (cause) {
     throw new ApiError(0, "Cannot reach the portal");
   }

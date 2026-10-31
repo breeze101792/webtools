@@ -32,6 +32,11 @@ The home page, login, error handlers, CSP, `util.py`, `db.py`, `api.js`, and the
 CSS tokens pick up a new app automatically through the registry. No shell
 change beyond one registry edit.
 
+Home layout is not a touch point. A new registry entry that is missing from the
+stored layout is appended to the trailing Ungrouped section in registry order on
+the next read; export then includes it in the canonical layout. Do not edit
+`data/settings.json` by hand.
+
 ## Per-app settings
 
 `db.get_app_settings(slug, defaults)` merges the stored values over the app's

@@ -6,12 +6,18 @@ const importInput = document.getElementById("import-input");
 const portalForm = document.getElementById("portal-form");
 const portalTitle = document.getElementById("portal-title");
 const portalError = document.getElementById("portal-error");
+const portalSubmit = portalForm
+  ? portalForm.querySelector('button[type="submit"]')
+  : null;
 const EXPORT_FILENAME = "webtools-settings.json";
 
 if (portalForm) {
   portalForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     portalError.textContent = "";
+    if (portalSubmit) {
+      portalSubmit.disabled = true;
+    }
     try {
       const data = await request("PUT", "/api/settings/portal", {
         title: portalTitle.value,
@@ -24,6 +30,10 @@ if (portalForm) {
       setStatus("Title saved.");
     } catch (error) {
       portalError.textContent = error.message;
+    } finally {
+      if (portalSubmit) {
+        portalSubmit.disabled = false;
+      }
     }
   });
 }

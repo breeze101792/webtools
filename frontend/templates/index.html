@@ -4,6 +4,20 @@
 {% block body_class %}home-page{% endblock %}
 {% block body_attrs %}data-auth="true"{% endblock %}
 
+{% macro app_card(app) %}
+<li>
+  <a class="app-card" href="{{ app.url }}" data-index="{{ app.index }}"
+     data-slug="{{ app.slug }}" draggable="true">
+    <span class="app-card-head">
+      <img class="app-icon" src="{{ app.icon_url }}" alt="" width="20" height="20">
+      <span class="app-name">{{ app.name }}</span>
+      {% if app.index <= 9 %}<kbd class="app-kbd">{{ app.index }}</kbd>{% endif %}
+    </span>
+    <span class="app-desc">{{ app.description }}</span>
+  </a>
+</li>
+{% endmacro %}
+
 {% block content %}
 <header class="bar">
   <h1 class="brand" data-brand>{{ brand }}</h1>
@@ -18,29 +32,50 @@
 </header>
 
 <main class="home">
-  <div class="home-head">
-    <h2 class="home-title">Apps</h2>
-  </div>
-  <ul class="app-grid">
-    {% for app in apps %}
-    <li>
-      <a class="app-card" href="{{ app.url }}" data-index="{{ loop.index }}">
-        <span class="app-card-head">
-          <img class="app-icon" src="{{ app.icon_url }}" alt="" width="20" height="20">
-          <span class="app-name">{{ app.name }}</span>
-          {% if loop.index <= 9 %}<kbd class="app-kbd">{{ loop.index }}</kbd>{% endif %}
-        </span>
-        <span class="app-desc">{{ app.description }}</span>
-      </a>
-    </li>
+  <div id="app-sections">
+    {% for group in groups %}
+    <section class="app-group" data-group-id="{{ group.id }}">
+      <div class="app-group-head">
+        <h3 class="app-group-title">{{ group.name }}</h3>
+        <span class="app-group-count muted">{{ group.apps|length }}</span>
+      </div>
+      <ul class="app-grid">
+        {% for app in group.apps %}{{ app_card(app) }}{% endfor %}
+      </ul>
+    </section>
     {% endfor %}
-  </ul>
+    {% if has_groups %}
+    <section class="app-group app-group-ungrouped" data-ungrouped>
+      <div class="app-group-head">
+        <h3 class="app-group-title">Ungrouped</h3>
+        <span class="app-group-count muted">{{ ungrouped|length }}</span>
+      </div>
+      <ul class="app-grid">
+        {% for app in ungrouped %}{{ app_card(app) }}{% endfor %}
+      </ul>
+    </section>
+    {% else %}
+    <section class="app-group app-group-ungrouped app-group-flat" data-ungrouped>
+      <ul class="app-grid">
+        {% for app in ungrouped %}{{ app_card(app) }}{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </div>
 </main>
 
+<div id="context-menu" class="context-menu" role="menu"
+     aria-label="Home actions" hidden></div>
+<div id="context-submenu" class="context-menu context-submenu" role="menu"
+     aria-label="Move to group" hidden></div>
+{% endblock %}
+
+{% block status %}
 <footer class="home-foot">
   <span id="health" class="health" data-state="checking">checking…</span>
+  <span id="status" class="status-inline" role="status" aria-live="polite"></span>
   <span class="grow"></span>
-  <span class="muted">1–9 open an app · Ctrl+K jumps anywhere</span>
+  <span class="home-hint muted">Right-click or Shift+F10 for group actions · 1–9 open · Ctrl+click selects · drag to arrange</span>
 </footer>
 {% endblock %}
 

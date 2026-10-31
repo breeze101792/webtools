@@ -12,7 +12,7 @@
 </head>
 <body class="{% block body_class %}{% endblock %}" {% block body_attrs %}data-auth="false"{% endblock %}>
   {% block content %}{% endblock %}
-  <p id="status" class="status" role="status" aria-live="polite"></p>
+  {% block status %}<p id="status" class="status" role="status" aria-live="polite"></p>{% endblock %}
   {% include "partials/palette.html" %}
 </body>
 </html>

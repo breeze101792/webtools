@@ -8,11 +8,12 @@ filesystem; no ORM, no DB server.
 | `backend/app.py` | `create_app`; config, secret key, registry-driven registration, request timing logging, static cache header, JSON error handlers |
 | `backend/config.py` | Env vars, limits, version, cookie flags, CSP |
 | `backend/util.py` | `ok()`, `err()`, `atomic_write_json()`, `safe_path()`, `root_token()`, `wants_json()` |
-| `backend/db.py` | `users.json`, namespaced `settings.json`, export/import |
+| `backend/db.py` | `users.json`, namespaced `settings.json`, export/import, settings write lock |
+| `backend/layout.py` | Home-page layout: tolerant `normalize`, strict `validate`, `load`, `ordered_entries`, `build_sections` |
 | `backend/auth.py` | `configured()`, `current_user()`, `login_required` |
-| `backend/blueprints/pages.py` | `/`, `/settings`, `/login`, `/setup` |
+| `backend/blueprints/pages.py` | `/`, `/settings`, `/settings/groups`, `/login`, `/setup` |
 | `backend/blueprints/auth.py` | `/api/auth/*` |
-| `backend/blueprints/portal.py` | `/api/apps`, `/api/settings/export`, `/api/settings/import` |
+| `backend/blueprints/portal.py` | `/api/apps`, `/api/settings/portal`, `/api/settings/export`, `/api/settings/import` |
 | `backend/blueprints/health.py` | `/healthz` |
 | `backend/apps/__init__.py` | `PortalApp` registry: home data and the blueprints `create_app()` registers |
 | `backend/apps/icons.py` | `icon_url(slug)` |
@@ -38,12 +39,29 @@ Full checklist: [guides/new-app.md](../../guides/new-app.md).
 
 ## Settings
 
-- Document: `{"version": 1, "apps": {"<slug>": {...}}}`.
+- Document: `{"version": 1, "portal": {"title": "…", "layout": {…}}, "apps": {"<slug>": {...}}}`.
 - `get_app_settings(slug, defaults)` merges stored values over app defaults.
 - `update_app_settings(slug, changes)` merges and writes atomically.
 - `export_settings()` returns the document; `import_settings(document)` validates
-  version and structure, then writes atomically.
+  version and structure, then writes atomically. The export route normalises the
+  layout and drops `apps` entries whose slug is no longer in the registry, so an
+  exported backup always imports cleanly.
+- `update_portal_settings` and `update_app_settings` take a module-level
+  `threading.RLock` around their read-modify-write, because waitress serves
+  requests from several threads. `import_settings` validates first, then takes
+  the same lock around the replacement write. Writes stay atomic.
 - A corrupt settings file reads as empty. A corrupt `users.json` fails closed.
+
+`layout.py` never imports the registry. Callers pass the known slugs in registry
+order, which is what makes the ungrouped fallback deterministic:
+
+- `normalize(raw, known_slugs)` is the tolerant read path.
+- `validate(value, known_slugs)` raises `LayoutError` on a bad write and returns
+  the canonical layout with all missing known apps appended to `ungrouped`.
+- `load(known_slugs)` reads `portal.layout` through `db.get_portal_settings`.
+- `ordered_entries(layout_doc, entries)` returns entries in display order.
+- `build_sections(layout_doc, entries)` deep-copies each entry and assigns the
+  running `index` that drives the home page and the 1–9 shortcuts.
 
 ## Request pipeline
 

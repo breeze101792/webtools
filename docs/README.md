@@ -10,6 +10,8 @@ point it at a folder, list the HTML files, open one.
 | [ui/pages.md](ui/pages.md) | Pages, layout, keyboard, every view state |
 | [ui/tokens.md](ui/tokens.md) | The complete design token set |
 | [ui/components.md](ui/components.md) | Component markup and classes |
+| [ui/settings-redesign.md](ui/settings-redesign.md) | Settings hub and the Apps & groups subpage |
+| [design/settings-redesign.html](design/settings-redesign.html) | Reference mockup for the Settings redesign |
 | [architecture/overview.md](architecture/overview.md) | System map, request and settings lifecycle, operations |
 | [architecture/decisions.md](architecture/decisions.md) | Numbered decisions with rejected alternatives |
 | [architecture/data-model.md](architecture/data-model.md) | Entities and on-disk JSON shapes |
@@ -39,3 +41,7 @@ point it at a folder, list the HTML files, open one.
   home page renders. Adding an app is code, not runtime installation.
 - **Per-app settings.** `settings.json` namespaces state by slug so apps never
   collide.
+- **Home layout is whole-document.** Groups and an ordered `ungrouped` list are
+  saved together through `PUT /api/settings/portal`. Reads normalise tolerantly
+  and append new registry apps to Ungrouped; writes validate strictly. Last write
+  wins, and a settings lock serialises the read-modify-write.

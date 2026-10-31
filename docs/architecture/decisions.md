@@ -115,3 +115,25 @@ Decision: `Cache-Control: no-cache` on `/static/`.
 Consequence: every load revalidates, so an edit is visible without cache
 busting; 304 responses keep it cheap.
 Rejected: long max-age without fingerprinted filenames (stale UI after deploy).
+
+## 14. Whole-layout writes with stored ungrouped order
+
+Context: the home page owns user-defined groups, and the client must be able to
+drag any selection of cards between sections. The old layout stored only groups;
+ungrouped order was derived from the registry, so reordering inside Ungrouped
+was lost.
+Decision: `PUT /api/settings/portal` accepts the whole `layout` document
+(`groups` plus an ordered `ungrouped` list) and validates it strictly before one
+atomic write. Reads normalise tolerantly and append any missing known app to the
+end of `ungrouped`. The last write wins across tabs. A module-level
+`threading.RLock` serialises settings read-modify-write in `db.py` because
+waitress serves requests on several threads.
+Consequence: a single client snapshot fully describes the order; a stale tab can
+overwrite a newer arrangement, and the losing client rolls back to its last
+confirmed layout on the next failure. If a second change is queued while a save
+is in flight and the page is then closed, the queued keepalive write can race
+the in-flight write; last write still wins. The trailing section is always
+called Ungrouped, so that name is reserved for user groups.
+Rejected: per-group endpoints and move operations (more round trips, partial
+states), deriving ungrouped order from the registry (loses user reordering),
+optimistic concurrency tokens (one user, no collaboration requirement).

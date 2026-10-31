@@ -9,43 +9,86 @@
   <a class="back-link" href="/" aria-label="Back to all apps">←</a>
   <h1 class="brand">Settings</h1>
   <span class="grow"></span>
-  <button type="button" id="logout-button" class="ghost">Log out</button>
+  <button type="button" class="ghost palette-open" data-palette-open
+          aria-label="Open the command palette">
+    <kbd>Ctrl</kbd><kbd>K</kbd>
+  </button>
+  {% include "partials/user_menu.html" %}
 </header>
 
 <main class="settings">
-  <section class="settings-card">
-    <h2 class="settings-title">Portal</h2>
-    <form id="portal-form" class="stack" autocomplete="off">
-      <label for="portal-title">Top-bar title</label>
-      <input id="portal-title" type="text" maxlength="40" value="{{ brand }}" required>
-      <p id="portal-error" class="form-error" role="alert"></p>
-      <button type="submit" class="primary">Save title</button>
-    </form>
-  </section>
+  <div class="settings-grid">
 
-  <section class="settings-card">
-    <h2 class="settings-title">Data</h2>
-    <p class="muted">One JSON file holds every app's settings. Export it before an upgrade; import it to restore.</p>
-    <div class="settings-actions">
-      <button type="button" id="export-button" class="primary">Export settings</button>
-      <label class="ghost file-label">
-        Import settings
-        <input id="import-input" type="file" accept="application/json,.json" class="sr-only">
-      </label>
-    </div>
-  </section>
+    <section class="settings-card" aria-labelledby="portal-heading">
+      <div class="settings-card-head">
+        <h2 class="settings-title" id="portal-heading">Portal title</h2>
+      </div>
+      <form id="portal-form" class="settings-form" autocomplete="off">
+        <label for="portal-title">Top-bar title</label>
+        <input id="portal-title" type="text" maxlength="40" value="{{ brand }}"
+               required aria-describedby="portal-hint">
+        <p id="portal-hint" class="settings-hint">
+          Shown in the top bar and in every page title.
+        </p>
+        <p id="portal-error" class="form-error" role="alert"></p>
+        <div class="settings-actions">
+          <button type="submit" class="primary">Save title</button>
+        </div>
+      </form>
+    </section>
 
-  <section class="settings-card">
-    <h2 class="settings-title">About</h2>
-    <dl class="info-grid">
-      <dt>Version</dt>
-      <dd>{{ version }}</dd>
-      <dt>Apps</dt>
-      <dd>{{ app_count }}</dd>
-      <dt>Data directory</dt>
-      <dd>{{ data_dir }}</dd>
-    </dl>
-  </section>
+    <section class="settings-card" aria-labelledby="groups-heading">
+      <div class="settings-card-head">
+        <h2 class="settings-title" id="groups-heading">Apps &amp; groups</h2>
+        <span class="grow"></span>
+        <a class="settings-link" href="/settings/groups">
+          Manage apps &amp; groups
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+      {% if group_count == 0 %}
+      <p class="settings-summary">No groups yet</p>
+      <p class="settings-hint">All {{ app_count }} apps appear in one grid on Home.</p>
+      {% else %}
+      <p class="settings-summary">{{ group_count }} group{% if group_count != 1 %}s{% endif %} · {{ app_count }} apps</p>
+      <p class="settings-hint">
+        {{ ungrouped_count }} app{% if ungrouped_count != 1 %}s{% endif %} in Ungrouped ·
+        {% if group_count >= max_groups %}limit reached{% else %}{{ max_groups }} groups max{% endif %}
+      </p>
+      {% endif %}
+    </section>
+
+    <section class="settings-card" aria-labelledby="data-heading">
+      <div class="settings-card-head">
+        <h2 class="settings-title" id="data-heading">Data</h2>
+      </div>
+      <p class="muted">
+        One JSON file holds every app's settings. Export it before an upgrade;
+        import it to restore.
+      </p>
+      <div class="settings-actions">
+        <button type="button" id="export-button">Export settings</button>
+        <label class="ghost file-label">
+          Import settings
+          <input id="import-input" type="file" accept="application/json,.json"
+                 class="sr-only">
+        </label>
+      </div>
+      <p class="settings-hint">Import replaces all settings. There is no merge.</p>
+    </section>
+
+    <section class="settings-card" aria-labelledby="about-heading">
+      <div class="settings-card-head">
+        <h2 class="settings-title" id="about-heading">About</h2>
+      </div>
+      <dl class="info-grid">
+        <dt>Version</dt><dd>{{ version }}</dd>
+        <dt>Apps</dt><dd>{{ app_count }}</dd>
+        <dt>Data directory</dt><dd>{{ data_dir }}</dd>
+      </dl>
+    </section>
+
+  </div>
 </main>
 {% endblock %}
 

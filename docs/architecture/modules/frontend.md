@@ -8,10 +8,14 @@ owns `static/js/apps/<slug>/`.
 
 | File | Responsibility |
 | --- | --- |
-| `static/js/api.js` | `request(method, url, body)`, `probe(url)`, `ApiError`. Same-origin credentials, unwraps `{ok,data}`, redirects to `/login` on 401 outside `/api/auth/` |
-| `static/js/shell.js` | Loaded by `base.html` on every page: status region, global error handlers, logout, command palette |
-| `static/js/home.js` | Number shortcuts and the health line |
-| `static/js/settings.js` | Export download and import upload |
+| `static/js/api.js` | `request(method, url, body, options)`, `probe(url)`, `ApiError`. Same-origin credentials, unwraps `{ok,data}`, redirects to `/login` on 401 outside `/api/auth/`; `options` passes through to `fetch` |
+| `static/js/shell.js` | Loaded by `base.html` on every page: status region, global error handlers, logout, command palette, `webtools:apps-reordered` listener |
+| `static/js/home.js` | Home entry: hydration, selection, drag/drop wiring, keyboard moves, layout saves, health line, 1–9 shortcuts |
+| `static/js/home/layout.js` | Pure layout helpers: clone, flatten, equals, group add/rename/delete/reorder, move selection, keyboard moves, id and name helpers |
+| `static/js/home/render.js` | Hydrates the server DOM and rebuilds sections and cards with `createElement` + `textContent`; selection classes, running indexes, focus restore |
+| `static/js/home/dnd.js` | Native desktop drag and drop: custom MIME payload, drop index, `.drop-*` markers |
+| `static/js/settings.js` | Settings hub: portal title save, export download, import upload |
+| `static/js/groups.js` | `/settings/groups`: parallel load of the layout and app catalog, group create/rename/delete/reorder, app move and group picker, validation, optimistic autosave queue and chip |
 | `static/js/login.js`, `setup.js` | Form submit, inline error, redirect |
 | `static/css/app.css` | Tokens and all components |
 
@@ -31,6 +35,72 @@ Therefore:
 The shell catches `error` and `unhandledrejection` and writes the status line.
 An app script that throws therefore produces a message, not a dead page.
 
+## Home layout
+
+- `home.js` hydrates `{layout, catalog}` from the server-rendered `#app-sections`.
+  DOM order is the source of truth on load; a flat page becomes
+  `{groups: [], ungrouped: [slugs]}`.
+- `home/layout.js` holds the pure mutations. Every helper returns a new layout;
+  `equals` decides whether a change is a no-op. `moveSelection` uses
+  extract-all-then-insert-at-slot semantics, so a multi-card drag keeps display
+  order. `moveWithin` shifts each contiguous run of selected cards one slot per
+  section, so non-adjacent cards move independently. `moveToAdjacent` appends
+  selected cards to the neighbouring section.
+- `home/render.js` rebuilds the sections. It never uses `innerHTML`. It assigns
+  `data-index` 1..N across display order, adds or removes `.app-kbd` at the 9/10
+  boundary, applies `.selected`, and restores focus by slug or group id.
+- `home/dnd.js` uses native HTML5 drag and drop, desktop pointer only. The
+  payload MIME is `application/x-webtools-apps` plus `text/plain`; a drop
+  without the custom type is ignored. Dragover and drop are delegated from
+  `#app-sections`, so section heads and empty grids are targets.
+- Saving is optimistic with a single-flight queue. A layout PUT carries the whole
+  layout. While one request is in flight, the newest pending layout replaces the
+  older pending one. On success the server's canonical layout becomes
+  `lastConfirmed`; on failure the UI rolls back to `lastConfirmed` and the status
+  line reports the undo. `pagehide` sends a keepalive PUT when a layout is still
+  pending, so a drop followed by opening an app is not lost.
+- On every successful save, `home.js` and `groups.js` dispatch
+  `webtools:apps-reordered` with `{detail: {slugs}}`. `shell.js` listens, reorders
+  its cached `/api/apps` array, and re-renders the palette if it is open. It does
+  not refetch.
+
+## Home quick menu
+
+- `home.js` imports `home/menu.js` and owns the command handlers. Full app and
+  group management is on `/settings/groups`; the menu is the quick accelerator.
+- Home keeps hydration, selection, drag/drop, `Alt`+arrow keyboard moves, `1`–`9`
+  shortcuts, the health line, and the optimistic single-flight save queue.
+- `home/render.js` rebuilds sections and cards; group heads have no visible
+  management button. Focus restore and `data-index` renumbering still work.
+- `menu.js` handles right-click, `Shift+F10`/ContextMenu, the Move to group
+  submenu, viewport clamping, outside dismissal, and focus return. The native
+  menu is suppressed only inside `main.home`; text fields keep it.
+
+## Apps & groups page
+
+- `groups.js` fetches `GET /api/settings/portal` and `GET /api/apps` in parallel
+  on load, then renders one of loading, load-error, empty, or normal into both
+  `#groups-body` and `#apps-body`. `Retry` re-runs both fetches.
+- `#groups-body` is the existing group list. `#apps-body` renders sections in
+  layout order: one `.apps-group` per group, then Ungrouped. Each `.app-row` has
+  up/down buttons inside its section and a group `<select>` listing every group
+  plus Ungrouped.
+- `moveWithin` swaps an app with its neighbour; `moveSelection` moves it to the
+  end of the chosen section. `focusAppAction(slug, selector)` restores focus to
+  the moved app's control; at a boundary it falls back to the group select, then
+  the row. `renderAll()` redraws both panels; rename updates the Apps panel in
+  place.
+- Mutations use the same optimistic single-flight queue as home. A successful
+  PUT adopts the canonical layout as `confirmed`; it re-renders only when no
+  newer layout is pending. A failed PUT restores `confirmed`, reports through
+  the status line, and sets the chip to `error`. `pagehide` sends a keepalive
+  PUT for pending work.
+- Rename is in place: the name span becomes `.group-row-input`, `Enter` or blur
+  commits, and `Escape` restores the name. Validation keeps the input open and
+  writes the message to the row's `role="alert"` paragraph.
+- The chip is visual only: `saved`, `saving`, `error`. Results go to the shared
+  status line. The page has no Save button.
+
 ## Palette
 
 - Opens with `Ctrl`/`Cmd`+`K` or `[data-palette-open]`.
@@ -45,7 +115,8 @@ An app script that throws therefore produces a message, not a dead page.
 base.html          document, status, palette, shell.js
 app_base.html      extends base; app header; supplies app_content block
 index.html         home
-settings.html      settings
+settings.html      settings hub
+groups.html        Apps & groups management
 login.html         login
 setup.html         setup
 apps/<name>.html   extends app_base; content + module script only

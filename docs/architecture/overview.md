@@ -6,7 +6,7 @@ One Flask process serves five things:
 
 | Surface | Path | Auth |
 | --- | --- | --- |
-| Portal pages | `/`, `/settings`, `/login`, `/setup` | first three require a session |
+| Portal pages | `/`, `/settings`, `/settings/groups`, `/login`, `/setup` | first three require a session |
 | Portal API | `/api/auth/*`, `/api/apps`, `/api/settings/*` | all but status/setup/login |
 | App pages | `/apps/<slug>` | session |
 | App API | `/apps/<slug>/api/*` | session |
@@ -36,8 +36,10 @@ Templates: `base.html` owns the document, status region, palette, and
 - Startup: `create_app()` registers pages, auth, portal, health, then loops over
   `APPS`. A duplicate or invalid route is a startup failure, which is the
   correct place to fail.
-- Request time: the home page and `/api/apps` read `app_entries()`; nothing is
-  cached, so adding an app requires only a restart.
+- Request time: the home page and `/api/apps` read `app_entries()` and then order
+  them through `backend/layout.py` from `portal.layout`; the registry order is
+  only the fallback for apps missing from a stored layout. Nothing is cached, so
+  adding an app requires only a restart.
 
 ## Error model
 
@@ -51,11 +53,15 @@ Templates: `base.html` owns the document, status region, palette, and
 
 ## Settings lifecycle
 
-- One document: `{"version": 1, "apps": {slug: {...}}}`.
+- One document: `{"version": 1, "portal": {title, layout}, "apps": {slug: {...}}}`.
 - `get_app_settings(slug, defaults)` merges stored values over app defaults.
 - `update_app_settings(slug, changes)` merges and writes atomically.
-- Export returns the document. Import validates version and structure, rejects
-  unknown slugs at the API layer, and writes atomically.
+- `update_portal_settings` merges the supplied title and/or canonical layout;
+  `backend/layout.py` validates the layout before the write.
+- Settings writes take a module-level `RLock` so concurrent waitress threads do
+  not lose each other's read-modify-write.
+- Export returns the document with `portal.layout` normalised. Import validates
+  version, app slugs, and any supplied layout, then writes atomically.
 - Legacy top-level `root`/`last_tool` is migrated once to `"html-render"`.
 
 ## Operational model
