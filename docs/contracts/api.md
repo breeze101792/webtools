@@ -293,7 +293,7 @@ Read normalization runs on every read and never writes storage:
    warning. When the server has no zone data at all, stored zones are kept
    unvalidated so the browser can still try to render them.
 4. Collapse duplicates by first occurrence, with no warning.
-5. Truncate to 12 and add an `over_limit` warning with the dropped count.
+5. Truncate to 5 and add an `over_limit` warning with the dropped count.
 6. `format` other than `12h`/`24h` reads as `24h`, with no warning.
 
 A fresh app returns `{ "cities": [], "format": "24h", "warnings": [] }`.
@@ -317,7 +317,7 @@ Checks run in this order:
 | `cities` is not a list | 400 | `Cities must be a list of time zones` |
 | An item is not a non-empty string | 400 | `Each city must be a time zone name` |
 | An item is not an allowed zone | 400 | `Unknown time zone: {zone}` |
-| More than 12 items | 400 | `You can compare up to 12 cities` |
+| More than 5 items | 400 | `You can compare up to 5 cities` |
 | A duplicate item | 400 | `Each city must be different` |
 | `format` is not `12h` or `24h` | 400 | `Format must be "12h" or "24h"` |
 | Unauthenticated | 401 | The shared auth envelope |

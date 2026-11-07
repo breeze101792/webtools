@@ -482,6 +482,7 @@ async function load(retry = false) {
       pending = false;
     }
 
+    state.ready = true;
     loaded = true;
     if (state.cities.length > 0 && state.meetingInstant === null) {
       setMeetingFromNow();

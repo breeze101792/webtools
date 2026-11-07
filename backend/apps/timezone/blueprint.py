@@ -10,9 +10,32 @@ from . import NAME, SLUG
 bp = Blueprint("timezone", __name__, url_prefix=f"/apps/{SLUG}")
 
 DEFAULT_SETTINGS = {"cities": [], "format": "24h"}
-MAX_CITIES = 12
+MAX_CITIES = 5
 FORMATS = frozenset({"12h", "24h"})
 OTHER_GROUP = "Other"
+COMMON_GROUP = "Common cities"
+COMMON_ZONES = (
+    "America/New_York",
+    "America/Chicago",
+    "America/Los_Angeles",
+    "America/Toronto",
+    "America/Mexico_City",
+    "America/Sao_Paulo",
+    "Europe/London",
+    "Europe/Paris",
+    "Europe/Berlin",
+    "Europe/Moscow",
+    "Africa/Cairo",
+    "Africa/Johannesburg",
+    "Asia/Dubai",
+    "Asia/Kolkata",
+    "Asia/Shanghai",
+    "Asia/Hong_Kong",
+    "Asia/Singapore",
+    "Asia/Tokyo",
+    "Asia/Seoul",
+    "Australia/Sydney",
+)
 
 _AVAILABLE_ZONES = None
 _ZONE_GROUPS = None
@@ -43,6 +66,13 @@ def zone_groups():
         )
 
     groups = []
+    common = [
+        {"id": zone, "label": _zone_label(zone)}
+        for zone in COMMON_ZONES
+        if zone in available_zones()
+    ]
+    if common:
+        groups.append({"name": COMMON_GROUP, "zones": common})
     for area in sorted(name for name in grouped if name != OTHER_GROUP):
         groups.append(
             {

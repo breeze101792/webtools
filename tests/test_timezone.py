@@ -22,8 +22,8 @@ VALID_ZONES = [
     "America/Sao_Paulo",
 ]
 
-TWELVE = VALID_ZONES[:12]
-THIRTEEN = VALID_ZONES[:13]
+FIVE = VALID_ZONES[:5]
+SIX = VALID_ZONES[:6]
 
 
 def test_page_redirects_to_setup_when_unconfigured(client):
@@ -55,6 +55,18 @@ def test_page_renders(authed):
     assert "/static/img/apps/timezone.svg" in body
     assert '<optgroup label="America">' in body
     assert 'value="America/New_York"' in body
+
+
+def test_page_lists_common_cities_first(authed):
+    body = authed.get(APP_PATH).get_data(as_text=True)
+
+    groups = re.findall(r'<optgroup label="([^"]+)"', body)
+    assert groups[0] == "Common cities"
+    common = re.search(
+        r'<optgroup label="Common cities">(.*?)</optgroup>', body, re.S
+    ).group(1)
+    assert 'value="America/New_York"' in common
+    assert 'value="Asia/Tokyo"' in common
 
 
 def test_page_accepts_a_trailing_slash(authed):
@@ -166,11 +178,11 @@ def test_get_does_not_write_normalized_settings(authed):
 
 
 def test_get_truncates_an_over_limit_list(authed):
-    db.update_app_settings("timezone", {"cities": THIRTEEN, "format": "12h"})
+    db.update_app_settings("timezone", {"cities": SIX, "format": "12h"})
 
     data = authed.get(API_PATH).get_json()["data"]
 
-    assert data["cities"] == TWELVE
+    assert data["cities"] == FIVE
     assert data["format"] == "12h"
     assert data["warnings"] == [{"code": "over_limit", "dropped": 1}]
 
@@ -205,11 +217,11 @@ def test_put_accepts_an_empty_city_list(authed):
     assert db.get_app_settings("timezone", timezone.DEFAULT_SETTINGS)["cities"] == []
 
 
-def test_put_accepts_exactly_twelve_cities(authed):
-    response = authed.put(API_PATH, json={"cities": TWELVE})
+def test_put_accepts_exactly_five_cities(authed):
+    response = authed.put(API_PATH, json={"cities": FIVE})
 
     assert response.status_code == 200
-    assert response.get_json()["data"]["cities"] == TWELVE
+    assert response.get_json()["data"]["cities"] == FIVE
 
 
 def test_put_with_cities_only_preserves_format(authed):
@@ -306,11 +318,11 @@ def test_put_rejects_an_unknown_zone(authed):
     assert response.get_json()["error"] == "Unknown time zone: Mars/Olympus"
 
 
-def test_put_rejects_more_than_twelve_cities(authed):
-    response = authed.put(API_PATH, json={"cities": THIRTEEN})
+def test_put_rejects_more_than_five_cities(authed):
+    response = authed.put(API_PATH, json={"cities": SIX})
 
     assert response.status_code == 400
-    assert response.get_json()["error"] == "You can compare up to 12 cities"
+    assert response.get_json()["error"] == "You can compare up to 5 cities"
 
 
 def test_put_rejects_duplicates(authed):
@@ -346,11 +358,11 @@ def test_put_check_order_uses_the_allowed_set_before_format(authed):
 def test_put_check_order_uses_the_limit_before_duplicates(authed):
     response = authed.put(
         API_PATH,
-        json={"cities": THIRTEEN + ["UTC"], "format": "25h"},
+        json={"cities": SIX + ["UTC"], "format": "25h"},
     )
 
     assert response.status_code == 400
-    assert response.get_json()["error"] == "You can compare up to 12 cities"
+    assert response.get_json()["error"] == "You can compare up to 5 cities"
 
 
 def test_put_check_order_uses_item_type_before_the_allowed_set(authed):
@@ -376,7 +388,7 @@ def test_failed_writes_do_not_change_stored_settings(authed):
         {"cities": "UTC"},
         {"cities": [""]},
         {"cities": ["Mars/Olympus"]},
-        {"cities": THIRTEEN},
+        {"cities": SIX},
         {"cities": ["UTC", "UTC"]},
         {"format": "25h"},
         {"cities": ["America/New_York"], "format": "25h"},

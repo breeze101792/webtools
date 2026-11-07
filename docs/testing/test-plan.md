@@ -268,7 +268,7 @@ Owned by `tests/test_timezone.py`:
   unauthenticated.
 - A fresh app returns `{"cities": [], "format": "24h", "warnings": []}`.
 - Read normalization trims, drops unknown zones with `invalid_zone`, collapses
-  duplicates, truncates to 12 with `over_limit`, and maps a bad format to `24h`.
+  duplicates, truncates to 5 with `over_limit`, and maps a bad format to `24h`.
 - A valid PUT stores cities and format and returns the full canonical settings;
   partial puts preserve the other key; unknown request keys are ignored.
 - Every validation copy in the API contract is exercised, including the order of

@@ -174,7 +174,7 @@ City row:
   wrap under the identity.
 - Empty state replaces the list: `#tz-empty` with a 14px title
   **No cities yet**, the copy line, and **Use my time zone** as the only primary.
-- One-city hint and 12-city limit note sit under the section head as
+- One-city hint and 5-city limit note sit under the section head as
   `--text-sm --text-muted`.
 - Warning region `#tz-warning`: 12.5px, `--text-muted`, left 2px `--danger` bar,
   4px padding; hidden when empty.
@@ -300,7 +300,7 @@ City row:
 | Empty | Summary `0 cities`; Cities empty block with add select and Use my time zone; meeting controls and timeline disabled or hidden per spec |
 | Saving | Chip `Saving…`; the changed control disabled |
 | Save error | Chip in danger tone; previous list remains; failing control focused |
-| 12 cities | Add select disabled; limit note visible |
+| 5 cities | Add select disabled; limit note visible |
 | One city | Hint under the head; timeline renders with helper |
 | DST notice | Notice line under the table |
 | Gap/fold | `#tz-notice` under the meeting summary |

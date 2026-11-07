@@ -2,7 +2,7 @@ export const WORK_START_HOUR = 9;
 export const WORK_END_HOUR = 18;
 export const NIGHT_START_HOUR = 22;
 export const NIGHT_END_HOUR = 7;
-export const MAX_CITIES = 12;
+export const MAX_CITIES = 5;
 export const HOURS_PER_DAY = 24;
 export const TICK_MS = 1000;
 

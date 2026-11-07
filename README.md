@@ -20,7 +20,7 @@ and pick a meeting time across DST and the date line).
 - The renderer scans an absolute folder path recursively for `.html`/`.htm`,
   remembers saved folders and the last tool, and serves tool files from the same
   origin under `/apps/html-render/tool/`.
-- The Time Zones app keeps up to 12 IANA zones, persists the 12/24-hour
+- The Time Zones app keeps up to 5 IANA zones, persists the 12/24-hour
   preference, resolves DST gaps and folds in the browser, and shows a 24-hour
   meeting overlap timeline.
 

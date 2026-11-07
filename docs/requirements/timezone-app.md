@@ -47,7 +47,7 @@ offsets, and date-line changes.
 
 - One page at `/apps/timezone`, rendered inside the existing `app_base.html`
   shell.
-- A persisted, ordered list of 0–12 IANA time zones. The first is the reference.
+- A persisted, ordered list of 0–5 IANA time zones. The first is the reference.
 - Current local time, date, UTC offset, and relative offset per city.
 - A meeting planner: date and wall-clock time in the reference city, with the
   corresponding local date, time, weekday, and working-hours state per city.
@@ -126,10 +126,11 @@ repeats this flow. This is the only zero-city path that seeds automatically; see
 
 ### 3.2 Add a city
 
-1. The add select (`Add a city…`) is enabled when `cities.length < 12` and the
+1. The add select (`Add a city…`) is enabled when `cities.length < 5` and the
    settings are loaded.
 2. Options already in the list are `disabled`. Zones are grouped with
-   `<optgroup>` by their IANA area; no free-text entry.
+   `<optgroup>`: a **Common cities** group first, then one group per IANA area;
+   no free-text entry.
 3. On `change`:
    - build `next = [...cities, zone]`, appended last;
    - disable the add select and every row control, set the chip to `Saving…`;
@@ -138,7 +139,7 @@ repeats this flow. This is the only zero-city path that seeds automatically; see
      placeholder, focus the new row, set the chip to `Saved.`;
    - on failure, leave the list unchanged, set the chip to the list save-error
      copy, keep the select enabled, and restore focus to the select.
-4. At 12 cities the select is disabled and the limit note is visible.
+4. At 5 cities the select is disabled and the limit note is visible.
 
 ### 3.3 Remove a city
 
@@ -294,14 +295,17 @@ repeats this flow. This is the only zero-city path that seeds automatically; see
 - The add select:
   - visible label **Add a city**;
   - placeholder option `Add a city…` (value `""`, disabled, selected);
-  - `<optgroup>` per IANA area, sorted alphabetically, with `Other` last for IDs
-    without a `/` (for example `UTC`);
+  - a **Common cities** `<optgroup>` first, holding a curated shortlist of major
+    cities, in a fixed order;
+  - `<optgroup>` per IANA area after it, sorted alphabetically, with `Other` last
+    for IDs without a `/` (for example `UTC`);
+  - a common city also stays in its area group;
   - each option's visible text is the part after the first `/` with underscores
     replaced by spaces (`America/New_York` → `New York`), and its value is the
     exact IANA ID;
   - options already in the list are `disabled`;
-  - the select is `disabled` until settings load and at the 12-city limit.
-- Limit note, shown at 12 cities: **You can compare up to 12 cities.**
+  - the select is `disabled` until settings load and at the 5-city limit.
+- Limit note, shown at 5 cities: **You can compare up to 5 cities.**
 - Hint, shown when there is exactly one city:
   **Add another city to compare times.**
 - The list is a `<ul>`; each `<li>` is one city and has `tabindex="-1"` so it
@@ -530,7 +534,7 @@ All bounds are half-open on the local wall clock and use the local weekday.
   A weekend night uses `Outside working hours (weekend)`.
 - Named product constants, defined once in the app's client module:
   `WORK_START_HOUR = 9`, `WORK_END_HOUR = 18`, `NIGHT_START_HOUR = 22`,
-  `NIGHT_END_HOUR = 7`, `MAX_CITIES = 12`, `HOURS_PER_DAY = 24`,
+  `NIGHT_END_HOUR = 7`, `MAX_CITIES = 5`, `HOURS_PER_DAY = 24`,
   `TICK_MS = 1000`. Do not inline these numbers.
 
 ### 5.6 Time formatting
@@ -584,11 +588,11 @@ All bounds are half-open on the local wall clock and use the local weekday.
 - The working count reads `Working hours in 1 of 1 city.` or
   `No cities are in working hours.`
 
-### 6.3 Twelve-city limit
+### 6.3 Five-city limit
 
-- At 12 cities the add select is `disabled` and described by the limit note.
+- At 5 cities the add select is `disabled` and described by the limit note.
 - Remove and Set as reference stay enabled.
-- A `PUT` with 13 cities is rejected by the server.
+- A `PUT` with 6 cities is rejected by the server.
 
 ### 6.4 Duplicate zone
 
@@ -673,8 +677,9 @@ All bounds are half-open on the local wall clock and use the local weekday.
 | --- | --- |
 | Add select label | `Add a city` |
 | Add select placeholder | `Add a city…` |
+| Add select group, common cities | `Common cities` |
 | Add select group, no prefix | `Other` |
-| Limit note | `You can compare up to 12 cities.` |
+| Limit note | `You can compare up to 5 cities.` |
 | One-city hint | `Add another city to compare times.` |
 | First-visit hint | `Your time zone is the reference. Add another city to compare.` |
 | Reference badge | `Reference` |
@@ -702,7 +707,7 @@ All bounds are half-open on the local wall clock and use the local weekday.
 | Condition | Copy |
 | --- | --- |
 | Unknown stored zone | `Removed {zone}: this time zone is not available on the server.` |
-| More than 12 stored | `Only the first 12 cities are shown.` |
+| More than 5 stored | `Only the first 5 cities are shown.` |
 | Browser-zone detection failed | `Could not detect your time zone. UTC is the reference — add your city below.` |
 | Server has no zone data | `Time zones are not available on this server.` |
 
@@ -760,7 +765,7 @@ All bounds are half-open on the local wall clock and use the local weekday.
 - Use the ASCII hyphen-minus `-` for negative offsets and day differences; use
   the em dash `—` only where shown above.
 - Never abbreviate a zone ID; show the exact IANA string.
-- The 12-city number in copy comes from `MAX_CITIES`, not a literal.
+- The city-limit number in copy comes from `MAX_CITIES`, not a literal.
 - The 24-hour times in copy come from §5.6.
 
 ---
@@ -879,7 +884,7 @@ Per-app settings through `db.get_app_settings("timezone", DEFAULT_SETTINGS)` and
 ```
 
 `DEFAULT_SETTINGS = {"cities": [], "format": "24h"}`.
-`MAX_CITIES = 12` is an app-local constant in the blueprint; the client mirrors
+`MAX_CITIES = 5` is an app-local constant in the blueprint; the client mirrors
 it as `MAX_CITIES`.
 
 ### 9.3 GET response
@@ -1000,7 +1005,7 @@ These IDs are the test contract; the visual design may add classes around them:
     focuses the new row.
 12. Options for cities already in the list are `disabled` in the add select, and
     the select has no free-text entry.
-13. At 12 cities the add select is disabled and the limit note is visible; a PUT
+13. At 5 cities the add select is disabled and the limit note is visible; a PUT
     with 13 cities returns 400 and does not change storage.
 14. Removing a city sends exactly one PUT; on success focus moves to the next
     row's **Remove**, else the previous row's, else the add select.
@@ -1056,9 +1061,9 @@ These IDs are the test contract; the visual design may add classes around them:
     no partial list; Retry issues exactly one new GET.
 35. A stored unknown zone is dropped on read with an `invalid_zone` warning; the
     page shows the warning copy and the remaining cities still render.
-36. A stored list over 12 is truncated on read with an `over_limit` warning.
+36. A stored list over 5 is truncated on read with an `over_limit` warning.
 37. A PUT rejects a non-object body, an empty body, a non-list `cities`, a
-    non-string item, an unknown zone, more than 12 cities, a duplicate, and a
+    non-string item, an unknown zone, more than 5 cities, a duplicate, and a
     format other than `12h`/`24h`, each with the exact copy in §9.4 and no storage
     change.
 38. A valid PUT returns the full canonical settings and persists them across a
