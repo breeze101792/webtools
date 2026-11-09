@@ -39,7 +39,15 @@
 
     <input id="filter-input" class="filter" type="search"
            aria-label="Filter files" placeholder="Filter files…" autocomplete="off">
-    <h2 id="rail-heading" class="rail-heading">Files</h2>
+    <div class="rail-heading-row">
+      <h2 id="rail-heading" class="rail-heading">Files</h2>
+      <label class="sr-only" for="sort-select">Sort files</label>
+      <select id="sort-select" class="sort-select">
+        <option value="name">Name</option>
+        <option value="time">Newest</option>
+        <option value="path">Path</option>
+      </select>
+    </div>
     <ul id="tool-list" class="tool-list" role="listbox"
         aria-labelledby="rail-heading" data-skeleton-rows="{{ skeleton_rows }}"></ul>
     <p id="rail-empty" class="rail-empty" hidden></p>

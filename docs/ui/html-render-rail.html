@@ -65,6 +65,9 @@ button:disabled{opacity:.5;cursor:default}
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:var(--weight-medium)}
 button.primary:hover{background:var(--accent)}
 .filter{width:100%}
+.rail-heading-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.rail-heading-row .rail-heading{padding-right:0}
+.sort-select{flex:0 0 auto;max-width:50%;padding:2px var(--space-2);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:inherit;font-size:var(--text-sm)}
 .tool-list{list-style:none;margin:0;padding:0;overflow-y:auto;min-height:0;flex:1 1 auto}
 .tool-row{padding:var(--space-2);border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:var(--text-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tool-row:hover{background:var(--row-hover)}
@@ -206,7 +209,7 @@ button.primary:hover{background:var(--accent)}
           </section>
 
           <input class="filter" type="search" aria-label="Filter files" placeholder="Filter files…">
-          <h2 class="rail-heading">Files (12)</h2>
+          <div class="rail-heading-row"><h2 class="rail-heading">Files (12)</h2><select class="sort-select" aria-label="Sort files"><option>Name</option><option>Newest</option><option>Path</option></select></div>
           <ul class="tool-list">
             <li class="tool-row"><span class="file-name">scope.html</span><span class="file-path"> (adc)</span></li>
             <li class="tool-row"><span class="file-name">index.html</span></li>
@@ -280,7 +283,7 @@ button.primary:hover{background:var(--accent)}
           </section>
 
           <input class="filter" type="search" aria-label="Filter files" placeholder="Filter files…">
-          <h2 class="rail-heading">Files (34)</h2>
+          <div class="rail-heading-row"><h2 class="rail-heading">Files (34)</h2><select class="sort-select" aria-label="Sort files"><option>Name</option><option>Newest</option><option>Path</option></select></div>
           <ul class="tool-list">
             <li class="tool-row"><span class="file-name">scope.html</span><span class="file-path"> (adc)</span></li>
             <li class="tool-row"><span class="file-name">index.html</span></li>
@@ -372,7 +375,7 @@ button.primary:hover{background:var(--accent)}
           </section>
 
           <input class="filter" type="search" aria-label="Filter files" placeholder="Filter files…">
-          <h2 class="rail-heading">Files (12)</h2>
+          <div class="rail-heading-row"><h2 class="rail-heading">Files (12)</h2><select class="sort-select" aria-label="Sort files"><option>Name</option><option>Newest</option><option>Path</option></select></div>
           <ul class="tool-list">
             <li class="tool-row"><span class="file-name">scope.html</span><span class="file-path"> (adc)</span></li>
             <li class="tool-row"><span class="file-name">index.html</span></li>
@@ -446,7 +449,7 @@ button.primary:hover{background:var(--accent)}
           </section>
 
           <input class="filter" type="search" aria-label="Filter files" placeholder="Filter files…">
-          <h2 class="rail-heading">Files (12)</h2>
+          <div class="rail-heading-row"><h2 class="rail-heading">Files (12)</h2><select class="sort-select" aria-label="Sort files"><option>Name</option><option>Newest</option><option>Path</option></select></div>
           <ul class="tool-list">
             <li class="tool-row"><span class="file-name">scope.html</span><span class="file-path"> (adc)</span></li>
             <li class="tool-row"><span class="file-name">index.html</span></li>
@@ -484,7 +487,7 @@ button.primary:hover{background:var(--accent)}
           </section>
 
           <input class="filter" type="search" aria-label="Filter files" placeholder="Filter files…">
-          <h2 class="rail-heading">Files</h2>
+          <div class="rail-heading-row"><h2 class="rail-heading">Files</h2><select class="sort-select" aria-label="Sort files"><option>Name</option><option>Newest</option><option>Path</option></select></div>
           <p class="rail-empty">Enter a folder above to list its HTML files.</p>
         </aside>
       </div>
@@ -607,7 +610,7 @@ button.primary:hover{background:var(--accent)}
           </section>
 
           <input class="filter" type="search" aria-label="Filter files" placeholder="Filter files…">
-          <h2 class="rail-heading">Files (12)</h2>
+          <div class="rail-heading-row"><h2 class="rail-heading">Files (12)</h2><select class="sort-select" aria-label="Sort files"><option>Name</option><option>Newest</option><option>Path</option></select></div>
           <ul class="tool-list">
             <li class="tool-row"><span class="file-name">scope.html</span><span class="file-path"> (adc)</span></li>
             <li class="tool-row"><span class="file-name">index.html</span></li>

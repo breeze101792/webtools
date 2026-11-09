@@ -46,7 +46,7 @@ rail
 │  ├─ h2.rail-heading       "Folders"
 │  ├─ ul.folder-list        li.folder-item × n  (or p.rail-empty)
 ├─ input.filter             unchanged
-├─ h2#rail-heading          "Files (n)"
+├─ div.rail-heading-row      "Files (n)" + select.sort-select
 ├─ ul#tool-list             unchanged
 └─ p#rail-empty, p#rail-footer
 ```
@@ -166,6 +166,36 @@ sizes (14px), action boxes (24px), and the 2px bar, all already present in
   `You can save up to 50 folders.`
 - Success keeps the resolved path in the path input, clears the nickname input,
   and leaves focus on `Add`.
+
+## File sorting
+
+The `Files` heading row holds the sort control on the right:
+
+```html
+<div class="rail-heading-row">
+  <h2 id="rail-heading" class="rail-heading">Files (12)</h2>
+  <label class="sr-only" for="sort-select">Sort files</label>
+  <select id="sort-select" class="sort-select">
+    <option value="name">Name</option>
+    <option value="time">Newest</option>
+    <option value="path">Path</option>
+  </select>
+</div>
+```
+
+- `Name` sorts by file name, case-insensitive and numeric-aware
+  (`file2` before `file10`), with the relative path as the tie-break. Default.
+- `Newest` sorts by modification time, newest first, with the relative path as
+  the tie-break.
+- `Path` sorts by the full relative path, so files group by directory.
+- The control lives in the heading row instead of a new rail row: at 180px
+  `FILES (12)` needs about 60px and the select is capped at 50% of the row, so
+  both stay on one line without wrapping.
+- Changing the sort keeps the filter and the open folder, resets the keyboard
+  cursor to the first row, and redraws the list. The selected file stays
+  selected.
+- The choice is stored in `localStorage` under `webtools:file-sort` and
+  reapplied on load. An unknown stored value falls back to `Name`.
 
 ## Folder row
 
@@ -380,6 +410,8 @@ clears all three and hides the line. Path errors are checked in this order:
 | Remove button name | `Remove {name}` |
 | Empty list | `No saved folders yet. Add one above.` |
 | Limit | `You can save up to 50 folders.` |
+| Sort label | visually hidden: `Sort files` |
+| Sort options | `Name`, `Newest`, `Path` |
 
 ## Accessibility
 
@@ -405,11 +437,12 @@ Files that change, in this order:
 
 1. `frontend/static/css/app.css` — delete the `.folder-form` rules (the block
    near the top and `.rail .folder-form`), add `.folder-add`, `.field-path`,
-   `.field-label`, `.field-optional`, `.folder-add-error`; extend `.folder-item`
-   (grid, `is-editing`, `is-current`), `.folder-row` (column flex, spans),
-   `.folder-list` (gap), and `.folder-remove`; add `.folder-actions`,
-   `.folder-edit`, `.folder-icon`, `.folder-edit-form`, `.folder-edit-input`,
-   `.folder-edit-path`, `.folder-edit-error`, `.folder-edit-actions`.
+   `.field-label`, `.field-optional`, `.folder-add-error`, `.rail-heading-row`,
+   `.sort-select`; extend `.folder-item` (grid, `is-editing`, `is-current`),
+   `.folder-row` (column flex, spans), `.folder-list` (gap), and
+   `.folder-remove`; add `.folder-actions`, `.folder-edit`, `.folder-icon`,
+   `.folder-edit-form`, `.folder-edit-input`, `.folder-edit-path`,
+   `.folder-edit-error`, `.folder-edit-actions`.
 2. `frontend/templates/apps/html_render.html` — replace the `form.folder-form`
    block with the add group above; keep the ids `folder-form`, `folder-input`,
    `folder-name-input`, `root-list`, `scan-button` and add `folder-add-error`.

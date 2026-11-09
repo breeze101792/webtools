@@ -1,11 +1,12 @@
 import { probe } from "../../api.js";
 import { client, toolUrl } from "./client.js";
 import { state, set, subscribe } from "./state.js";
-import { renderAll, renderBar, renderRoots, visibleTools, el, MAX_SAVED_FOLDERS, MAX_NICKNAME_LENGTH, LIMIT_ERROR_OWNER } from "./ui.js";
+import { renderAll, renderBar, renderRoots, visibleTools, el, MAX_SAVED_FOLDERS, MAX_NICKNAME_LENGTH, LIMIT_ERROR_OWNER, DEFAULT_SORT, isSortMode } from "./ui.js";
 
 const NO_TOOL_MESSAGE = "Last file is gone. Pick another.";
 const RAIL_STORAGE_KEY = "webtools:rail-hidden";
 const RAIL_WIDTH_KEY = "webtools:rail-width";
+const SORT_STORAGE_KEY = "webtools:file-sort";
 const MIN_RAIL_WIDTH = 180;
 const MAX_RAIL_WIDTH = 520;
 const RAIL_WIDTH_STEP = 16;
@@ -69,6 +70,25 @@ function applyRail(hidden) {
     window.localStorage.setItem(RAIL_STORAGE_KEY, hidden ? "1" : "0");
   } catch (error) {
     // Storage is optional; the toggle still works for this page.
+  }
+}
+
+function storedSort() {
+  try {
+    const value = window.localStorage.getItem(SORT_STORAGE_KEY);
+    return isSortMode(value) ? value : DEFAULT_SORT;
+  } catch (error) {
+    return DEFAULT_SORT;
+  }
+}
+
+function applySort(mode) {
+  const sort = isSortMode(mode) ? mode : DEFAULT_SORT;
+  set({ sort, active: 0 });
+  try {
+    window.localStorage.setItem(SORT_STORAGE_KEY, sort);
+  } catch (error) {
+    // Storage is optional; the sort still applies for this page.
   }
 }
 
@@ -572,6 +592,10 @@ function wireEvents() {
     cancelEdit(form.closest(".folder-item").dataset.path);
   });
 
+  el("sort-select").addEventListener("change", (event) => {
+    applySort(event.target.value);
+  });
+
   el("filter-input").addEventListener("input", (event) => {
     set({ filter: event.target.value, active: 0 });
   });
@@ -728,6 +752,7 @@ async function boot() {
   wireEvents();
   applyRail(railHidden());
   applyRailWidth(storedRailWidth() ?? RAIL_DEFAULT_WIDTH);
+  set({ sort: storedSort() });
   renderAll(state);
   await loadRoots();
   await restore();

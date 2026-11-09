@@ -242,7 +242,7 @@ mockup: `docs/design/settings-unified.html`.
 │  │ FOLDERS               │   │                                  │
 │  │ Design tools      ✎ ⌫ │   │                                  │
 │  │ …/docs/design         │   │                                  │
-│  │ FILES (11)            │   │                                  │
+│  │ FILES (11)      [Name] │   │                                  │
 │  │ search-panel.html …   │   │   selected tool in an iframe     │
 └──┴───────────────────────┴───┴──────────────────────────────────┘
 ```
@@ -252,8 +252,9 @@ mockup: `docs/design/settings-unified.html`.
   with a single inline error line; saved folders newest first, each row showing
   nickname over path, the open folder carrying `aria-current` and a 2px accent
   bar; a pencil opens an inline editor for path and nickname (`Enter` saves,
-  `Esc` cancels), a trash removes immediately; then filter, `Files (n)`, rows as
-  `name.html (dir)` with the directory in `--text-muted`.
+  `Esc` cancels), a trash removes immediately; then filter, a sort select
+  (`Name` / `Newest` / `Path`, remembered in `localStorage`), `Files (n)`, rows
+  as `name.html (dir)` with the directory in `--text-muted`.
   Full spec: `docs/ui/html-render-rail.md`; mockup:
   `docs/ui/html-render-rail.html`.
 - Resizer: 6px, drag 180–520px, arrow keys move 16px.

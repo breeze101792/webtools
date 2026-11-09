@@ -16,12 +16,39 @@ const TRASH_PATHS = [
   "M4 4l.7 9.5h6.6L12 4",
 ];
 
+export const SORT_MODES = Object.freeze({
+  NAME: "name",
+  TIME: "time",
+  PATH: "path",
+});
+export const DEFAULT_SORT = SORT_MODES.NAME;
+
+export function isSortMode(value) {
+  return Object.values(SORT_MODES).includes(value);
+}
+
+function compareText(a, b) {
+  return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+}
+
+function sortTools(tools, mode) {
+  const sorted = [...tools];
+  if (mode === SORT_MODES.TIME) {
+    sorted.sort((a, b) => b.mtime - a.mtime || compareText(a.rel, b.rel));
+  } else if (mode === SORT_MODES.PATH) {
+    sorted.sort((a, b) => compareText(a.rel, b.rel));
+  } else {
+    sorted.sort((a, b) => compareText(a.name, b.name) || compareText(a.rel, b.rel));
+  }
+  return sorted;
+}
+
 export function visibleTools(current) {
   const needle = current.filter.trim().toLowerCase();
-  if (!needle) {
-    return current.tools;
-  }
-  return current.tools.filter((tool) => tool.rel.toLowerCase().includes(needle));
+  const tools = needle
+    ? current.tools.filter((tool) => tool.rel.toLowerCase().includes(needle))
+    : current.tools;
+  return sortTools(tools, current.sort);
 }
 
 function renderRowLabel(item, rel) {
@@ -67,6 +94,7 @@ function renderBar(current) {
   el("folder-input").disabled = restoring;
   el("folder-name-input").disabled = restoring;
   el("scan-button").disabled = restoring || current.scanning || atLimit;
+  el("sort-select").value = current.sort;
 
   const error = el("folder-add-error");
   if (atLimit) {

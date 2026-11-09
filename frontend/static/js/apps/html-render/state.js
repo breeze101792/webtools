@@ -8,6 +8,7 @@ export const state = {
   editing: null,
   truncated: false,
   filter: "",
+  sort: "name",
   selected: null,
   toolUrl: null,
   active: 0,
