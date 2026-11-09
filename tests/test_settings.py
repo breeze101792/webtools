@@ -173,9 +173,55 @@ def test_put_stores_saved_folders(authed, tool_tree):
 
     assert response.status_code == 200, response.get_json()
     assert response.get_json()["data"]["folders"] == [
-        str(extra.resolve()),
-        str(tool_tree.resolve()),
+        {"path": str(extra.resolve()), "name": "second"},
+        {"path": str(tool_tree.resolve()), "name": "tools"},
     ]
+
+
+def test_put_stores_folder_nickname(authed, tool_tree):
+    response = _put_settings(
+        authed, {"folders": [{"path": str(tool_tree), "name": "  Work tools  "}]}
+    )
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["data"]["folders"] == [
+        {"path": str(tool_tree.resolve()), "name": "Work tools"}
+    ]
+
+
+def test_put_defaults_empty_nickname_to_basename(authed, tool_tree):
+    response = _put_settings(
+        authed, {"folders": [{"path": str(tool_tree), "name": "   "}]}
+    )
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["data"]["folders"] == [
+        {"path": str(tool_tree.resolve()), "name": "tools"}
+    ]
+
+
+def test_put_rejects_overlong_nickname(authed, tool_tree):
+    nickname = "x" * (config.MAX_FOLDER_NAME_LEN + 1)
+
+    response = _put_settings(
+        authed, {"folders": [{"path": str(tool_tree), "name": nickname}]}
+    )
+
+    assert response.status_code == 400
+    assert response.get_json()["ok"] is False
+
+
+def test_legacy_string_folders_gain_a_name(authed, app, tool_tree):
+    import json
+
+    (app.data_directory / "settings.json").write_text(
+        json.dumps({"version": 1, "portal": {}, "apps": {"html-render": {"folders": [str(tool_tree)]}}}),
+        encoding="utf-8",
+    )
+
+    data = _get_settings(authed)
+
+    assert data["folders"] == [{"path": str(tool_tree.resolve()), "name": "tools"}]
 
 
 def test_put_rejects_folder_outside_allowed_roots(authed):
@@ -196,11 +242,67 @@ def test_put_rejects_non_string_folder(authed):
     response = _put_settings(authed, {"folders": [5]})
 
     assert response.status_code == 400
+    body = response.get_json()
+    assert body["ok"] is False
 
 
-def test_get_settings_includes_saved_folders(authed, tool_tree):
-    _put_settings(authed, {"folders": [str(tool_tree)]})
+def test_put_rejects_folder_entry_with_unknown_keys(authed, tool_tree):
+    response = _put_settings(
+        authed, {"folders": [{"path": str(tool_tree), "name": "tools", "extra": 1}]}
+    )
+
+    assert response.status_code == 400
+    assert response.get_json()["ok"] is False
+
+
+def test_put_rejects_non_string_nickname(authed, tool_tree):
+    response = _put_settings(
+        authed, {"folders": [{"path": str(tool_tree), "name": 5}]}
+    )
+
+    assert response.status_code == 400
+    assert response.get_json()["ok"] is False
+
+
+def test_put_rejects_more_than_max_folders(authed, tool_tree, monkeypatch):
+    extra = tool_tree / "second"
+    extra.mkdir()
+    monkeypatch.setattr(config, "MAX_SAVED_FOLDERS", 1)
+
+    response = _put_settings(
+        authed, {"folders": [str(tool_tree), str(extra)]}
+    )
+
+    assert response.status_code == 400
+    assert response.get_json()["ok"] is False
+
+
+def test_legacy_malformed_folders_are_skipped(authed, app, tool_tree):
+    import json
+
+    (app.data_directory / "settings.json").write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "portal": {},
+                "apps": {
+                    "html-render": {
+                        "folders": [5, {"name": "x"}, {"path": ""}, {"path": str(tool_tree), "name": 5}, str(tool_tree)]
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
 
     data = _get_settings(authed)
 
-    assert data["folders"] == [str(tool_tree.resolve())]
+    assert data["folders"] == [{"path": str(tool_tree.resolve()), "name": "tools"}]
+
+
+def test_get_settings_includes_saved_folders(authed, tool_tree):
+    _put_settings(authed, {"folders": [{"path": str(tool_tree), "name": "Tools"}]})
+
+    data = _get_settings(authed)
+
+    assert data["folders"] == [{"path": str(tool_tree.resolve()), "name": "Tools"}]

@@ -1,7 +1,7 @@
 import { probe } from "../../api.js";
 import { client, toolUrl } from "./client.js";
 import { state, set, subscribe } from "./state.js";
-import { renderAll, renderRoots, visibleTools, el } from "./ui.js";
+import { renderAll, renderBar, renderRoots, visibleTools, el, MAX_SAVED_FOLDERS, MAX_NICKNAME_LENGTH, LIMIT_ERROR_OWNER } from "./ui.js";
 
 const NO_TOOL_MESSAGE = "Last file is gone. Pick another.";
 const RAIL_STORAGE_KEY = "webtools:rail-hidden";
@@ -10,6 +10,23 @@ const MIN_RAIL_WIDTH = 180;
 const MAX_RAIL_WIDTH = 520;
 const RAIL_WIDTH_STEP = 16;
 const RAIL_DEFAULT_WIDTH = 280;
+
+const MAX_NICKNAME_MESSAGE = `Keep the nickname to ${MAX_NICKNAME_LENGTH} characters or fewer.`;
+const PATH_EMPTY_MESSAGE = "Enter a folder path.";
+const PATH_MISSING_MESSAGE = "There is no folder at that path.";
+const PATH_IS_FILE_MESSAGE = "That path is a file, not a folder.";
+const PATH_OUTSIDE_MESSAGE = "That path is outside the allowed roots.";
+const FOLDER_CHECK_FAILED_MESSAGE = "Could not check that folder. Try again.";
+const SAVE_FAILED_MESSAGE = "Could not save this folder. Try again.";
+const DUPLICATE_FOLDER_PREFIX = "That folder is already saved as ";
+const ADD_ERROR_OWNER = "field";
+const FOLDER_ERROR_MESSAGES = new Map([
+  ["Folder does not exist", PATH_MISSING_MESSAGE],
+  ["Not a directory", PATH_IS_FILE_MESSAGE],
+  ["Folder is not a directory", PATH_IS_FILE_MESSAGE],
+  ["Path is outside the allowed roots", PATH_OUTSIDE_MESSAGE],
+  ["Invalid folder nickname", MAX_NICKNAME_MESSAGE],
+]);
 
 function railHidden() {
   try {
@@ -55,14 +72,148 @@ function applyRail(hidden) {
   }
 }
 
-function withFolder(folders, path) {
-  return [path, ...folders.filter((entry) => entry !== path)];
+function folderName(path) {
+  return path.split("/").filter(Boolean).pop() || path;
+}
+
+// Count code points, matching Python len() on the server.
+function nicknameLength(text) {
+  return [...text].length;
+}
+
+function withFolder(folders, path, name) {
+  const existing = folders.find((entry) => entry.path === path);
+  const label = (name || "").trim() || (existing && existing.name) || folderName(path);
+  return [{ path, name: label }, ...folders.filter((entry) => entry.path !== path)];
 }
 
 function isTextInput(target) {
   return target instanceof HTMLElement && (
     target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable
   );
+}
+
+function withFullStop(message) {
+  return /[.!?]$/.test(message) ? message : `${message}.`;
+}
+
+function folderErrorMessage(error) {
+  if (!error.status) {
+    return FOLDER_CHECK_FAILED_MESSAGE;
+  }
+  return FOLDER_ERROR_MESSAGES.get(error.message)
+    || withFullStop(error.message || FOLDER_CHECK_FAILED_MESSAGE);
+}
+
+function duplicateMessage(name) {
+  return `${DUPLICATE_FOLDER_PREFIX}"${name}".`;
+}
+
+function saveErrorMessage(error) {
+  if (error.status === 400 && error.message) {
+    return FOLDER_ERROR_MESSAGES.get(error.message) || withFullStop(error.message);
+  }
+  return SAVE_FAILED_MESSAGE;
+}
+
+function addField(field) {
+  return field === "nickname" ? el("folder-name-input") : el("folder-input");
+}
+
+function showFieldError(field, message) {
+  for (const input of [el("folder-input"), el("folder-name-input")]) {
+    input.removeAttribute("aria-invalid");
+    input.removeAttribute("aria-describedby");
+  }
+  const input = addField(field);
+  const error = el("folder-add-error");
+  error.dataset.owner = ADD_ERROR_OWNER;
+  input.setAttribute("aria-invalid", "true");
+  input.setAttribute("aria-describedby", "folder-add-error");
+  error.textContent = message;
+  error.hidden = false;
+  input.focus();
+}
+
+function clearFieldError() {
+  for (const input of [el("folder-input"), el("folder-name-input")]) {
+    input.removeAttribute("aria-invalid");
+    input.removeAttribute("aria-describedby");
+  }
+  const error = el("folder-add-error");
+  if (error.dataset.owner === LIMIT_ERROR_OWNER) {
+    return;
+  }
+  delete error.dataset.owner;
+  error.textContent = "";
+  error.hidden = true;
+}
+
+function showEditError(form, field, message) {
+  for (const input of form.querySelectorAll(".folder-edit-input")) {
+    input.removeAttribute("aria-invalid");
+    input.removeAttribute("aria-describedby");
+  }
+  const input = field === "nickname"
+    ? form.querySelector('input[name="nickname"]')
+    : form.querySelector(".folder-edit-path");
+  const error = form.querySelector(".folder-edit-error");
+  input.setAttribute("aria-invalid", "true");
+  input.setAttribute("aria-describedby", "folder-edit-error");
+  error.textContent = message;
+  error.hidden = false;
+  input.focus();
+}
+
+function clearEditError(form) {
+  for (const input of form.querySelectorAll(".folder-edit-input")) {
+    input.removeAttribute("aria-invalid");
+    input.removeAttribute("aria-describedby");
+  }
+  const error = form.querySelector(".folder-edit-error");
+  error.textContent = "";
+  error.hidden = true;
+}
+
+function editButton(path) {
+  return Array.from(el("folder-list").querySelectorAll(".folder-edit"))
+    .find((button) => button.dataset.path === path) || null;
+}
+
+function folderItem(path) {
+  return Array.from(el("folder-list").querySelectorAll(".folder-item"))
+    .find((item) => item.dataset.path === path) || null;
+}
+
+function focusEditButton(path) {
+  const button = editButton(path);
+  if (button) {
+    button.focus();
+  }
+}
+
+function focusAfterRemove(index) {
+  const rows = el("folder-list").querySelectorAll(".folder-row");
+  const target = rows[index] || rows[index - 1];
+  if (target) {
+    target.focus();
+  } else {
+    el("folder-input").focus();
+  }
+}
+
+function openEdit(path) {
+  set({ editing: path });
+  const input = el("folder-edit-path");
+  if (input) {
+    input.focus();
+    input.select();
+  }
+}
+
+function cancelEdit(path) {
+  set({ editing: null });
+  focusEditButton(path);
 }
 
 async function loadRoots() {
@@ -74,18 +225,34 @@ async function loadRoots() {
   }
 }
 
-async function scan(path) {
+async function scan(path, name = "", options = {}) {
   const trimmed = path.trim();
   if (!trimmed) {
-    set({ error: "Enter a folder path." });
-    return;
+    return { field: "path", message: PATH_EMPTY_MESSAGE };
+  }
+  const nickname = name.trim();
+  if (nicknameLength(nickname) > MAX_NICKNAME_LENGTH) {
+    return { field: "nickname", message: MAX_NICKNAME_MESSAGE };
   }
 
-  set({ scanning: true, error: null, notice: null });
+  set({ scanning: true, error: null, notice: null, editing: null });
   try {
     const listing = await client.folder(trimmed);
+    if (options.fromRow && !state.folders.some((entry) => entry.path === listing.root)) {
+      set({ scanning: false });
+      return { ok: true };
+    }
+    if (options.checkDuplicate) {
+      const duplicate = state.folders.find((entry) => entry.path === listing.root);
+      if (duplicate) {
+        set({ scanning: false });
+        return { field: "path", message: duplicateMessage(duplicate.name) };
+      }
+    }
+
     const stillListed = listing.tools.some((tool) => tool.rel === state.selected);
-    const folders = withFolder(state.folders, listing.root);
+    const folders = withFolder(state.folders, listing.root, name);
+    clearFieldError();
     set({
       scanning: false,
       root: listing.root,
@@ -99,10 +266,13 @@ async function scan(path) {
       toolUrl: stillListed ? state.toolUrl : null,
     });
     el("folder-input").value = listing.root;
+    el("folder-name-input").value = "";
     el("filter-input").value = "";
     await client.saveSettings({ root: listing.root, folders }).catch(() => {});
+    return { ok: true };
   } catch (error) {
-    set({ scanning: false, error: error.message });
+    set({ scanning: false });
+    return { field: "path", message: folderErrorMessage(error) };
   }
 }
 
@@ -168,7 +338,7 @@ async function restore() {
     return;
   }
 
-  const knownRoot = state.folders.includes(listing.root);
+  const knownRoot = state.folders.some((entry) => entry.path === listing.root);
   const folders = knownRoot ? state.folders : withFolder(state.folders, listing.root);
   set({
     restoring: false,
@@ -180,6 +350,7 @@ async function restore() {
     folders,
     active: 0,
   });
+  el("folder-name-input").value = "";
   if (!knownRoot) {
     await client.saveSettings({ folders }).catch(() => {});
   }
@@ -197,9 +368,118 @@ async function restore() {
 }
 
 async function removeFolder(path) {
-  const folders = state.folders.filter((entry) => entry !== path);
-  set({ folders });
+  const index = state.folders.findIndex((entry) => entry.path === path);
+  const folders = state.folders.filter((entry) => entry.path !== path);
+  const editing = state.editing;
+  const patch = { folders };
+  if (editing === path) {
+    patch.editing = null;
+  }
+  set(patch);
+  if (editing && editing !== path) {
+    // The open-edit guard skips a full list render, so drop this row in place.
+    const item = folderItem(path);
+    if (item) {
+      item.remove();
+    }
+    el("folder-empty").hidden = folders.length > 0;
+  }
+  focusAfterRemove(index);
   await client.saveSettings({ folders }).catch(() => {});
+}
+
+async function saveEdit(path, form) {
+  const pathInput = form.querySelector(".folder-edit-path");
+  const nameInput = form.querySelector('input[name="nickname"]');
+  const newPath = pathInput.value.trim();
+  const nickname = nameInput.value.trim();
+  const lastField = form.dataset.lastField || "path";
+
+  if (!newPath) {
+    showEditError(form, "path", PATH_EMPTY_MESSAGE);
+    return;
+  }
+  if (nicknameLength(nickname) > MAX_NICKNAME_LENGTH) {
+    showEditError(form, "nickname", MAX_NICKNAME_MESSAGE);
+    return;
+  }
+  if (!state.folders.some((entry) => entry.path === path)) {
+    return;
+  }
+
+  const pathChanged = newPath !== path;
+  let listing = null;
+  let resolved = path;
+
+  if (pathChanged) {
+    try {
+      listing = await client.folder(newPath);
+    } catch (error) {
+      if (!form.isConnected || state.editing !== path) {
+        set({ error: folderErrorMessage(error) });
+        return;
+      }
+      showEditError(form, "path", folderErrorMessage(error));
+      return;
+    }
+    const duplicate = state.folders.find(
+      (entry) => entry.path === listing.root && entry.path !== path
+    );
+    if (duplicate) {
+      if (!form.isConnected || state.editing !== path) {
+        set({ error: duplicateMessage(duplicate.name) });
+        return;
+      }
+      showEditError(form, "path", duplicateMessage(duplicate.name));
+      return;
+    }
+    resolved = listing.root;
+  }
+
+  if (!form.isConnected || state.editing !== path) {
+    return;
+  }
+
+  const name = nickname || folderName(resolved);
+  const folders = state.folders.map((entry) =>
+    entry.path === path ? { path: resolved, name } : entry
+  );
+
+  try {
+    await client.saveSettings({ folders });
+  } catch (error) {
+    const field = error.message === "Invalid folder nickname" ? "nickname" : lastField;
+    if (!form.isConnected || state.editing !== path) {
+      set({ error: saveErrorMessage(error) });
+      return;
+    }
+    showEditError(form, field, saveErrorMessage(error));
+    return;
+  }
+
+  if (pathChanged && state.root === path) {
+    const stillListed = listing.tools.some((tool) => tool.rel === state.selected);
+    set({
+      folders,
+      editing: null,
+      root: listing.root,
+      token: listing.token,
+      tools: listing.tools,
+      truncated: listing.truncated,
+      filter: "",
+      active: 0,
+      selected: stillListed ? state.selected : null,
+      toolUrl: stillListed ? state.toolUrl : null,
+    });
+    el("filter-input").value = "";
+  } else {
+    set({ folders, editing: null });
+  }
+
+  if (state.root === resolved) {
+    el("folder-input").value = resolved;
+  }
+  focusEditButton(resolved);
 }
 
 function focusActive() {
@@ -210,21 +490,86 @@ function focusActive() {
 }
 
 function wireEvents() {
-  el("folder-form").addEventListener("submit", (event) => {
+  el("folder-form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    scan(el("folder-input").value);
+    if (state.folders.length >= MAX_SAVED_FOLDERS) {
+      return;
+    }
+    if (state.editing) {
+      set({ editing: null });
+    }
+    const result = await scan(
+      el("folder-input").value,
+      el("folder-name-input").value,
+      { checkDuplicate: true }
+    );
+    if (!result.ok) {
+      showFieldError(result.field, result.message);
+      return;
+    }
+    el("scan-button").focus();
   });
 
-  el("folder-list").addEventListener("click", (event) => {
+  for (const id of ["folder-input", "folder-name-input"]) {
+    el(id).addEventListener("input", () => {
+      clearFieldError();
+      renderBar(state);
+    });
+  }
+
+  el("folder-list").addEventListener("click", async (event) => {
+    const edit = event.target.closest(".folder-edit");
+    if (edit) {
+      openEdit(edit.dataset.path);
+      return;
+    }
     const remove = event.target.closest(".folder-remove");
     if (remove) {
-      removeFolder(remove.dataset.path);
+      await removeFolder(remove.dataset.path);
+      return;
+    }
+    const cancel = event.target.closest(".folder-edit-cancel");
+    if (cancel) {
+      cancelEdit(cancel.closest(".folder-item").dataset.path);
       return;
     }
     const row = event.target.closest(".folder-row");
     if (row) {
-      scan(row.dataset.path);
+      const result = await scan(row.dataset.path, "", { fromRow: true });
+      if (!result.ok) {
+        set({ error: result.message });
+      }
     }
+  });
+
+  el("folder-list").addEventListener("submit", (event) => {
+    const form = event.target.closest(".folder-edit-form");
+    if (!form) {
+      return;
+    }
+    event.preventDefault();
+    saveEdit(form.closest(".folder-item").dataset.path, form);
+  });
+
+  el("folder-list").addEventListener("input", (event) => {
+    const form = event.target.closest(".folder-edit-form");
+    if (!form) {
+      return;
+    }
+    form.dataset.lastField = event.target.name;
+    clearEditError(form);
+  });
+
+  el("folder-list").addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") {
+      return;
+    }
+    const form = event.target.closest(".folder-edit-form");
+    if (!form) {
+      return;
+    }
+    event.preventDefault();
+    cancelEdit(form.closest(".folder-item").dataset.path);
   });
 
   el("filter-input").addEventListener("input", (event) => {

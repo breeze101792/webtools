@@ -15,18 +15,26 @@
   </button>
 
   <aside class="rail" id="tool-rail">
-    <form class="folder-form" id="folder-form" autocomplete="off">
-      <label class="sr-only" for="folder-input">Folder path</label>
-      <input id="folder-input" name="path" type="text" list="root-list"
-             placeholder="~/projects/webapp" spellcheck="false">
-      <datalist id="root-list"></datalist>
+    <form class="folder-add" id="folder-form" autocomplete="off" aria-label="Add a folder"
+          data-max-folders="{{ max_saved_folders }}" data-max-name-len="{{ max_folder_name_len }}">
+      <div class="field-path">
+        <label class="sr-only" for="folder-input">Folder path</label>
+        <input id="folder-input" name="path" type="text" list="root-list"
+               placeholder="~/projects/webapp" spellcheck="false">
+        <datalist id="root-list"></datalist>
+      </div>
+      <label class="field-label" for="folder-name-input">Nickname
+        <span class="field-optional">(optional)</span></label>
+      <input id="folder-name-input" name="nickname" type="text"
+             placeholder="e.g. Design tools">
       <button type="submit" id="scan-button">Add</button>
+      <p class="folder-add-error" id="folder-add-error" role="alert" hidden></p>
     </form>
 
     <section class="saved">
       <h2 class="rail-heading">Folders</h2>
       <ul id="folder-list" class="folder-list" aria-label="Saved folders"></ul>
-      <p id="folder-empty" class="rail-empty">No saved folders yet.</p>
+      <p id="folder-empty" class="rail-empty">No saved folders yet. Add one above.</p>
     </section>
 
     <input id="filter-input" class="filter" type="search"

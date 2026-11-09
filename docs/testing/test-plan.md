@@ -69,7 +69,10 @@ All app endpoints live under `/apps/html-render/`.
   `last_tool` containing `..` with 400
 - PUT stores `folders`, deduplicates them, and rejects a folder outside the
   allowed roots with 403
-- PUT rejects a non-list `folders` and a non-string entry with 400
+- PUT stores a nickname and defaults a blank one to the folder basename
+- PUT rejects a nickname longer than `MAX_FOLDER_NAME_LEN`
+- PUT rejects a non-list `folders`, a non-object entry, and unknown entry keys
+- legacy string `folders` entries read back with a derived nickname
 - a corrupt `settings.json` reads as empty and does not raise
 - a legacy top-level `root`/`last_tool` document is migrated under `apps["html-render"]`
 - writes are namespaced under `apps.<slug>`

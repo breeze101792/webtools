@@ -236,24 +236,33 @@ mockup: `docs/design/settings-unified.html`.
 ```
 │ ← [icon] HTML Renderer                        [Ctrl K] [Log out] │
 ├──┬───────────────────────┬───┬──────────────────────────────────┤
-│▤ │ [~/projects/webapp] Add│   │ adc/scope.html  [Full screen]   │
-│  │ FOLDERS                │   │                 [Copy] [New tab]│
-│  │ …/docs/design      ×   │   │                 [Reload]        │
-│  │ FILES (11)             │   │                                  │
-│  │ search-panel.html …    │   │   selected tool in an iframe     │
+│▤ │ [~/projects/webapp]   │   │ adc/scope.html  [Full screen]   │
+│  │ Nickname (optional)   │   │                 [Copy] [New tab]│
+│  │ [Design tools]  [Add] │   │                 [Reload]        │
+│  │ FOLDERS               │   │                                  │
+│  │ Design tools      ✎ ⌫ │   │                                  │
+│  │ …/docs/design         │   │                                  │
+│  │ FILES (11)            │   │                                  │
+│  │ search-panel.html …   │   │   selected tool in an iframe     │
 └──┴───────────────────────┴───┴──────────────────────────────────┘
 ```
 
 - Edge strip: 28px, document icon, toggles the rail; dims while collapsed.
-- Rail: path form, saved folders (most recent first, full path in tooltip,
-  active row highlighted, `×` removes), filter, `Files (n)`, rows as
+- Rail: one inset add group (full-width mono path, `Nickname (optional)`, `Add`)
+  with a single inline error line; saved folders newest first, each row showing
+  nickname over path, the open folder carrying `aria-current` and a 2px accent
+  bar; a pencil opens an inline editor for path and nickname (`Enter` saves,
+  `Esc` cancels), a trash removes immediately; then filter, `Files (n)`, rows as
   `name.html (dir)` with the directory in `--text-muted`.
+  Full spec: `docs/ui/html-render-rail.md`; mockup:
+  `docs/ui/html-render-rail.html`.
 - Resizer: 6px, drag 180–520px, arrow keys move 16px.
 - Pane header: relative path, Full screen, Copy path, New tab, Reload.
 - Pane: sandboxed iframe, no `allow-same-origin`.
 
-States: no folder, restoring, scanning, no HTML, no match, scan error, tool
-error in the status line, session expiry redirect.
+States: no saved folders, folder being edited, inline path and nickname errors,
+no folder, restoring, scanning, no HTML, no match, tool error in the status
+line, session expiry redirect.
 
 ## `/apps/scratchpad`
 
@@ -324,6 +333,7 @@ error in the status line, session expiry redirect.
 | `Esc` | home | clear the selection |
 | `Enter` | Settings title input | submit the title form |
 | `Enter` / `Esc` | Settings group rename | commit / cancel the row rename |
+| `Enter` / `Esc` | folder row edit | save / cancel the folder edit |
 | `↑`/`↓`, `Enter`, `Esc` | palette | navigate, open, close |
 | `/` | renderer | focus the file filter |
 | `↑`/`↓`, `Home`/`End`, `Enter`, `Space` | file list | move and open |

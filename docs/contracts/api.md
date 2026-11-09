@@ -230,26 +230,32 @@ dot-directories and symlinks whose target leaves the scanned folder.
   "data": {
     "root": "/home/shaowu/tools",
     "last_tool": "adc/scope.html",
-    "folders": ["/home/shaowu/tools", "/home/shaowu/projects/webapp"],
+    "folders": [
+      { "path": "/home/shaowu/tools", "name": "Tools" },
+      { "path": "/home/shaowu/projects/webapp", "name": "Webapp" }
+    ],
     "token": "3f9a1c0b7d2e4a65"
   }
 }
 ```
 
 `token` is `null` when no root is set. `folders` is the saved folder list,
-most recent first, up to `MAX_SAVED_FOLDERS` (50).
+most recent first, up to `MAX_SAVED_FOLDERS` (50). `name` is the display
+nickname; a blank name falls back to the folder basename.
 
 ### `PUT /apps/html-render/api/settings`
 
 Request: any subset of
-`{ "root": "/abs/path" | null, "last_tool": "rel" | null, "folders": ["/abs/path", …] }`.
+`{ "root": "/abs/path" | null, "last_tool": "rel" | null, "folders": [{ "path": "/abs/path", "name": "Nickname" }, …] }`.
 `root` and every `folders` entry must exist and be a directory inside an allowed
 root. Setting `root` to `null` also clears `last_tool`. `folders` is
-deduplicated in order.
+deduplicated by `path` in order. A plain string entry is still accepted and gets
+the basename as its name.
 
 - 200 `{ "ok": true, "data": { …full settings… } }`
 - 400 bad type, unknown key, a root that is not a directory, more than 50
-  folders, or a non-string folder
+  folders, an invalid folder entry, or a nickname longer than
+  `MAX_FOLDER_NAME_LEN`
 - 403 invalid root or folder outside the allowed roots, or `last_tool` is
   absolute / contains `..`
 

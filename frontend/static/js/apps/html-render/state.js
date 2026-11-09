@@ -5,6 +5,7 @@ export const state = {
   token: null,
   tools: [],
   folders: [],
+  editing: null,
   truncated: false,
   filter: "",
   selected: null,

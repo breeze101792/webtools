@@ -142,20 +142,6 @@ h2 {
   letter-spacing: 0.02em;
 }
 
-.folder-form {
-  flex: 1 1 auto;
-  display: flex;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.folder-form input {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-}
-
 input,
 button,
 a.ghost {
@@ -671,8 +657,51 @@ body.rail-hidden .rail-resizer {
   }
 }
 
-.rail .folder-form {
+.rail .folder-add {
   flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.folder-add .field-path,
+.folder-add .field-label,
+.folder-add .folder-add-error {
+  grid-column: 1 / -1;
+}
+
+.folder-add input {
+  min-width: 0;
+  width: 100%;
+}
+
+.folder-add #folder-input {
+  font-family: var(--font-mono);
+}
+
+.field-label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.field-optional {
+  font-weight: 400;
+}
+
+.folder-add-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.folder-add input[aria-invalid="true"] {
+  border-color: var(--danger);
 }
 
 .saved {
@@ -687,28 +716,33 @@ body.rail-hidden .rail-resizer {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 
 .folder-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.folder-item.is-current {
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .folder-row {
-  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  text-align: left;
-  background: transparent;
+  padding: var(--space-1) var(--space-2);
   border: 0;
-  padding: var(--space-2);
   border-radius: var(--radius-sm);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
+  background: transparent;
   color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-align: left;
   cursor: pointer;
 }
 
@@ -718,22 +752,109 @@ body.rail-hidden .rail-resizer {
 
 .folder-row[aria-current="true"] {
   background: var(--row-selected);
-  font-weight: var(--weight-medium);
 }
 
-.folder-remove {
+.folder-name {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-path {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-actions {
+  display: flex;
   flex: 0 0 auto;
+  gap: var(--space-1);
+}
+
+.folder-edit,
+.folder-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
   border: 0;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
   line-height: 1;
+}
+
+.folder-edit:hover,
+.folder-remove:hover {
+  background: var(--row-hover);
+  color: var(--text);
 }
 
 .folder-remove:hover {
   color: var(--danger);
-  background: var(--row-hover);
+}
+
+.folder-icon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.folder-item.is-editing {
+  display: block;
+  background: var(--surface-2);
+}
+
+.folder-item.is-editing.is-current {
+  background: var(--row-selected);
+}
+
+.folder-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+}
+
+.folder-edit-form .field-label {
+  margin-top: var(--space-1);
+}
+
+.folder-edit-input {
+  width: 100%;
+}
+
+.folder-edit-path {
+  font-family: var(--font-mono);
+}
+
+.folder-edit-input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.folder-edit-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.folder-edit-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 
 .scratchpad {

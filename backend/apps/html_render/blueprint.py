@@ -15,6 +15,27 @@ UNKNOWN_MIME = "application/octet-stream"
 DEFAULT_SETTINGS = {"root": None, "last_tool": None, "folders": []}
 
 
+def _folder_name(path, name=None):
+    text = name.strip() if isinstance(name, str) else ""
+    if text:
+        return text[: config.MAX_FOLDER_NAME_LEN]
+    return os.path.basename(path.rstrip(os.sep)) or path
+
+
+def _saved_folder(entry):
+    if isinstance(entry, str):
+        path, name = entry, None
+    elif isinstance(entry, dict):
+        path, name = entry.get("path"), entry.get("name")
+    else:
+        return None
+    if not isinstance(path, str) or not path:
+        return None
+    if name is not None and not isinstance(name, str):
+        return None
+    return {"path": path, "name": _folder_name(path, name)}
+
+
 def _settings():
     raw = db.get_app_settings(SLUG, DEFAULT_SETTINGS)
     root = raw.get("root") if isinstance(raw.get("root"), str) else None
@@ -22,8 +43,12 @@ def _settings():
     folders = []
     if isinstance(raw.get("folders"), list):
         for entry in raw["folders"]:
-            if isinstance(entry, str) and entry and entry not in folders:
-                folders.append(entry)
+            folder = _saved_folder(entry)
+            if folder is None:
+                continue
+            if any(saved["path"] == folder["path"] for saved in folders):
+                continue
+            folders.append(folder)
     return {"root": root, "last_tool": last_tool, "folders": folders}
 
 
@@ -93,6 +118,8 @@ def page():
         app_slug=SLUG,
         app_icon=icon_url(SLUG),
         skeleton_rows=config.SKELETON_ROWS,
+        max_saved_folders=config.MAX_SAVED_FOLDERS,
+        max_folder_name_len=config.MAX_FOLDER_NAME_LEN,
     )
 
 
@@ -167,13 +194,30 @@ def put_settings():
             return err("Invalid folder list", 400)
         saved = []
         for entry in folders:
-            if not isinstance(entry, str) or not entry.strip():
+            if isinstance(entry, str):
+                path, name = entry.strip(), None
+            elif isinstance(entry, dict) and set(entry) <= {"path", "name"}:
+                path, name = entry.get("path"), entry.get("name")
+                if not isinstance(path, str):
+                    return err("Invalid folder", 400)
+                path = path.strip()
+                if name is not None and (
+                    not isinstance(name, str)
+                    or len(name.strip()) > config.MAX_FOLDER_NAME_LEN
+                ):
+                    return err("Invalid folder nickname", 400)
+            else:
                 return err("Invalid folder", 400)
-            resolved = safe_path(entry.strip())
+            if not path:
+                return err("Invalid folder", 400)
+            resolved = safe_path(path)
+            if not os.path.exists(resolved):
+                return err("Folder does not exist", 400)
             if not os.path.isdir(resolved):
-                return err("Folder is not a directory", 400)
-            if resolved not in saved:
-                saved.append(resolved)
+                return err("Not a directory", 400)
+            if any(item["path"] == resolved for item in saved):
+                continue
+            saved.append({"path": resolved, "name": _folder_name(resolved, name)})
         changes["folders"] = saved
 
     if "last_tool" in payload:

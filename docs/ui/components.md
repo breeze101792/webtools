@@ -189,11 +189,24 @@ Dialog backdrop is a 45% dark wash. Selected row uses `--accent-soft`.
 ## Folder row
 
 ```html
-<li class="folder-item">
-  <button class="folder-row" data-path="…" aria-current="true">…/docs/design</button>
-  <button class="folder-remove" data-path="…">×</button>
+<li class="folder-item is-current" data-path="…">
+  <button class="folder-row" data-path="…" aria-current="true" title="…">
+    <span class="folder-name">Design tools</span>
+    <span class="folder-path">…/docs/design</span>
+  </button>
+  <div class="folder-actions">
+    <button class="folder-edit" data-path="…" aria-label="Edit Design tools">
+      <svg class="folder-icon" viewBox="0 0 16 16" …></svg>
+    </button>
+    <button class="folder-remove" data-path="…" aria-label="Remove Design tools">
+      <svg class="folder-icon" viewBox="0 0 16 16" …></svg>
+    </button>
+  </div>
 </li>
 ```
+
+Editing swaps the row for `form.folder-edit-form` inside `li.folder-item.is-editing`.
+See `docs/ui/html-render-rail.md` for the add group and edit form.
 
 ## User menu
 

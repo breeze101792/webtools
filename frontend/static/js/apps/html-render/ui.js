@@ -1,5 +1,21 @@
 const el = (id) => document.getElementById(id);
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+const folderForm = el("folder-form");
+export const MAX_SAVED_FOLDERS = Number(folderForm.dataset.maxFolders);
+export const MAX_NICKNAME_LENGTH = Number(folderForm.dataset.maxNameLen);
+const FOLDER_LIMIT_MESSAGE = `You can save up to ${MAX_SAVED_FOLDERS} folders.`;
+export const LIMIT_ERROR_OWNER = "limit";
+const PENCIL_PATHS = [
+  "M3 13l.5-2.8 7.2-7.2 2.3 2.3-7.2 7.2z",
+  "M9.7 3.9l2.3 2.3",
+];
+const TRASH_PATHS = [
+  "M2.5 4h11",
+  "M6.5 4V2.5h3V4",
+  "M4 4l.7 9.5h6.6L12 4",
+];
+
 export function visibleTools(current) {
   const needle = current.filter.trim().toLowerCase();
   if (!needle) {
@@ -26,9 +42,42 @@ function renderRowLabel(item, rel) {
   }
 }
 
+function baseName(path) {
+  return path.split("/").filter(Boolean).pop() || path;
+}
+
+function icon(paths) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "folder-icon");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  for (const data of paths) {
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", data);
+    svg.appendChild(path);
+  }
+  return svg;
+}
+
 function renderBar(current) {
-  el("folder-input").disabled = current.restoring;
-  el("scan-button").disabled = current.scanning;
+  const restoring = current.restoring;
+  const atLimit = current.folders.length >= MAX_SAVED_FOLDERS;
+
+  el("folder-input").disabled = restoring;
+  el("folder-name-input").disabled = restoring;
+  el("scan-button").disabled = restoring || current.scanning || atLimit;
+
+  const error = el("folder-add-error");
+  if (atLimit) {
+    error.dataset.owner = LIMIT_ERROR_OWNER;
+    error.textContent = FOLDER_LIMIT_MESSAGE;
+    error.hidden = false;
+  } else if (error.dataset.owner === LIMIT_ERROR_OWNER) {
+    delete error.dataset.owner;
+    error.textContent = "";
+    error.hidden = true;
+  }
 }
 
 function renderRoots(roots) {
@@ -42,44 +91,156 @@ function renderRoots(roots) {
   }
 }
 
-function shortFolder(path) {
-  const parts = path.split("/").filter(Boolean);
-  if (parts.length <= 2) {
-    return path;
+function folderRow(folder, isCurrent) {
+  const item = document.createElement("li");
+  item.className = "folder-item";
+  item.dataset.path = folder.path;
+  if (isCurrent) {
+    item.classList.add("is-current");
   }
-  return `…/${parts.slice(-2).join("/")}`;
+
+  const row = document.createElement("button");
+  row.type = "button";
+  row.className = "folder-row";
+  row.dataset.path = folder.path;
+  row.title = folder.path;
+  if (isCurrent) {
+    row.setAttribute("aria-current", "true");
+  }
+
+  const name = document.createElement("span");
+  name.className = "folder-name";
+  name.textContent = folder.name;
+
+  const path = document.createElement("span");
+  path.className = "folder-path";
+  path.textContent = folder.path;
+
+  row.append(name, path);
+
+  const actions = document.createElement("div");
+  actions.className = "folder-actions";
+
+  const edit = document.createElement("button");
+  edit.type = "button";
+  edit.className = "folder-edit";
+  edit.dataset.path = folder.path;
+  edit.setAttribute("aria-label", `Edit ${folder.name}`);
+  edit.appendChild(icon(PENCIL_PATHS));
+
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "folder-remove";
+  remove.dataset.path = folder.path;
+  remove.setAttribute("aria-label", `Remove ${folder.name}`);
+  remove.appendChild(icon(TRASH_PATHS));
+
+  actions.append(edit, remove);
+  item.append(row, actions);
+  return item;
+}
+
+function folderEdit(folder, isCurrent) {
+  const item = document.createElement("li");
+  item.className = "folder-item is-editing";
+  item.dataset.path = folder.path;
+  if (isCurrent) {
+    item.classList.add("is-current");
+    item.setAttribute("aria-current", "true");
+  }
+
+  const form = document.createElement("form");
+  form.className = "folder-edit-form";
+  form.noValidate = true;
+  form.dataset.lastField = "path";
+
+  const pathLabel = document.createElement("label");
+  pathLabel.className = "field-label";
+  pathLabel.htmlFor = "folder-edit-path";
+  pathLabel.textContent = "Folder path";
+
+  const pathInput = document.createElement("input");
+  pathInput.className = "folder-edit-input folder-edit-path";
+  pathInput.id = "folder-edit-path";
+  pathInput.name = "path";
+  pathInput.type = "text";
+  pathInput.setAttribute("list", "root-list");
+  pathInput.spellcheck = false;
+  pathInput.value = folder.path;
+
+  const nameLabel = document.createElement("label");
+  nameLabel.className = "field-label";
+  nameLabel.htmlFor = "folder-edit-name";
+  nameLabel.textContent = "Nickname";
+  const optional = document.createElement("span");
+  optional.className = "field-optional";
+  optional.textContent = "(optional)";
+  nameLabel.append(" ", optional);
+
+  const nameInput = document.createElement("input");
+  nameInput.className = "folder-edit-input";
+  nameInput.id = "folder-edit-name";
+  nameInput.name = "nickname";
+  nameInput.type = "text";
+  nameInput.placeholder = baseName(folder.path);
+  nameInput.value = folder.name;
+
+  const error = document.createElement("p");
+  error.className = "folder-edit-error";
+  error.id = "folder-edit-error";
+  error.setAttribute("role", "alert");
+  error.hidden = true;
+
+  const actions = document.createElement("div");
+  actions.className = "folder-edit-actions";
+
+  const save = document.createElement("button");
+  save.type = "submit";
+  save.className = "primary";
+  save.textContent = "Save";
+
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "ghost folder-edit-cancel";
+  cancel.textContent = "Cancel";
+
+  actions.append(save, cancel);
+  form.append(pathLabel, pathInput, nameLabel, nameInput, error, actions);
+  item.appendChild(form);
+  return item;
+}
+
+// A draft in the open edit row must survive unrelated renders, such as filter typing.
+function editRowMatches(current) {
+  if (!current.editing) {
+    return false;
+  }
+  const item = el("folder-list").querySelector(".folder-item.is-editing");
+  return item !== null && item.dataset.path === current.editing;
 }
 
 function renderFolders(current) {
+  if (editRowMatches(current)) {
+    return;
+  }
+
   const list = el("folder-list");
+  const saved = list.closest(".saved");
+  const scrollTop = saved ? saved.scrollTop : 0;
   list.replaceChildren();
 
   for (const folder of current.folders) {
-    const item = document.createElement("li");
-    item.className = "folder-item";
-
-    const row = document.createElement("button");
-    row.type = "button";
-    row.className = "folder-row";
-    row.dataset.path = folder;
-    row.textContent = shortFolder(folder);
-    row.title = folder;
-    if (current.root === folder) {
-      row.setAttribute("aria-current", "true");
-    }
-    item.appendChild(row);
-
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "folder-remove";
-    remove.dataset.path = folder;
-    remove.setAttribute("aria-label", `Remove ${folder}`);
-    remove.textContent = "×";
-    item.appendChild(remove);
-
-    list.appendChild(item);
+    const isCurrent = current.root === folder.path;
+    list.appendChild(
+      current.editing === folder.path
+        ? folderEdit(folder, isCurrent)
+        : folderRow(folder, isCurrent)
+    );
   }
 
+  if (saved) {
+    saved.scrollTop = scrollTop;
+  }
   el("folder-empty").hidden = current.folders.length > 0;
 }
 
@@ -176,4 +337,4 @@ export function renderAll(current) {
   renderStatus(current);
 }
 
-export { renderRoots, el };
+export { renderBar, renderRoots, el };

@@ -40,7 +40,10 @@ One document, namespaced by app slug so apps cannot collide.
     "html-render": {
       "root": "/home/shaowu/tools",
       "last_tool": "adc/scope.html",
-      "folders": ["/home/shaowu/tools", "/home/shaowu/projects/webapp"]
+      "folders": [
+        { "path": "/home/shaowu/tools", "name": "Tools" },
+        { "path": "/home/shaowu/projects/webapp", "name": "Webapp" }
+      ]
     }
   }
 }
@@ -60,7 +63,7 @@ One document, namespaced by app slug so apps cannot collide.
 | `apps` | object | One entry per app slug |
 | `apps.<slug>.root` | string \| null | Absolute scanned folder |
 | `apps.<slug>.last_tool` | string \| null | Path relative to `root`, used only if the file still exists |
-| `apps.<slug>.folders` | string[] | Saved folders, most recent first, max 50 |
+| `apps.<slug>.folders` | object[] | Saved folders `{path, name}`, most recent first, max 50 |
 
 Missing keys read as `null`, missing app entries read as empty. A corrupt file is
 logged and treated as empty; settings are not security state.
