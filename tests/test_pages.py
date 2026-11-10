@@ -152,12 +152,20 @@ def test_renderer_calls_the_list_files(authed):
     assert "Filter files" in body
 
 
-def test_renderer_has_rail_resizer(authed):
+def test_renderer_has_one_shared_resizer(authed):
     body = authed.get(RENDERER_PATH).get_data(as_text=True)
 
-    assert 'id="rail-resizer"' in body
+    assert body.count('id="rail-resizer"') == 1
+    assert "Resize the folder manager" not in body
     assert 'role="separator"' in body
     assert 'aria-orientation="vertical"' in body
+    assert 'aria-label="Resize the sidebar"' in body
+    assert 'aria-valuemin="180"' in body
+    assert 'aria-valuemax="520"' in body
+    assert 'aria-valuenow="280"' in body
+    assert body.index('id="folder-manager"') < body.index('id="rail-resizer"')
+    assert body.index('id="tool-rail"') < body.index('id="rail-resizer"')
+    assert body.index('id="rail-resizer"') < body.index('class="pane"')
 
 
 def test_rail_toggle_is_outside_the_header(authed):
@@ -166,7 +174,21 @@ def test_rail_toggle_is_outside_the_header(authed):
 
     assert "rail-toggle" not in header
     assert body.index('id="rail-toggle"') > body.index("<main")
-    assert 'class="rail-handle"' in body
+    assert 'class="edge-toggle"' in body
+
+
+def test_renderer_has_a_folder_manager_and_selector(authed):
+    body = authed.get(RENDERER_PATH).get_data(as_text=True)
+
+    assert 'class="edge-strip"' in body
+    assert 'id="manager-toggle"' in body
+    assert 'class="sidebar folder-manager"' in body
+    assert 'id="folder-manager"' in body
+    assert 'aria-label="Folder manager"' in body
+    assert 'class="sidebar rail"' in body
+    assert 'id="tool-rail"' in body
+    assert 'id="folder-select"' in body
+    assert 'class="folder-select"' in body
 
 
 def test_rail_toggle_uses_an_icon(authed):
@@ -178,6 +200,45 @@ def test_rail_toggle_uses_an_icon(authed):
     assert 'aria-hidden="true"' in button
     assert 'aria-label="Toggle the file list"' in button
     assert ">Files<" not in button
+
+
+def test_file_list_has_a_reload_control(authed):
+    body = authed.get(RENDERER_PATH).get_data(as_text=True)
+    start = body.index('class="folder-picker"')
+    picker = body[start:body.index('id="folder-select"', start)]
+
+    assert picker.index('class="folder-picker-head"') < picker.index('id="reload-files"')
+    assert 'for="folder-select">Folder</label>' in picker
+    assert 'id="reload-files"' in picker
+    assert 'class="folder-reload"' in picker
+    assert 'aria-label="Reload the file list"' in picker
+    assert 'title="Reload the file list"' in picker
+    assert 'viewBox="0 0 16 16"' in picker
+    assert picker.count("<path ") == 2
+    assert re.search(
+        r'<button[^>]*id="reload-files"[^>]*\bdisabled\b', picker
+    ) is not None
+    assert body.index('id="reload-files"') > body.index('id="tool-rail"')
+
+
+def test_manager_toggle_ships_the_closed_state(authed):
+    body = authed.get(RENDERER_PATH).get_data(as_text=True)
+    start = body.index('id="manager-toggle"')
+    button = body[start:body.index("</button>", start)]
+
+    assert 'aria-controls="folder-manager"' in button
+    assert 'aria-expanded="false"' in button
+    assert 'title="Show the folder manager"' in button
+
+
+def test_rail_toggle_ships_the_open_state(authed):
+    body = authed.get(RENDERER_PATH).get_data(as_text=True)
+    start = body.index('id="rail-toggle"')
+    button = body[start:body.index("</button>", start)]
+
+    assert 'aria-controls="tool-rail"' in button
+    assert 'aria-expanded="true"' in button
+    assert 'title="Hide the file list"' in button
 
 
 def test_favicon_is_served(authed):

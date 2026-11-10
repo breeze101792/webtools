@@ -234,36 +234,70 @@ mockup: `docs/design/settings-unified.html`.
 ## `/apps/html-render`
 
 ```
-│ ← [icon] HTML Renderer                        [Ctrl K] [Log out] │
-├──┬───────────────────────┬───┬──────────────────────────────────┤
-│▤ │ [~/projects/webapp]   │   │ adc/scope.html  [Full screen]   │
-│  │ Nickname (optional)   │   │                 [Copy] [New tab]│
-│  │ [Design tools]  [Add] │   │                 [Reload]        │
-│  │ FOLDERS               │   │                                  │
-│  │ Design tools      ✎ ⌫ │   │                                  │
-│  │ …/docs/design         │   │                                  │
-│  │ FILES (11)      [Name] │   │                                  │
-│  │ search-panel.html …   │   │   selected tool in an iframe     │
-└──┴───────────────────────┴───┴──────────────────────────────────┘
+│ ← [icon] HTML Renderer                                 [Ctrl K] [Log out] │
+├──┬─────────────────────────────┬──────────────────────────────────────────────┤
+│▣ │ FOLDER                     ⟳ │ adc/scope.html  [Full screen] [Copy] [New tab]│
+│▤ │ [Design tools  ▾]           │                                              │
+│  │ /mnt/…/docs/design          │                                              │
+│  │ [Filter files…            ] │                                              │
+│  │ FILES (12)         [Name ▾] │              sandboxed iframe                │
+│  │ scope.html (adc)            │                                              │
+│  │ index.html                  │                                              │
+│  │ panel.html (ui)             │                                              │
+└──┴─────────────────────────────┴──────────────────────────────────────────────┘
+  ▣ folder-manager toggle (dimmed)   ▤ file-list toggle (open)
 ```
 
-- Edge strip: 28px, document icon, toggles the rail; dims while collapsed.
-- Rail: one inset add group (full-width mono path, `Nickname (optional)`, `Add`)
-  with a single inline error line; saved folders newest first, each row showing
-  nickname over path, the open folder carrying `aria-current` and a 2px accent
-  bar; a pencil opens an inline editor for path and nickname (`Enter` saves,
-  `Esc` cancels), a trash removes immediately; then filter, a sort select
-  (`Name` / `Newest` / `Path`, remembered in `localStorage`), `Files (n)`, rows
-  as `name.html (dir)` with the directory in `--text-muted`.
-  Full spec: `docs/ui/html-render-rail.md`; mockup:
-  `docs/ui/html-render-rail.html`.
-- Resizer: 6px, drag 180–520px, arrow keys move 16px.
+The frame shows the default: the file rail is open and the folder manager is
+absent. Only one rail is ever on screen, at every width. Pressing the manager
+toggle swaps the manager in for the file rail; pressing the open rail's own
+toggle closes it and leaves the pane at full width.
+
+- Edge strip: 28px, two 24×24 icon toggles stacked — the folder manager first,
+  the file list second. `body[data-active-rail]` holds `manager`, `files`, or
+  `none` and is the single source of truth; each toggle's `aria-expanded` matches
+  it. A closed rail is `display: none`, so it leaves the layout, the tab order,
+  and the accessibility tree. The choice is stored as
+  `webtools:active-rail`; a missing or invalid value means `files`, and the old
+  `webtools:manager-hidden` / `webtools:rail-hidden` pair is migrated once and
+  deleted.
+- Folder manager (the far-left sidebar): 280px default, resizable 180–520px,
+  remembers `webtools:rail-width` — the same width, key, and resizer as the file
+  rail. One inset add group (full-width mono path,
+  `Nickname (optional)`, `Add`, a single inline error line) above the saved list,
+  which fills the rail and scrolls. Rows show nickname over path and are **not**
+  clickable; a pencil opens an inline editor for path and nickname (`Enter`
+  saves, `Esc` cancels) and a trash removes immediately. The open folder keeps a
+  2px accent bar. Adding a folder opens it, switches to the file rail, and
+  focuses the selector.
+- File rail (the other sidebar): the same shared `.sidebar` box at the same
+  280px default, resizable 180–520px, remembering `webtools:rail-width`. A folder
+  selector at the top — a header row with the visible `Folder` label and a 24px
+  reload icon button (`Reload the file list`), a native `<select>` whose options
+  are nicknames, full path on each option's `title` and on a muted mono line under
+  the control — then the filter, a sort select (`Name` / `Newest` / `Path`,
+  remembered in `localStorage`), `Files (n)`, and rows as `name.html (dir)` with
+  the directory in `--text-muted`. The reload button re-scans the open folder and
+  refreshes the list; it keeps the filter, the sort, and the keyboard cursor,
+  keeps the open file when it is still listed, and reports failures in the status
+  line. It is disabled with no folder open or while restoring, and
+  `aria-disabled` while a scan runs.
+- Selection happens in the selector only: choosing a folder scans and opens it
+  without reordering the saved list. Adding a folder saves it, opens it, and
+  switches to the file rail. Editing the open folder's path moves the selector
+  with it. Deleting the open folder clears the selector, the file list, and the
+  pane and keeps the manager open; deleting any other folder changes nothing
+  else.
 - Pane header: relative path, Full screen, Copy path, New tab, Reload.
 - Pane: sandboxed iframe, no `allow-same-origin`.
+- Full spec: `docs/ui/html-render-rail.md`; mockup:
+  `docs/ui/html-render-rail.html`.
 
-States: no saved folders, folder being edited, inline path and nickname errors,
-no folder, restoring, scanning, no HTML, no match, tool error in the status
-line, session expiry redirect.
+States: no saved folders, restoring, folder being edited, inline path and
+nickname errors, selector disabled with no folders, no folder selected, scanning
+skeletons, reload disabled with no folder open, list reloading, no HTML, no
+match, tool error in the status line, either rail closed, both rails closed,
+session expiry redirect.
 
 ## `/apps/scratchpad`
 
@@ -336,18 +370,22 @@ line, session expiry redirect.
 | `Enter` / `Esc` | Settings group rename | commit / cancel the row rename |
 | `Enter` / `Esc` | folder row edit | save / cancel the folder edit |
 | `↑`/`↓`, `Enter`, `Esc` | palette | navigate, open, close |
-| `/` | renderer | focus the file filter |
+| `/` | renderer | open the file rail if it is closed, then focus the file filter |
 | `↑`/`↓`, `Home`/`End`, `Enter`, `Space` | file list | move and open |
 | `Esc` | file filter | clear it |
 | `Ctrl`/`Cmd`+`S` | scratchpad | save now |
 | Arrow keys | timezone timeline region | scroll the timeline horizontally |
-| `←`/`→` | resizer | resize the rail |
+| `←`/`→` | `#rail-resizer` | resize the open sidebar |
 | `Esc` | full screen | leave full screen |
 
 ## Responsive
 
-- Below 760px the renderer becomes rows: rail above pane, resizer hidden, edge
-  strip horizontal.
+- The renderer shows one sidebar at every width: the folder manager, the file
+  rail, or neither. Below 760px it becomes one column — strip, the open sidebar,
+  pane. Both sidebars take the same stacked flex rules; the resizer is hidden,
+  the open sidebar is full width and capped at 45% of the height, and closing it
+  leaves the strip and a full-height pane. The first visit opens the file rail at
+  every width; the stored choice (`webtools:active-rail`) wins afterwards.
 - Time Zones stacks city rows below 760px and wraps actions below 420px. The
   timeline keeps its sticky first column; only its own region scrolls.
 - Home grid drops to one column via `minmax` + available width.

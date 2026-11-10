@@ -49,7 +49,7 @@ Three modes: `light`, `dark`, and `auto`.
 | `--text-sm` / `--text-base` | `12.5px` / `14px` |
 | `--weight-medium` | `550` |
 | `--bar-h` | `52px` |
-| `--rail-w` | `300px` |
+| `--rail-w` | `280px` — one sidebar width for both asides; min `180px`, max `520px` (the resizer sets it) |
 | `--rail-grip` | `6px` |
 | `--handle-w` | `28px` |
 

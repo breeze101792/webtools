@@ -4,8 +4,10 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const folderForm = el("folder-form");
 export const MAX_SAVED_FOLDERS = Number(folderForm.dataset.maxFolders);
 export const MAX_NICKNAME_LENGTH = Number(folderForm.dataset.maxNameLen);
-const FOLDER_LIMIT_MESSAGE = `You can save up to ${MAX_SAVED_FOLDERS} folders.`;
 export const LIMIT_ERROR_OWNER = "limit";
+export const ADD_ERROR_OWNER = "field";
+export const RELOAD_FILES_ID = "reload-files";
+const FOLDER_LIMIT_MESSAGE = `You can save up to ${MAX_SAVED_FOLDERS} folders.`;
 const PENCIL_PATHS = [
   "M3 13l.5-2.8 7.2-7.2 2.3 2.3-7.2 7.2z",
   "M9.7 3.9l2.3 2.3",
@@ -69,7 +71,7 @@ function renderRowLabel(item, rel) {
   }
 }
 
-function baseName(path) {
+export function baseName(path) {
   return path.split("/").filter(Boolean).pop() || path;
 }
 
@@ -94,6 +96,13 @@ function renderBar(current) {
   el("folder-input").disabled = restoring;
   el("folder-name-input").disabled = restoring;
   el("scan-button").disabled = restoring || current.scanning || atLimit;
+  const reload = el(RELOAD_FILES_ID);
+  reload.disabled = !current.root || restoring;
+  if (current.scanning) {
+    reload.setAttribute("aria-disabled", "true");
+  } else {
+    reload.removeAttribute("aria-disabled");
+  }
   el("sort-select").value = current.sort;
 
   const error = el("folder-add-error");
@@ -127,14 +136,9 @@ function folderRow(folder, isCurrent) {
     item.classList.add("is-current");
   }
 
-  const row = document.createElement("button");
-  row.type = "button";
-  row.className = "folder-row";
-  row.dataset.path = folder.path;
-  row.title = folder.path;
-  if (isCurrent) {
-    row.setAttribute("aria-current", "true");
-  }
+  const info = document.createElement("div");
+  info.className = "folder-info";
+  info.title = folder.path;
 
   const name = document.createElement("span");
   name.className = "folder-name";
@@ -144,7 +148,7 @@ function folderRow(folder, isCurrent) {
   path.className = "folder-path";
   path.textContent = folder.path;
 
-  row.append(name, path);
+  info.append(name, path);
 
   const actions = document.createElement("div");
   actions.className = "folder-actions";
@@ -164,7 +168,7 @@ function folderRow(folder, isCurrent) {
   remove.appendChild(icon(TRASH_PATHS));
 
   actions.append(edit, remove);
-  item.append(row, actions);
+  item.append(info, actions);
   return item;
 }
 
@@ -174,7 +178,6 @@ function folderEdit(folder, isCurrent) {
   item.dataset.path = folder.path;
   if (isCurrent) {
     item.classList.add("is-current");
-    item.setAttribute("aria-current", "true");
   }
 
   const form = document.createElement("form");
@@ -238,38 +241,97 @@ function folderEdit(folder, isCurrent) {
   return item;
 }
 
-// A draft in the open edit row must survive unrelated renders, such as filter typing.
-function editRowMatches(current) {
-  if (!current.editing) {
-    return false;
-  }
-  const item = el("folder-list").querySelector(".folder-item.is-editing");
-  return item !== null && item.dataset.path === current.editing;
+// The rows depend on three things: the saved list, the open editor, and the
+// open folder (the `is-current` bar). The key names all three, so a filter
+// keystroke or a status change never touches this slice.
+let lastFoldersKey = null;
+
+function foldersKey(current) {
+  return JSON.stringify([
+    current.root,
+    current.editing,
+    current.folders.map((folder) => [folder.path, folder.name]),
+  ]);
 }
 
 function renderFolders(current) {
-  if (editRowMatches(current)) {
+  const key = foldersKey(current);
+  if (key === lastFoldersKey) {
     return;
   }
 
   const list = el("folder-list");
   const saved = list.closest(".saved");
   const scrollTop = saved ? saved.scrollTop : 0;
-  list.replaceChildren();
+  const focused = document.activeElement;
+  const liveEdit = list.querySelector(".folder-item.is-editing");
 
+  list.replaceChildren();
   for (const folder of current.folders) {
     const isCurrent = current.root === folder.path;
-    list.appendChild(
-      current.editing === folder.path
-        ? folderEdit(folder, isCurrent)
-        : folderRow(folder, isCurrent)
-    );
+    if (current.editing === folder.path) {
+      // Re-attach the live form instead of rebuilding it: moving a node keeps
+      // its input values, and a fresh form would drop the draft mid-typing.
+      const item = liveEdit && liveEdit.dataset.path === folder.path
+        ? liveEdit
+        : folderEdit(folder, isCurrent);
+      item.dataset.path = folder.path;
+      item.classList.toggle("is-current", isCurrent);
+      list.appendChild(item);
+    } else {
+      list.appendChild(folderRow(folder, isCurrent));
+    }
   }
 
   if (saved) {
     saved.scrollTop = scrollTop;
   }
+  if (focused && list.contains(focused)) {
+    focused.focus();
+  }
   el("folder-empty").hidden = current.folders.length > 0;
+  lastFoldersKey = key;
+}
+
+function renderFolderSelect(current) {
+  const select = el("folder-select");
+  const pathLine = el("folder-picker-path");
+  const folders = current.folders;
+  const openPath = folders.some((folder) => folder.path === current.root) ? current.root : "";
+
+  select.replaceChildren();
+  select.disabled = current.restoring || folders.length === 0;
+
+  if (current.restoring || folders.length === 0) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = current.restoring ? "Loading folders…" : "No saved folders";
+    select.appendChild(option);
+    select.title = "";
+    pathLine.textContent = "";
+    pathLine.title = "";
+    pathLine.hidden = true;
+    return;
+  }
+
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "Choose a folder…";
+  select.appendChild(placeholder);
+
+  for (const folder of folders) {
+    const option = document.createElement("option");
+    option.value = folder.path;
+    option.textContent = folder.name;
+    option.title = folder.path;
+    select.appendChild(option);
+  }
+
+  select.value = openPath;
+  select.title = openPath;
+  pathLine.textContent = openPath;
+  pathLine.title = openPath;
+  pathLine.hidden = openPath === "";
 }
 
 function renderRail(current) {
@@ -316,8 +378,10 @@ function renderRail(current) {
       message = `No files match "${current.filter.trim()}".`;
     } else if (current.root) {
       message = "No .html files in this folder.";
+    } else if (current.folders.length === 0) {
+      message = "No folders saved yet. Add one in the folder manager.";
     } else {
-      message = "Enter a folder above to list its HTML files.";
+      message = "Choose a folder to list its HTML files.";
     }
   }
   empty.textContent = message;
@@ -359,6 +423,7 @@ function renderStatus(current) {
 
 export function renderAll(current) {
   renderBar(current);
+  renderFolderSelect(current);
   renderRail(current);
   renderFolders(current);
   renderPane(current);

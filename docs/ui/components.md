@@ -186,14 +186,14 @@ Dialog backdrop is a 45% dark wash. Selected row uses `--accent-soft`.
 </li>
 ```
 
-## Folder row
+## Folder manager row
 
 ```html
 <li class="folder-item is-current" data-path="…">
-  <button class="folder-row" data-path="…" aria-current="true" title="…">
+  <div class="folder-info" title="…">
     <span class="folder-name">Design tools</span>
     <span class="folder-path">…/docs/design</span>
-  </button>
+  </div>
   <div class="folder-actions">
     <button class="folder-edit" data-path="…" aria-label="Edit Design tools">
       <svg class="folder-icon" viewBox="0 0 16 16" …></svg>
@@ -205,8 +205,49 @@ Dialog backdrop is a 45% dark wash. Selected row uses `--accent-soft`.
 </li>
 ```
 
-Editing swaps the row for `form.folder-edit-form` inside `li.folder-item.is-editing`.
-See `docs/ui/html-render-rail.md` for the add group and edit form.
+A row is static text plus two icon actions. The text is not a button and is not
+focusable: the row does not select a folder, the folder selector does.
+`is-current` adds the 2px accent bar and tints `.folder-info`; there is no
+`aria-current` on the row. Editing swaps the row for `form.folder-edit-form`
+inside `li.folder-item.is-editing`. See `docs/ui/html-render-rail.md` for the
+add group, the edit form, and the manager/selector split.
+
+## Folder picker
+
+```html
+<div class="folder-picker">
+  <div class="folder-picker-head">
+    <label class="field-label" for="folder-select">Folder</label>
+    <button type="button" id="reload-files" class="folder-reload"
+            aria-label="Reload the file list" title="Reload the file list">
+      <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
+           aria-hidden="true" focusable="false">…</svg>
+    </button>
+  </div>
+  <select id="folder-select" class="folder-select" title="…">…</select>
+  <p class="folder-picker-path" title="…">/mnt/projects/webapp/docs/design</p>
+</div>
+```
+
+Inset `--surface-2` block with a 1px border and `--radius-md`, matching
+`.folder-add`. A native select at 100% width whose options are nicknames, over a
+muted mono line that repeats the full path of the open folder. Disabled with a
+single option (`No saved folders`, `Loading folders…`) when there is nothing to
+choose. The line is hidden while no folder is open. It is re-rendered on every
+state change even while the rail is closed, so opening the rail shows current
+values and not a stale select.
+
+The header row is `justify-content: space-between` and 24px tall — the height of
+the button — so it adds nothing to the block. The reload control is the same
+24×24 borderless icon button as the folder-row pencil and trash, with a 14px
+stroke arc and arrowhead; it takes a `--row-hover` background and `--text` on
+hover and the shared focus ring. It is `disabled` when no folder is open or while
+settings restore, and `aria-disabled="true"` while a scan runs so the press does
+not move focus. It re-scans the open folder and refreshes the list, keeping the
+filter, the sort, the keyboard cursor, and the selected file when it is still
+listed; errors go to the status line. The pane header's text `Reload` is a
+different control — it re-requests the iframe — which is why this one is named
+`Reload the file list` rather than `Reload`.
 
 ## User menu
 
@@ -237,13 +278,41 @@ Right-aligned in the bar. The name truncates at 160px. The chevron flips while
 open. `shell.js` opens and closes it; it closes on outside click and `Escape`.
 The `#logout-button` lives here, not in the app header.
 
-## Edge handle
+## Edge strip
 
 ```html
-<button id="rail-toggle" class="rail-handle" aria-controls="tool-rail" aria-expanded="true">
-  <svg class="rail-handle-icon" …></svg>
-</button>
+<div class="edge-strip">
+  <button id="manager-toggle" class="edge-toggle" aria-controls="folder-manager"
+          aria-expanded="false" aria-label="Toggle the folder manager"
+          title="Show the folder manager">…</button>
+  <button id="rail-toggle" class="edge-toggle" aria-controls="tool-rail"
+          aria-expanded="true" aria-label="Toggle the file list"
+          title="Hide the file list">…</button>
+</div>
 ```
+
+28px column, `--surface`, hairline right border, two 24×24 borderless icon
+buttons with a 4px gap. Order is folder manager, then file list — the same order
+as the rails they control. Below 760px the strip turns horizontal and keeps both
+buttons side by side. The control lives outside both rails so it survives
+closing them.
+
+One rail is open at a time, or neither. `body[data-active-rail]` holds
+`manager`, `files` (the default, and what the markup above ships), or `none`, and
+each toggle's `aria-expanded` states whether its own rail is the open one.
+
+- Pressing the manager toggle opens the manager and closes the file rail;
+  pressing it again closes the manager and leaves `none`.
+- Pressing the rail toggle does the same for the file rail.
+- `aria-expanded="false"` dims that icon to 55% and its title flips from `Hide …`
+  to `Show …`. In `none` both are false and both dim.
+- The closed rail is `display: none`, so it leaves the layout, the tab order, and
+  the accessibility tree. Both asides are one `.sidebar` box at one width,
+  `--rail-w`; the single `#rail-resizer` sits after both, follows whichever is
+  open, and is hidden only when neither is (`data-active-rail="none"`).
+- The pressed toggle keeps focus, including when the press closes the rail.
+- The choice is stored in `localStorage["webtools:active-rail"]`; a missing or
+  unknown value means `files`.
 
 ## Settings subpages
 

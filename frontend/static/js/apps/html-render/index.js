@@ -1,16 +1,18 @@
 import { probe } from "../../api.js";
+import { createRails } from "../../rails.js";
+import { get as storageGet, set as storageSet, remove as storageRemove } from "../../storage.js";
 import { client, toolUrl } from "./client.js";
 import { state, set, subscribe } from "./state.js";
-import { renderAll, renderBar, renderRoots, visibleTools, el, MAX_SAVED_FOLDERS, MAX_NICKNAME_LENGTH, LIMIT_ERROR_OWNER, DEFAULT_SORT, isSortMode } from "./ui.js";
+import { renderAll, renderBar, renderRoots, visibleTools, el, MAX_SAVED_FOLDERS, MAX_NICKNAME_LENGTH, LIMIT_ERROR_OWNER, ADD_ERROR_OWNER, RELOAD_FILES_ID, DEFAULT_SORT, isSortMode, baseName } from "./ui.js";
 
 const NO_TOOL_MESSAGE = "Last file is gone. Pick another.";
-const RAIL_STORAGE_KEY = "webtools:rail-hidden";
+const ACTIVE_RAIL_KEY = "webtools:active-rail";
+const DEFAULT_ACTIVE_RAIL = "files";
+const LEGACY_RAIL_KEYS = ["webtools:manager-hidden", "webtools:rail-hidden"];
 const RAIL_WIDTH_KEY = "webtools:rail-width";
 const SORT_STORAGE_KEY = "webtools:file-sort";
-const MIN_RAIL_WIDTH = 180;
-const MAX_RAIL_WIDTH = 520;
-const RAIL_WIDTH_STEP = 16;
-const RAIL_DEFAULT_WIDTH = 280;
+const WIDTH_STEP = 16;
+const REMOVED_FOLDER_NOTICE = "Folder removed. Choose another folder to list its files.";
 
 const MAX_NICKNAME_MESSAGE = `Keep the nickname to ${MAX_NICKNAME_LENGTH} characters or fewer.`;
 const PATH_EMPTY_MESSAGE = "Enter a folder path.";
@@ -19,8 +21,8 @@ const PATH_IS_FILE_MESSAGE = "That path is a file, not a folder.";
 const PATH_OUTSIDE_MESSAGE = "That path is outside the allowed roots.";
 const FOLDER_CHECK_FAILED_MESSAGE = "Could not check that folder. Try again.";
 const SAVE_FAILED_MESSAGE = "Could not save this folder. Try again.";
+const SAVED_FOLDER_GONE_MESSAGE = "That folder is no longer saved.";
 const DUPLICATE_FOLDER_PREFIX = "That folder is already saved as ";
-const ADD_ERROR_OWNER = "field";
 const FOLDER_ERROR_MESSAGES = new Map([
   ["Folder does not exist", PATH_MISSING_MESSAGE],
   ["Not a directory", PATH_IS_FILE_MESSAGE],
@@ -29,71 +31,67 @@ const FOLDER_ERROR_MESSAGES = new Map([
   ["Invalid folder nickname", MAX_NICKNAME_MESSAGE],
 ]);
 
-function railHidden() {
-  try {
-    return window.localStorage.getItem(RAIL_STORAGE_KEY) === "1";
-  } catch (error) {
-    return false;
+const rails = createRails({
+  rails: [
+    {
+      name: "manager",
+      panel: "#folder-manager",
+      toggle: "#manager-toggle",
+      showTitle: "Show the folder manager",
+      hideTitle: "Hide the folder manager",
+    },
+    {
+      name: "files",
+      panel: "#tool-rail",
+      toggle: "#rail-toggle",
+      showTitle: "Show the file list",
+      hideTitle: "Hide the file list",
+    },
+  ],
+  resizer: "#rail-resizer",
+  cssVar: "--rail-w",
+  width: { step: WIDTH_STEP },
+  storage: { active: ACTIVE_RAIL_KEY, width: RAIL_WIDTH_KEY },
+  default: DEFAULT_ACTIVE_RAIL,
+});
+
+let scanSeq = 0;
+
+// One-shot migration of the retired pair of rail flags. The read and the key
+// names are app history, so they stay here; rails.js only knows the new key.
+function legacyRailValue(managerHidden, railHidden) {
+  const managerOpen = managerHidden !== "1";
+  const railOpen = railHidden !== "1";
+  if (managerOpen && !railOpen) {
+    return "manager";
   }
-}
-
-function storedRailWidth() {
-  try {
-    const value = Number(window.localStorage.getItem(RAIL_WIDTH_KEY));
-    return Number.isFinite(value) && value >= MIN_RAIL_WIDTH ? value : null;
-  } catch (error) {
-    return null;
+  if (!managerOpen && !railOpen) {
+    return "none";
   }
+  return DEFAULT_ACTIVE_RAIL;
 }
 
-function applyRailWidth(width) {
-  const clamped = Math.min(MAX_RAIL_WIDTH, Math.max(MIN_RAIL_WIDTH, Math.round(width)));
-  document.documentElement.style.setProperty("--rail-w", `${clamped}px`);
-  el("rail-resizer").setAttribute("aria-valuenow", String(clamped));
-  try {
-    window.localStorage.setItem(RAIL_WIDTH_KEY, String(clamped));
-  } catch (error) {
-    // Storage is optional; the size still applies for this page.
+function migrateLegacyRails() {
+  const stored = storageGet(ACTIVE_RAIL_KEY);
+  const managerHidden = storageGet(LEGACY_RAIL_KEYS[0]);
+  const railHidden = storageGet(LEGACY_RAIL_KEYS[1]);
+  if (stored === null && (managerHidden !== null || railHidden !== null)) {
+    storageSet(ACTIVE_RAIL_KEY, legacyRailValue(managerHidden, railHidden));
   }
-}
-
-function railWidth() {
-  return document.querySelector(".rail").getBoundingClientRect().width;
-}
-
-function applyRail(hidden) {
-  document.body.classList.toggle("rail-hidden", hidden);
-  const toggle = el("rail-toggle");
-  toggle.setAttribute("aria-expanded", String(!hidden));
-  toggle.title = hidden ? "Show the file list" : "Hide the file list";
-  try {
-    window.localStorage.setItem(RAIL_STORAGE_KEY, hidden ? "1" : "0");
-  } catch (error) {
-    // Storage is optional; the toggle still works for this page.
+  for (const key of LEGACY_RAIL_KEYS) {
+    storageRemove(key);
   }
 }
 
 function storedSort() {
-  try {
-    const value = window.localStorage.getItem(SORT_STORAGE_KEY);
-    return isSortMode(value) ? value : DEFAULT_SORT;
-  } catch (error) {
-    return DEFAULT_SORT;
-  }
+  const value = storageGet(SORT_STORAGE_KEY);
+  return isSortMode(value) ? value : DEFAULT_SORT;
 }
 
 function applySort(mode) {
   const sort = isSortMode(mode) ? mode : DEFAULT_SORT;
   set({ sort, active: 0 });
-  try {
-    window.localStorage.setItem(SORT_STORAGE_KEY, sort);
-  } catch (error) {
-    // Storage is optional; the sort still applies for this page.
-  }
-}
-
-function folderName(path) {
-  return path.split("/").filter(Boolean).pop() || path;
+  storageSet(SORT_STORAGE_KEY, sort);
 }
 
 // Count code points, matching Python len() on the server.
@@ -103,7 +101,7 @@ function nicknameLength(text) {
 
 function withFolder(folders, path, name) {
   const existing = folders.find((entry) => entry.path === path);
-  const label = (name || "").trim() || (existing && existing.name) || folderName(path);
+  const label = (name || "").trim() || (existing && existing.name) || baseName(path);
   return [{ path, name: label }, ...folders.filter((entry) => entry.path !== path)];
 }
 
@@ -200,11 +198,6 @@ function editButton(path) {
     .find((button) => button.dataset.path === path) || null;
 }
 
-function folderItem(path) {
-  return Array.from(el("folder-list").querySelectorAll(".folder-item"))
-    .find((item) => item.dataset.path === path) || null;
-}
-
 function focusEditButton(path) {
   const button = editButton(path);
   if (button) {
@@ -212,14 +205,29 @@ function focusEditButton(path) {
   }
 }
 
-function focusAfterRemove(index) {
-  const rows = el("folder-list").querySelectorAll(".folder-row");
-  const target = rows[index] || rows[index - 1];
-  if (target) {
-    target.focus();
-  } else {
-    el("folder-input").focus();
+function focusVisible(nodes) {
+  for (const node of nodes) {
+    if (node && !node.disabled && node.offsetParent !== null) {
+      node.focus();
+      return;
+    }
   }
+}
+
+function focusAfterRemove(index) {
+  const buttons = el("folder-list").querySelectorAll(".folder-edit");
+  focusVisible([
+    buttons[index],
+    buttons[index - 1],
+    el("folder-input"),
+    el("manager-toggle"),
+  ]);
+}
+
+// The one writer of the filter input's value and its state field.
+function clearFilter(extra = {}) {
+  el("filter-input").value = "";
+  set({ filter: "", ...extra });
 }
 
 function openEdit(path) {
@@ -245,22 +253,50 @@ async function loadRoots() {
   }
 }
 
+// The listing half of a scan. A surviving selection keeps its rel but takes the
+// new token, so the iframe loads the open folder's copy, not the old one's.
+function listingPatch(listing) {
+  const keepSelection = listing.tools.some((tool) => tool.rel === state.selected);
+  return {
+    root: listing.root,
+    token: listing.token,
+    tools: listing.tools,
+    truncated: listing.truncated,
+    selected: keepSelection ? state.selected : null,
+    toolUrl: keepSelection ? toolUrl(listing.token, state.selected) : null,
+  };
+}
+
+function adoptListing(listing, extra = {}) {
+  set({ ...listingPatch(listing), scanning: false, active: 0, ...extra });
+}
+
 async function scan(path, name = "", options = {}) {
+  const fromSelect = options.fromSelect === true;
   const trimmed = path.trim();
   if (!trimmed) {
     return { field: "path", message: PATH_EMPTY_MESSAGE };
   }
   const nickname = name.trim();
-  if (nicknameLength(nickname) > MAX_NICKNAME_LENGTH) {
+  if (!fromSelect && nicknameLength(nickname) > MAX_NICKNAME_LENGTH) {
     return { field: "nickname", message: MAX_NICKNAME_MESSAGE };
   }
 
-  set({ scanning: true, error: null, notice: null, editing: null });
+  const seq = (scanSeq += 1);
+  const start = { scanning: true, error: null, notice: null };
+  if (!fromSelect) {
+    start.editing = null;
+  }
+  set(start);
+
   try {
     const listing = await client.folder(trimmed);
-    if (options.fromRow && !state.folders.some((entry) => entry.path === listing.root)) {
+    if (seq !== scanSeq) {
+      return { ok: false, stale: true };
+    }
+    if (fromSelect && !state.folders.some((entry) => entry.path === listing.root)) {
       set({ scanning: false });
-      return { ok: true };
+      return { ok: false, message: SAVED_FOLDER_GONE_MESSAGE };
     }
     if (options.checkDuplicate) {
       const duplicate = state.folders.find((entry) => entry.path === listing.root);
@@ -270,30 +306,61 @@ async function scan(path, name = "", options = {}) {
       }
     }
 
-    const stillListed = listing.tools.some((tool) => tool.rel === state.selected);
-    const folders = withFolder(state.folders, listing.root, name);
-    clearFieldError();
-    set({
-      scanning: false,
-      root: listing.root,
-      token: listing.token,
-      tools: listing.tools,
-      truncated: listing.truncated,
-      folders,
-      filter: "",
-      active: 0,
-      selected: stillListed ? state.selected : null,
-      toolUrl: stillListed ? state.toolUrl : null,
-    });
-    el("folder-input").value = listing.root;
-    el("folder-name-input").value = "";
-    el("filter-input").value = "";
-    await client.saveSettings({ root: listing.root, folders }).catch(() => {});
+    const extra = {};
+    if (!fromSelect) {
+      extra.folders = withFolder(state.folders, listing.root, name);
+      clearFieldError();
+      el("folder-input").value = listing.root;
+      el("folder-name-input").value = "";
+    }
+    adoptListing(listing, extra);
+    clearFilter();
+    const settings = fromSelect
+      ? { root: listing.root }
+      : { root: listing.root, folders: extra.folders };
+    await client.saveSettings(settings).catch(() => {});
     return { ok: true };
   } catch (error) {
+    if (seq !== scanSeq) {
+      return { ok: false, stale: true };
+    }
     set({ scanning: false });
     return { field: "path", message: folderErrorMessage(error) };
   }
+}
+
+async function reloadFiles() {
+  const root = state.root;
+  if (!root || state.scanning) {
+    return;
+  }
+
+  const seq = (scanSeq += 1);
+  set({ scanning: true, error: null, notice: null });
+
+  let listing;
+  try {
+    listing = await client.folder(root);
+  } catch (error) {
+    if (seq !== scanSeq) {
+      return;
+    }
+    set({ scanning: false, error: folderErrorMessage(error) });
+    return;
+  }
+
+  if (seq !== scanSeq) {
+    return;
+  }
+  if (state.root !== root) {
+    set({ scanning: false });
+    return;
+  }
+
+  const patch = { ...listingPatch(listing), scanning: false };
+  const shown = visibleTools({ ...state, ...patch });
+  patch.active = Math.min(state.active, Math.max(shown.length - 1, 0));
+  set(patch);
 }
 
 async function selectTool(rel, options = {}) {
@@ -306,15 +373,22 @@ async function selectTool(rel, options = {}) {
     return;
   }
 
-  const url = toolUrl(state.token, rel);
+  const token = state.token;
+  const url = toolUrl(token, rel);
   set({ selected: rel, toolUrl: null, error: null, notice: null });
   try {
     await probe(url);
   } catch (error) {
+    if (state.token !== token || state.selected !== rel) {
+      return;
+    }
     set({ error: `Could not load ${rel}: ${error.message}` });
     return;
   }
 
+  if (state.token !== token || state.selected !== rel) {
+    return;
+  }
   set({ toolUrl: url });
   if (persist) {
     await client.saveSettings({ last_tool: rel }).catch(() => {});
@@ -329,15 +403,15 @@ async function restore() {
     set({ error: error.message });
     return;
   }
+  set({ folders: settings.folders || [] });
   if (!settings.root) {
     return;
   }
 
-  el("folder-input").value = settings.root;
+  const seq = (scanSeq += 1);
   set({
     root: settings.root,
     token: settings.token,
-    folders: settings.folders || [],
     restoring: true,
     scanning: true,
   });
@@ -346,6 +420,14 @@ async function restore() {
   try {
     listing = await client.folder(settings.root);
   } catch (error) {
+    if (seq !== scanSeq) {
+      set({ restoring: false });
+      return;
+    }
+    if (state.root !== settings.root) {
+      set({ restoring: false, scanning: false });
+      return;
+    }
     set({
       restoring: false,
       scanning: false,
@@ -358,19 +440,26 @@ async function restore() {
     return;
   }
 
+  if (seq !== scanSeq) {
+    set({ restoring: false });
+    return;
+  }
+  if (state.root !== settings.root) {
+    // The open folder was deleted while the first scan was in flight; adopting
+    // this listing would put it back.
+    set({ restoring: false, scanning: false });
+    return;
+  }
+
   const knownRoot = state.folders.some((entry) => entry.path === listing.root);
   const folders = knownRoot ? state.folders : withFolder(state.folders, listing.root);
   set({
+    ...listingPatch(listing),
     restoring: false,
     scanning: false,
-    root: listing.root,
-    token: listing.token,
-    tools: listing.tools,
-    truncated: listing.truncated,
     folders,
     active: 0,
   });
-  el("folder-name-input").value = "";
   if (!knownRoot) {
     await client.saveSettings({ folders }).catch(() => {});
   }
@@ -391,21 +480,35 @@ async function removeFolder(path) {
   const index = state.folders.findIndex((entry) => entry.path === path);
   const folders = state.folders.filter((entry) => entry.path !== path);
   const editing = state.editing;
+  const openFolder = state.root === path;
   const patch = { folders };
   if (editing === path) {
     patch.editing = null;
   }
+  if (openFolder) {
+    Object.assign(patch, {
+      root: null,
+      token: null,
+      tools: [],
+      truncated: false,
+      selected: null,
+      toolUrl: null,
+      scanning: false,
+      error: null,
+      notice: REMOVED_FOLDER_NOTICE,
+    });
+  }
   set(patch);
-  if (editing && editing !== path) {
-    // The open-edit guard skips a full list render, so drop this row in place.
-    const item = folderItem(path);
-    if (item) {
-      item.remove();
-    }
-    el("folder-empty").hidden = folders.length > 0;
+  if (openFolder) {
+    clearFilter();
   }
   focusAfterRemove(index);
-  await client.saveSettings({ folders }).catch(() => {});
+  const settings = openFolder ? { root: null, folders } : { folders };
+  try {
+    await client.saveSettings(settings);
+  } catch (error) {
+    set({ error: saveErrorMessage(error) });
+  }
 }
 
 async function saveEdit(path, form) {
@@ -428,10 +531,11 @@ async function saveEdit(path, form) {
   }
 
   const pathChanged = newPath !== path;
-  let listing = null;
+  let adopted = null;
   let resolved = path;
 
   if (pathChanged) {
+    let listing;
     try {
       listing = await client.folder(newPath);
     } catch (error) {
@@ -454,19 +558,26 @@ async function saveEdit(path, form) {
       return;
     }
     resolved = listing.root;
+    adopted = listingPatch(listing);
   }
 
   if (!form.isConnected || state.editing !== path) {
     return;
   }
 
-  const name = nickname || folderName(resolved);
+  const name = nickname || baseName(resolved);
   const folders = state.folders.map((entry) =>
     entry.path === path ? { path: resolved, name } : entry
   );
+  const activePathChanged = pathChanged && state.root === path;
+  const settings = { folders };
+  if (activePathChanged) {
+    settings.root = resolved;
+    settings.last_tool = adopted.selected;
+  }
 
   try {
-    await client.saveSettings({ folders });
+    await client.saveSettings(settings);
   } catch (error) {
     const field = error.message === "Invalid folder nickname" ? "nickname" : lastField;
     if (!form.isConnected || state.editing !== path) {
@@ -477,21 +588,13 @@ async function saveEdit(path, form) {
     return;
   }
 
-  if (pathChanged && state.root === path) {
-    const stillListed = listing.tools.some((tool) => tool.rel === state.selected);
-    set({
-      folders,
-      editing: null,
-      root: listing.root,
-      token: listing.token,
-      tools: listing.tools,
-      truncated: listing.truncated,
-      filter: "",
-      active: 0,
-      selected: stillListed ? state.selected : null,
-      toolUrl: stillListed ? state.toolUrl : null,
-    });
-    el("filter-input").value = "";
+  if (!form.isConnected || state.editing !== path) {
+    return;
+  }
+
+  if (activePathChanged) {
+    set({ ...adopted, folders, editing: null, active: 0 });
+    clearFilter();
   } else {
     set({ folders, editing: null });
   }
@@ -524,10 +627,14 @@ function wireEvents() {
       { checkDuplicate: true }
     );
     if (!result.ok) {
+      if (result.stale) {
+        return;
+      }
       showFieldError(result.field, result.message);
       return;
     }
-    el("scan-button").focus();
+    rails.open("files");
+    focusVisible([el("folder-select"), el("rail-toggle")]);
   });
 
   for (const id of ["folder-input", "folder-name-input"]) {
@@ -551,14 +658,6 @@ function wireEvents() {
     const cancel = event.target.closest(".folder-edit-cancel");
     if (cancel) {
       cancelEdit(cancel.closest(".folder-item").dataset.path);
-      return;
-    }
-    const row = event.target.closest(".folder-row");
-    if (row) {
-      const result = await scan(row.dataset.path, "", { fromRow: true });
-      if (!result.ok) {
-        set({ error: result.message });
-      }
     }
   });
 
@@ -592,6 +691,19 @@ function wireEvents() {
     cancelEdit(form.closest(".folder-item").dataset.path);
   });
 
+  el("folder-select").addEventListener("change", async (event) => {
+    const path = event.target.value;
+    if (!path) {
+      return;
+    }
+    const result = await scan(path, "", { fromSelect: true });
+    if (!result.ok && !result.stale) {
+      set({ error: result.message });
+    }
+  });
+
+  el(RELOAD_FILES_ID).addEventListener("click", reloadFiles);
+
   el("sort-select").addEventListener("change", (event) => {
     applySort(event.target.value);
   });
@@ -602,8 +714,7 @@ function wireEvents() {
 
   el("filter-input").addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
-      event.target.value = "";
-      set({ filter: "", active: 0 });
+      clearFilter({ active: 0 });
     }
     if (event.key === "Enter") {
       const first = visibleTools(state)[0];
@@ -665,53 +776,6 @@ function wireEvents() {
     }
   });
 
-  el("rail-toggle").addEventListener("click", () => {
-    applyRail(!railHidden());
-  });
-
-  const resizer = el("rail-resizer");
-  let dragging = false;
-
-  const stopDrag = (event) => {
-    if (!dragging) {
-      return;
-    }
-    dragging = false;
-    document.body.classList.remove("resizing");
-    if (resizer.hasPointerCapture(event.pointerId)) {
-      resizer.releasePointerCapture(event.pointerId);
-    }
-  };
-
-  resizer.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) {
-      return;
-    }
-    dragging = true;
-    resizer.setPointerCapture(event.pointerId);
-    document.body.classList.add("resizing");
-  });
-
-  resizer.addEventListener("pointermove", (event) => {
-    if (!dragging) {
-      return;
-    }
-    const left = document.querySelector(".rail").getBoundingClientRect().left;
-    applyRailWidth(event.clientX - left);
-  });
-
-  resizer.addEventListener("pointerup", stopDrag);
-  resizer.addEventListener("pointercancel", stopDrag);
-
-  resizer.addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
-      return;
-    }
-    event.preventDefault();
-    const delta = event.key === "ArrowLeft" ? -RAIL_WIDTH_STEP : RAIL_WIDTH_STEP;
-    applyRailWidth(railWidth() + delta);
-  });
-
   el("fullscreen-button").addEventListener("click", async () => {
     const pane = document.querySelector(".pane");
     if (document.fullscreenElement) {
@@ -743,6 +807,7 @@ function wireEvents() {
       return;
     }
     event.preventDefault();
+    rails.open("files");
     el("filter-input").focus();
   });
 }
@@ -750,8 +815,9 @@ function wireEvents() {
 async function boot() {
   subscribe(renderAll);
   wireEvents();
-  applyRail(railHidden());
-  applyRailWidth(storedRailWidth() ?? RAIL_DEFAULT_WIDTH);
+  migrateLegacyRails();
+  rails.init();
+
   set({ sort: storedSort() });
   renderAll(state);
   await loadRoots();

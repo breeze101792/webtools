@@ -5,16 +5,27 @@
 
 {% block app_content %}
 <main class="layout">
-  <button type="button" id="rail-toggle" class="rail-handle" aria-controls="tool-rail"
-          aria-expanded="true" aria-label="Toggle the file list" title="Hide the file list">
-    <svg class="rail-handle-icon" viewBox="0 0 16 16" width="16" height="16"
-         aria-hidden="true" focusable="false">
-      <path d="M3.5 1.5h5l4 4v9a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1z"></path>
-      <path d="M8.5 1.5v4h4"></path>
-    </svg>
-  </button>
+  <div class="edge-strip">
+    <button type="button" id="manager-toggle" class="edge-toggle"
+            aria-controls="folder-manager" aria-expanded="false"
+            aria-label="Toggle the folder manager" title="Show the folder manager">
+      <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+           aria-hidden="true" focusable="false">
+        <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"></path>
+      </svg>
+    </button>
+    <button type="button" id="rail-toggle" class="edge-toggle"
+            aria-controls="tool-rail" aria-expanded="true"
+            aria-label="Toggle the file list" title="Hide the file list">
+      <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+           aria-hidden="true" focusable="false">
+        <path d="M3.5 1.5h5l4 4v9a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1z"></path>
+        <path d="M8.5 1.5v4h4"></path>
+      </svg>
+    </button>
+  </div>
 
-  <aside class="rail" id="tool-rail">
+  <aside class="sidebar folder-manager" id="folder-manager" aria-label="Folder manager">
     <form class="folder-add" id="folder-form" autocomplete="off" aria-label="Add a folder"
           data-max-folders="{{ max_saved_folders }}" data-max-name-len="{{ max_folder_name_len }}">
       <div class="field-path">
@@ -32,10 +43,28 @@
     </form>
 
     <section class="saved">
-      <h2 class="rail-heading">Folders</h2>
+      <h2 class="rail-heading">Saved folders</h2>
       <ul id="folder-list" class="folder-list" aria-label="Saved folders"></ul>
       <p id="folder-empty" class="rail-empty">No saved folders yet. Add one above.</p>
     </section>
+  </aside>
+
+  <aside class="sidebar rail" id="tool-rail" aria-label="Files">
+    <div class="folder-picker">
+      <div class="folder-picker-head">
+        <label class="field-label" for="folder-select">Folder</label>
+        <button type="button" id="reload-files" class="folder-reload" disabled
+                aria-label="Reload the file list" title="Reload the file list">
+          <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
+               aria-hidden="true" focusable="false">
+            <path d="M8 2.8a5.2 5.2 0 1 0 5.2 5.2"></path>
+            <path d="M13.2 5.2V8h-2.8"></path>
+          </svg>
+        </button>
+      </div>
+      <select id="folder-select" class="folder-select"></select>
+      <p id="folder-picker-path" class="folder-picker-path" hidden></p>
+    </div>
 
     <input id="filter-input" class="filter" type="search"
            aria-label="Filter files" placeholder="Filter files…" autocomplete="off">
@@ -55,7 +84,7 @@
   </aside>
 
   <div id="rail-resizer" class="rail-resizer" role="separator"
-       aria-orientation="vertical" aria-label="Resize the file list"
+       aria-orientation="vertical" aria-label="Resize the sidebar"
        aria-valuemin="180" aria-valuemax="520" aria-valuenow="280" tabindex="0"></div>
 
   <section class="pane" aria-label="Tool">
