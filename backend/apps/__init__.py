@@ -2,7 +2,8 @@ from dataclasses import dataclass
 
 from flask import Blueprint, url_for
 
-from . import host_info, html_render, scratchpad, timezone
+from . import calculator, host_info, html_render, scratchpad, timezone
+from .calculator.blueprint import bp as calculator_bp
 from .host_info.blueprint import bp as host_info_bp
 from .html_render.blueprint import bp as html_render_bp
 from .icons import icon_url
@@ -42,6 +43,12 @@ APPS = (
         name=timezone.NAME,
         description=timezone.DESCRIPTION,
         blueprint=timezone_bp,
+    ),
+    PortalApp(
+        slug=calculator.SLUG,
+        name=calculator.NAME,
+        description=calculator.DESCRIPTION,
+        blueprint=calculator_bp,
     ),
 )
 

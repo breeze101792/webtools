@@ -638,6 +638,125 @@ with Retry; `#tz-empty` is a bordered block with a title, sentence, and primary
 button. `.tz-warning-line` carries a 2px danger bar. `.tz-hint` and `.tz-limit`
 are 12.5px muted.
 
+## Calculator
+
+Full design: `docs/ui/calculator.md`; mockup: `docs/design/calculator.html`.
+Every rule is scoped under `.calculator`. The app has no API and no server
+state.
+
+Mode tabs:
+
+```html
+<div class="calc-tabs" id="calc-tabs" role="tablist" aria-label="Calculator mode">
+  <button class="calc-tab" role="tab" id="calc-tab-standard" aria-selected="true"
+          aria-controls="calc-panel" data-mode="standard">Standard</button>
+  <button class="calc-tab" role="tab" id="calc-tab-scientific" aria-selected="false"
+          aria-controls="calc-panel" data-mode="scientific">Scientific</button>
+  <button class="calc-tab" role="tab" id="calc-tab-programmer" aria-selected="false"
+          aria-controls="calc-panel" data-mode="programmer">Programmer</button>
+</div>
+```
+
+The bar follows the Settings subnav: one bottom hairline; the selected tab is
+`--text` with a 2px `--accent` underline and carries `aria-selected`.
+
+Display:
+
+```html
+<div class="calc-display">
+  <div class="calc-display-head">
+    <button class="calc-tag calc-tag--button" id="calc-angle" hidden>DEG</button>
+    <span class="calc-tag" id="calc-width" hidden>QWORD · signed</span>
+    <span class="calc-tag" id="calc-memory-marker" hidden>M</span>
+  </div>
+  <p class="calc-expression" id="calc-expression"></p>
+  <output class="calc-result" id="calc-result" aria-live="off">0</output>
+  <p class="calc-notice" id="calc-notice" role="status" hidden></p>
+</div>
+```
+
+`.calc-display` is `--surface-2`, bordered, `--radius-md`. The expression is
+mono 12.5px muted, one line, scrolling to its end. The result is
+`clamp(24px, 3.6vw, 72px)`, mono, tabular, right-aligned, never wrapped; it scrolls
+inside the display if needed. `[data-tone="error"]` sets `--danger`.
+
+Base rows (Programmer): a `role="radiogroup"` of full-width buttons, one per
+base, each with a 12.5px label and a mono value. The checked row gets
+`--row-selected` and a 3px accent bar. Long BIN values scroll inside the row.
+
+Width row: a segmented `role="radiogroup"` (`BYTE`, `WORD`, `DWORD`, `QWORD`)
+plus a native `Signed values` checkbox. Both are 44px targets.
+
+Strips: one `.calc-strip` above the keypad with five equal-width buttons,
+40px tall and a 44px hit area: `MC MR M+ M− MS`. Scientific adds a 4 × 4
+`.calc-fnpad` (`2nd sin cos tan / ln log10 x² x^y / √ 1/x n! π / e EXP ( )`).
+`2nd` is an `aria-pressed` toggle. The angle button sits in the display head,
+cycles `DEG`/`RAD`/`GRAD`, and states the unit in its accessible name.
+
+Programmer carries the base readouts and the 64-cell ladder. From 1280px the panel
+turns into a two-column grid — six-column pad left, 16 × 4 ladder right, memory,
+width and bit-operation strips on one row, the four base readouts on one line — so
+the mode fits a 768px-tall window instead of a 1340px one. Below 1280px it stays
+stacked. Rules: `docs/ui/calculator.md` §6.6.
+
+The page is one viewport tall at ≥1000px: the display and strips keep their height
+and the keypad rows stretch to fill the rest, while the history list scrolls
+inside its own aside. It also fills the width: no content `max-width`, the pad
+takes what the 280-480px history aside leaves, and the readout and key labels
+scale with `clamp()`. Full rules: `docs/ui/calculator.md` §2.1 and §11.1.
+
+Keypad:
+
+```html
+<div class="calc-keypad" id="calc-keypad" role="group" aria-label="Keys" data-cols="4">
+  <button class="calc-key calc-key--muted" data-key="clear">C</button>
+  …
+</div>
+```
+
+The group is one tab stop; keys use roving `tabindex` and arrow movement.
+Columns come from `data-cols` (4 Standard and Scientific, 6 Programmer). Keys are
+at least 48px tall, 44px at ≤560px, and grow when the window leaves spare height
+(§2.1). Digits are `--surface`; operators and functions `--surface-2`;
+`=` is `--accent` with `--accent-fg`; disabled digits are native-disabled with
+muted text. The Programmer `=` is the only spanning key (`data-span="2"`).
+
+Bit ladder:
+
+```html
+<div class="calc-bits" id="calc-bits" role="group" aria-label="Bits">
+  <button class="calc-bit" data-bit="63" aria-pressed="false" aria-label="Bit 63">63</button>
+  …
+</div>
+```
+
+Eight columns, highest bit first. Each cell shows the bit index and its `0`/`1`.
+A set bit is accent-soft; a bit at or above the width is disabled, muted, and
+`aria-disabled`. Cells are at least 32 × 44px (32 × 36px at 320px).
+
+History:
+
+```html
+<aside class="calc-history" aria-labelledby="calc-history-title">
+  <div class="calc-history-head">
+    <h2 class="calc-history-title" id="calc-history-title">History</h2>
+    <button class="ghost" id="calc-clear-history">Clear history</button>
+  </div>
+  <ol class="calc-history-list" id="calc-history"></ol>
+  <p class="calc-history-empty" id="calc-history-empty">No calculations yet.</p>
+</aside>
+```
+
+A bordered `--surface` aside, `clamp(280px, 22vw, 480px)` wide at ≥1000px and
+stacked below at narrower widths. Rows are buttons: expression 12.5px muted, result mono 14px
+right-aligned. At ≥1000px the list fills the aside and is the only thing that
+scrolls (`calculator.md` §2.1); below that it caps at 240px.
+Empty state is one muted sentence; Clear history is disabled when empty.
+
+States: error copy in `--danger` on the result with the expression kept; the
+notice line under the result; the `M` marker for a set memory; no loading state.
+
+
 ## Info grid
 
 ```html

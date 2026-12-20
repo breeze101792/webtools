@@ -300,8 +300,9 @@ def test_home_loads_the_shell_and_palette(authed):
 def test_home_has_number_shortcuts(authed):
     body = authed.get("/").get_data(as_text=True)
 
-    assert 'data-index="1"' in body
+    assert _card_indices(body) == ["1", "2", "3", "4", "5"]
     assert 'class="app-kbd"' in body
+    assert '<kbd class="app-kbd">5</kbd>' in body
 
 
 def test_home_has_one_logout_and_one_status_region(authed):
@@ -420,8 +421,9 @@ def test_home_without_a_layout_is_a_flat_grid(authed):
         "scratchpad",
         "host-info",
         "timezone",
+        "calculator",
     ]
-    assert _card_indices(body) == ["1", "2", "3", "4"]
+    assert _card_indices(body) == ["1", "2", "3", "4", "5"]
 
 
 def test_home_renders_groups_and_ungrouped_in_display_order(authed):
@@ -452,8 +454,9 @@ def test_home_renders_groups_and_ungrouped_in_display_order(authed):
         "scratchpad",
         "html-render",
         "timezone",
+        "calculator",
     ]
-    assert _card_indices(body) == ["1", "2", "3", "4"]
+    assert _card_indices(body) == ["1", "2", "3", "4", "5"]
 
 
 def test_home_keeps_group_array_order(authed):
@@ -478,8 +481,9 @@ def test_home_keeps_group_array_order(authed):
         "html-render",
         "host-info",
         "timezone",
+        "calculator",
     ]
-    assert _card_indices(body) == ["1", "2", "3", "4"]
+    assert _card_indices(body) == ["1", "2", "3", "4", "5"]
 
 
 @pytest.mark.parametrize(
@@ -501,8 +505,9 @@ def test_corrupt_stored_layout_renders_flat(authed, app, stored):
         "scratchpad",
         "host-info",
         "timezone",
+        "calculator",
     ]
-    assert _card_indices(body) == ["1", "2", "3", "4"]
+    assert _card_indices(body) == ["1", "2", "3", "4", "5"]
 
 
 def test_partial_stored_layout_puts_missing_apps_in_ungrouped(authed, app):
@@ -522,8 +527,9 @@ def test_partial_stored_layout_puts_missing_apps_in_ungrouped(authed, app):
         "scratchpad",
         "host-info",
         "timezone",
+        "calculator",
     ]
-    assert _card_indices(body) == ["1", "2", "3", "4"]
+    assert _card_indices(body) == ["1", "2", "3", "4", "5"]
 
 
 def test_home_loads_the_home_module(authed):

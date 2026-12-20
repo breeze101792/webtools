@@ -4,8 +4,8 @@
 
 A portal that hosts small web tools on one machine and feels finished: one
 login, one place to reach every app, and an app shell that never drifts between
-apps. The HTML Renderer, Scratchpad, and Host Info are the apps today; more are
-added in code.
+apps. The HTML Renderer, Scratchpad, Host Info, Time Zones, and Calculator are
+the apps today; more are added in code.
 
 ## User
 
@@ -53,13 +53,16 @@ Not multi-tenant, not hosted. It means:
     sandboxed pane.
 11. Scratchpad: one autosaving note.
 12. Host Info: read-only host facts.
+13. Time Zones: compare city clocks and plan a meeting across DST.
+14. Calculator: Standard, Scientific, and Programmer modes; state stays in the
+    browser.
 
 ### Operations
 
-13. `./start.sh` runs a production WSGI server (waitress) unless `DEBUG=1`.
-14. Requests are logged as method, path, status, duration.
-15. Static assets are revalidated (`Cache-Control: no-cache`).
-16. A corrupt `settings.json` never blocks login; a corrupt `users.json` fails
+15. `./start.sh` runs a production WSGI server (waitress) unless `DEBUG=1`.
+16. Requests are logged as method, path, status, duration.
+17. Static assets are revalidated (`Cache-Control: no-cache`).
+18. A corrupt `settings.json` never blocks login; a corrupt `users.json` fails
     closed.
 
 ## Non-goals

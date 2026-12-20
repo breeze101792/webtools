@@ -30,9 +30,14 @@ and supplies only its content and its module.
 | Scratchpad | `scratchpad` | one note string |
 | Host Info | `host-info` | none |
 | Time Zones | `timezone` | ordered city list and 12/24-hour format |
+| Calculator | `calculator` | none on the server; mode, angle, word size, signed flag, and memory in `localStorage` |
 
 The registry in `backend/apps/__init__.py` is the single list; home, the palette,
 and `/api/apps` all read it.
+
+The Calculator is the first app with no app API: its page is the whole backend
+surface, and its arithmetic and state live in the browser
+(`docs/architecture/calculator-frontend.md`).
 
 ## Request lifecycle
 

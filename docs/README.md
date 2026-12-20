@@ -9,20 +9,25 @@ point it at a folder, list the HTML files, open one.
 | [requirements/overview.md](requirements/overview.md) | Goal, scope, non-goals, acceptance criteria |
 | [requirements/settings-unified.md](requirements/settings-unified.md) | Settings: two-subpage IA, save model, states, copy deck, accessibility, API impact, acceptance criteria |
 | [requirements/timezone-app.md](requirements/timezone-app.md) | Time Zones: goal, scope, flows, time model, states, copy, accessibility, API, acceptance criteria |
+| [requirements/calculator-app.md](requirements/calculator-app.md) | Calculator: three modes, numeric rules, flows, errors, persistence, accessibility, acceptance criteria |
 | [ui/pages.md](ui/pages.md) | Pages, layout, keyboard, every view state |
 | [ui/settings-unified.md](ui/settings-unified.md) | Settings: shared shell, tab nav, components, states, responsive, accessibility, CSS contract |
 | [ui/timezone.md](ui/timezone.md) | Time Zones: page anatomy, city rows, meeting controls, timeline classes, states, responsive, accessibility, CSS contract |
+| [ui/calculator.md](ui/calculator.md) | Calculator: mode tabs, display, base rows, bit ladder, per-mode keypads, history, states, responsive, accessibility, CSS contract |
 | [ui/tokens.md](ui/tokens.md) | The complete design token set |
 | [ui/components.md](ui/components.md) | Component markup and classes |
 | [ui/settings-redesign.md](ui/settings-redesign.md) | Home-page design (no visible management buttons; right-click menu). Its Settings hub and subpage are retired by ui/settings-unified.md |
 | [design/settings-unified.html](design/settings-unified.html) | Settings mockup: General and Apps & groups screens, title and save states, loading, load error, empty groups, empty registry, 12-group limit, rename error, dark theme, four widths |
 | [design/timezone.html](design/timezone.html) | Time Zones mockup: desktop and mobile frames, summary band, city rows, meeting controls, timeline, legend, dark theme |
+| [design/calculator.html](design/calculator.html) | Calculator mockup: Standard, Scientific, Programmer, error and notice states, 360px, dark theme |
+| [design/calculator-layout.html](design/calculator-layout.html) | Calculator layout review: the app's own markup and CSS at seven fixed viewport sizes, to check the full-height and Programmer split rules |
 | [design/settings-redesign.html](design/settings-redesign.html) | Earlier two-page Settings mockup; its Settings screens are superseded by design/settings-unified.html. Home screens remain a reference |
 | [architecture/overview.md](architecture/overview.md) | System map, request and settings lifecycle, operations |
 | [architecture/decisions.md](architecture/decisions.md) | Numbered decisions with rejected alternatives |
 | [architecture/data-model.md](architecture/data-model.md) | Entities and on-disk JSON shapes |
 | [architecture/modules/backend.md](architecture/modules/backend.md) | Flask module boundaries, confinement, root token |
 | [architecture/modules/frontend.md](architecture/modules/frontend.md) | JS modules and how they talk |
+| [architecture/calculator-frontend.md](architecture/calculator-frontend.md) | Calculator module boundaries: `expr.js`, `programmer.js`, `keys.js`, `state.js`, `render.js`, `index.js`, `codes.js` |
 | [contracts/api.md](contracts/api.md) | Every endpoint, payload, and error |
 | [security/security.md](security/security.md) | Auth, path confinement, iframe sandbox |
 | [testing/test-plan.md](testing/test-plan.md) | What is tested and how |
@@ -63,3 +68,7 @@ point it at a folder, list the HTML files, open one.
   28px shell controls); `.page-settings` gives every target a 44px hit area, and
   inputs/selects are 44px tall. The rule is page-scoped; other pages keep their
   existing control sizes.
+- **Calculator keeps two numeric towers.** Standard and Scientific use doubles
+  with 16 significant digits; Programmer uses exact `BigInt` words. Converting
+  between them is explicit, and a lossy conversion is refused with a notice
+  rather than truncated. Preferences live in `localStorage`, not `data/`.

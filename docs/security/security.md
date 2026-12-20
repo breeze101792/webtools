@@ -73,6 +73,11 @@ no nonce.
 - No `innerHTML` with dynamic content; paths and names go through `textContent`.
 - The iframe `src` is built from the root token and the relative path, both
   server-derived, never from raw input.
+- Browser preferences (theme, and the calculator's mode, word size, signed
+  flag, and memory) live in `localStorage`. They are not secrets. They are
+  parsed defensively and validated field by field, so a tampered record can only
+  change calculator display state in that browser; it cannot reach the server,
+  the session, or another app's state.
 
 ## Secrets
 

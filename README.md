@@ -5,8 +5,9 @@ installed app, each app on its own page and API namespace. Runs locally on port
 8001.
 
 Apps: **HTML Renderer** (browse a folder and open an HTML file in a sandboxed
-iframe), **Scratchpad**, **Host Info**, and **Time Zones** (compare city clocks
-and pick a meeting time across DST and the date line).
+iframe), **Scratchpad**, **Host Info**, **Time Zones** (compare city clocks and
+pick a meeting time across DST and the date line), and **Calculator** (standard,
+scientific, and programmer modes).
 
 ## What it does
 
@@ -90,6 +91,15 @@ python -m pytest tests/ -q
 
 Tests use a temporary data directory and a temporary tool tree; the real `data/`
 is never touched.
+
+The Calculator engines are tested with Node's built-in runner, and the pytest
+suite runs them through `tests/test_calculator_engine.py`:
+
+```sh
+node --test tests/js/calculator/*.test.js
+```
+
+Node 22 or newer is required for that part of the suite.
 
 ## Docs
 

@@ -137,3 +137,107 @@ called Ungrouped, so that name is reserved for user groups.
 Rejected: per-group endpoints and move operations (more round trips, partial
 states), deriving ungrouped order from the registry (loses user reordering),
 optimistic concurrency tokens (one user, no collaboration requirement).
+
+## 15. Two numeric towers in the Calculator
+
+Context: Standard and Scientific need real numbers and transcendental functions;
+Programmer needs exact 64-bit words. A JS `Number` cannot hold
+`0xFFFFFFFFFFFFFFFF`, and a `BigInt` cannot hold `0.1` or `sin(x)`.
+Decision: two pure engines. `expr.js` evaluates doubles with a precedence
+parser; `programmer.js` evaluates masked `BigInt` patterns with immediate
+execution. Neither imports the other. `state.js` is the only place that converts
+between them, and it refuses a lossy conversion with a visible notice instead of
+truncating.
+Consequence: Standard and Scientific are limited to 16 displayed significant
+digits; the limit is stated in the requirements. Programmer values are exact at
+every width. A single engine would either lose bit exactness or require a
+vendored arbitrary-precision decimal library.
+Rejected: a vendored bignum or decimal library (no bundler, no CDN, new supply
+chain, more code than the app), one `BigInt` engine for all modes (cannot
+represent fractions or trigonometry).
+
+## 16. Precedence in Standard and Scientific, immediate execution in Programmer
+
+Context: masking every intermediate value and applying operator precedence
+cannot both hold; `2 + 3 × 4` differs between the two models.
+Decision: Standard and Scientific parse a full expression and apply precedence
+(`2 + 3 × 4 = 14`). Programmer applies each operator as it is pressed
+(`2 + 3 × 4 = 20`), which matches the masking invariant and Windows Programmer.
+Consequence: the two modes deliberately differ, and the requirement documents
+both with test vectors. The Standard behaviour is the modern calculator
+expectation and is visible in the expression line.
+Rejected: immediate execution everywhere (no expression line, no parentheses,
+no scientific functions), precedence everywhere (no meaningful word-size
+masking).
+
+## 17. Calculator preferences in `localStorage`, history in memory
+
+Context: the portal stores per-app state in `settings.json` and exports it.
+The calculator needs its last mode, angle unit, word size, signed flag, and
+memory register across reloads, but none of it is shared between devices or
+worth backing up.
+Decision: those five fields live under
+`localStorage["webtools:calculator:state"]` through the existing `storage.js`
+helper. History, `2nd`, and the input base are session-only.
+Consequence: the preference survives reload but is not part of the portal's
+export/import, and clearing browser data resets it. The calculator adds no API,
+no blueprint route beyond the page, and no `data/settings.json` key.
+Rejected: a `GET`/`PUT` settings pair (more code and tests for a browser
+preference), `sessionStorage` (loses the mode on every tab close).
+
+## 18. Node test runner for the Calculator engines
+
+Context: the engines are pure ES modules with no DOM dependency, and the
+project's only test runner is pytest. Their arithmetic is the bug-prone part.
+Decision: engine tests use Node's built-in `node --test`, in
+`tests/js/calculator/`, with no dependency and no `npm install`. A root
+`package.json` marks the modules as ESM for Node. A thin pytest wrapper runs
+the suites with explicit file paths and fails when Node is missing, because a
+silent skip would leave the arithmetic unverified.
+Consequence: the project check needs Node 22 or newer in addition to Python.
+The browser is unaffected by the root `package.json`.
+Rejected: testing the engines only in the browser (not automatable), pulling in
+Vitest or Jest (dependency and config for two files), re-implementing the maths
+in Python (a second source of truth).
+
+## 19. Calculator fills the window in both directions
+
+Context: the calculator was capped at 1100px wide and 520px of keypad, centred,
+with fixed key and result sizes. On a 1920 or 2560 window it sat in a narrow
+strip with empty space on both sides and under the pad, and the user had to
+scroll to reach the keys on shorter windows.
+Decision: the page fills the window. `main.calculator` has no `max-width`; the
+layout is `minmax(0, 1fr) clamp(280px, 22vw, 480px)` at ≥1000px; keypad columns
+stay `1fr`; the keypad rows absorb the spare height (`docs/ui/calculator.md`
+§2.1); and the readout and key labels scale with `clamp(min, k·vw, max)` where the
+minimum is the old token value (§11.1). No new token and no new custom property.
+Consequence: on a 2560px window the four keys are about 490px wide each and the
+result caps at 72px, so the type stops growing before the keys do. The history
+aside stops at 480px to keep its rows readable.
+Rejected: keeping a content cap and centring (leaves the window half empty, which
+is the complaint); capping the keypad around 900px and giving the rest to the
+history (same complaint, one level down); adding width tokens to
+`docs/ui/tokens.md` (the clamps are one-off functions, not a scale).
+
+## 20. Split the Programmer panel instead of scrolling it
+
+Context: Programmer carried the four base readouts above the pad and the 64-cell
+ladder below it. Stacked, that is about 1390px of viewport — no laptop fits it, so the
+mode always scrolled, while 700px of window width sat unused.
+Decision: from 1280px the panel is a two-column grid
+(`minmax(0,1fr) minmax(512px,560px)`): keypad left, ladder right; the memory strip,
+width control and `NOT Lsh Rsh` share one flex row in a `.calc-controls` wrapper
+that is `display: contents` everywhere else; the four base readouts sit on one
+line; the ladder becomes 16 columns × 4 rows; and the pad becomes six columns ×
+five rows. Bit cells drop to a 40px floor and stretch with the pad. The mode is
+selected by `#calc-panel[data-mode="programmer"]`, written by `renderShell`.
+`docs/ui/calculator.md` §6.6 and §6.3.
+Consequence: Programmer fits from 675px of viewport, so a 768px-tall laptop
+(≈681px) now fits it with 6px to spare; 1440 × 900 and 1080p fit with room. Below
+1280px wide it stacks and needs about 1334px, because a 512px ladder column plus
+six key columns will not fit a narrower page. A 720px-tall laptop still scrolls by
+about 40px.
+Rejected: keeping the 5 × 6 pad (one row too tall for a 768px window); an 8 × 8
+ladder beside the pad (336px tall, which becomes the binding height); a 16-column
+ladder narrower than 512px (cells fall under the 32px width floor); hiding the
+base readouts at short heights (they are the mode's output).

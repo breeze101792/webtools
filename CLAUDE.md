@@ -37,6 +37,9 @@ backend/
     timezone/
       __init__.py       SLUG, NAME, DESCRIPTION
       blueprint.py      page with grouped zone options; settings GET/PUT
+    calculator/
+      __init__.py       SLUG, NAME, DESCRIPTION
+      blueprint.py      page only: no API, no server state
 frontend/
   templates/
     index.html          home page (app grid)
@@ -47,6 +50,7 @@ frontend/
     apps/scratchpad.html
     apps/host_info.html
     apps/timezone.html
+    apps/calculator.html
   static/css/app.css
   static/js/
     api.js              shared transport: request(), probe()
@@ -59,7 +63,10 @@ frontend/
     apps/scratchpad/    index.js
     apps/host-info/     index.js
     apps/timezone/      time.js, state.js, render.js, index.js
+    apps/calculator/    codes.js, expr.js, programmer.js, keys.js,
+                        state.js, render.js, index.js
 tests/                  pytest suite; conftest.py owns isolation
+tests/js/calculator/    node:test suites for the pure engines
 docs/                   design documents, indexed by docs/README.md
 data/                   runtime state, gitignored
 ```
@@ -92,7 +99,8 @@ data/                   runtime state, gitignored
 ```sh
 ./start.sh                      # waitress on 8001
 DEBUG=1 ./start.sh              # Flask dev server with reload
-python -m pytest tests/ -q      # run the suite
+python -m pytest tests/ -q      # run the suite (includes the node engine runs)
+node --test tests/js/calculator/*.test.js   # engines only
 python -c "from backend.app import create_app; create_app()"
 ```
 

@@ -344,6 +344,16 @@ icon serving, and the no-inline-script rule.
     is `sandbox="allow-scripts allow-forms allow-modals allow-popups
     allow-downloads"`. Never add `allow-same-origin`.
 
+### An app with no API
+
+An app may need no server state. The **Calculator** is the example: the
+blueprint has one authed page route, no `/api/` route, and no
+`db.get_app_settings` call. State that is a browser preference goes through
+`frontend/static/js/storage.js`, not `data/settings.json`, and is documented as
+outside export/import. Pure engine modules can be tested with
+`node --test tests/js/<app>/*.test.js`; see
+`docs/testing/test-plan.md` and `docs/architecture/decisions.md` ADR-18.
+
 ## Verify
 
 ```sh

@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculator — reference mockup</title>
+<!--
+  Reference mockup only. Not shipped, not source. Tokens mirror docs/ui/tokens.md;
+  class names and ids mirror docs/ui/calculator.md §13. No new colour, radius, or
+  shadow token is introduced, and no JavaScript: every state below is a static frame.
+
+  Frames: Standard full width, Scientific full width, Scientific 760, Scientific
+  360, Programmer full width (HEX, DWORD), Programmer full width (BIN, notice),
+  Standard error, Programmer full width dark (QWORD, signed).
+
+  Accessibility contract shown in these frames
+  --------------------------------------------
+  Tabs             Role tab in role=tablist, label "Calculator mode", roving
+                   tabindex (0 selected, -1 others), aria-selected, and every tab
+                   carries aria-controls="calc-panel" pointing at the single
+                   role=tabpanel that holds the display, strips, keypad, and ladder.
+  Result           <output class="calc-result" aria-label="Result" aria-live="off">.
+                   It is not a live region: the separate hidden #calc-announcer
+                   (role=status, aria-live=polite, aria-atomic=true) carries
+                   "{expression} = {result}" after = and the error copy after an
+                   error. The notice line has its own role=status and never
+                   repeats the announcer text.
+  Roving focus     One tab stop per grid. Visible ring is 2px --focus-ring at 2px
+                   offset; one key per frame carries .is-focus to draw it. The
+                   keypad is one flat grid, so the row-spanning = is a single cell
+                   that covers rows 5-6 (numeric pad) or 4-5 (programmer pad).
+  Bit ladder       role=group, 8 cells x 8 rows, bit 63 first. Each cell is a
+                   button with data-bit, aria-pressed, and only "Bit {n}" as its
+                   name. Arrow keys move one bit: Left/Right one cell, Up/Down one
+                   row (-8/+8), Home/End to 63/0. Cells at or above the width are
+                   native disabled plus aria-disabled="true" and are skipped.
+  Base rows        role=radiogroup "Input base"; each row is role=radio with
+                   aria-checked, a filled marker dot, an accent bar, and --text
+                   for the value. Disabled hex letters keep their label and take
+                   --text-muted with no opacity.
+  Targets          Every key, strip button, base row, segment, bit cell, and
+                   history row is at least 44px tall. The shell bar keeps its
+                   28-32px controls from components.md.
+  Widths           full (two columns, 280-480px history), 760px (one column,
+                   history below), 360px (one column, keys 44px). No page-level
+                   horizontal scroll at any of the three.
+  Fluid type       The app scales type against the viewport (vw). A frame is not
+                   the viewport, so the frame is a size container, the clamps use
+                   cqw, and the media queries here are @container: a 360px frame
+                   then renders exactly like a 360px window. Same formula, same
+                   numbers, one axis swapped.
+-->
+<style>
+/* Tokens: docs/ui/tokens.md. Light on :root, dark on any [data-theme="dark"]. */
+:root{color-scheme:light;--bg:#f4f5f7;--surface:#fff;--surface-2:#fafbfc;--border:#e1e5ea;--border-strong:#cbd2da;--text:#14161a;--text-muted:#5b6470;--accent:#2563eb;--accent-fg:#fff;--accent-soft:#e8efff;--danger:#c0362c;--success:#1f7a4d;--row-hover:#eef1f5;--row-selected:#e4ecfd;--focus-ring:#2563eb66;--shadow:0 10px 30px rgba(16,20,28,.10);
+--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--radius-sm:6px;--radius-md:10px;
+--font-ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-mono:ui-monospace,"SF Mono","Cascadia Code",monospace;
+--text-sm:12.5px;--text-base:14px;--weight-medium:550;--bar-h:52px}
+[data-theme="dark"]{color-scheme:dark;--bg:#101216;--surface:#171a1f;--surface-2:#1c2027;--border:#272c34;--border-strong:#39404b;--text:#e6e8ec;--text-muted:#98a1ae;--accent:#7aa2ff;--accent-fg:#0d1220;--accent-soft:#1d2a44;--danger:#ff7a6e;--success:#6fd39a;--row-hover:#20252c;--row-selected:#25304a;--focus-ring:#7aa2ff80;--shadow:0 14px 40px rgba(0,0,0,.45)}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-ui);font-size:var(--text-base);line-height:1.45}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.grow{flex:1 1 auto}.muted{color:var(--text-muted)}.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+
+/* studio */
+.studio{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
+.studio-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--space-4);padding-bottom:var(--space-4);border-bottom:1px solid var(--border)}
+.eyebrow{margin:0 0 var(--space-1);color:var(--text-muted);font-family:var(--font-mono);font-size:var(--text-sm)}
+.studio-title{margin:0;font-size:var(--text-base);font-weight:var(--weight-medium);letter-spacing:.02em}
+.studio-note{margin:var(--space-3) 0 var(--space-4);max-width:92ch;color:var(--text-muted);font-size:var(--text-sm)}
+.studio-note code{font-family:var(--font-mono);font-size:var(--text-sm)}
+.frames{display:grid;gap:calc(var(--space-4) * 2)}
+.caption{margin:var(--space-2) 0 0;max-width:92ch;color:var(--text-muted);font-size:var(--text-sm)}
+.caption strong{color:var(--text);font-weight:var(--weight-medium)}
+
+/* shell */
+.frame{container-type:inline-size;overflow:hidden;background:var(--bg);color:var(--text);border:1px solid var(--border-strong);border-radius:var(--radius-md)}
+.frame--md{max-width:760px}
+.frame--narrow{max-width:360px}
+.bar{display:flex;align-items:center;gap:var(--space-3);height:var(--bar-h);padding:0 var(--space-4);background:var(--surface);border-bottom:1px solid var(--border)}
+.brand-group{display:flex;align-items:center;gap:var(--space-2)}
+.brand-icon{flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;color:var(--text-muted)}
+.brand{margin:0;font-size:var(--text-base);font-weight:var(--weight-medium);letter-spacing:.02em}
+.back-link{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);text-decoration:none;font-size:var(--text-base)}
+kbd{display:inline-block;padding:0 4px;border:1px solid var(--border-strong);border-bottom-width:2px;border-radius:4px;background:var(--surface-2);font-family:var(--font-mono);font-size:11px;line-height:16px;color:var(--text-muted)}
+button{font-family:inherit;font-size:var(--text-sm);color:var(--text);cursor:pointer}
+.ghost{display:inline-flex;align-items:center;gap:6px;padding:var(--space-2) var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface)}
+.ghost:hover{background:var(--row-hover)}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.palette-open{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 var(--space-2)}
+.user-menu-button{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:var(--space-1) var(--space-2);border:1px solid transparent;border-radius:var(--radius-sm);background:transparent}
+.user-menu-button:hover{background:var(--row-hover)}
+.user-name{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-menu-chevron{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* calculator page */
+.calculator{padding:var(--space-4) calc(var(--space-4) * 2)}
+.calc-tabs{display:flex;flex-wrap:wrap;gap:var(--space-1);margin:0 0 var(--space-3);border-bottom:1px solid var(--border)}
+.calc-tab{min-height:44px;padding:0 var(--space-3);border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--text-muted);font-size:var(--text-base)}
+.calc-tab:hover{background:var(--row-hover);color:var(--text)}
+.calc-tab[aria-selected="true"]{background:transparent;color:var(--accent);font-weight:var(--weight-medium);border-bottom-color:var(--accent)}
+
+/* two columns from 1000: calculator, then a 280-480px history aside */
+/* fluid width: the pad takes the window, the aside scales 280-480 (calculator.md 11.1) */
+.calc-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,22cqw,480px);gap:var(--space-4);align-items:start}
+.calc-main{display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+#calc-panel{display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
+
+/* display */
+.calc-display{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4)}
+.calc-display-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);min-height:20px;margin-bottom:var(--space-2)}
+.calc-tag{font-size:clamp(12.5px,0.9cqw,20px);color:var(--text-muted)}
+.calc-tag--mono{font-family:var(--font-mono);font-weight:var(--weight-medium)}
+#calc-angle{min-height:44px;margin-left:auto;padding:0 var(--space-2);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-family:var(--font-mono);font-size:var(--text-sm)}
+#calc-angle:hover{background:var(--row-hover)}
+.calc-base-rows{display:flex;flex-direction:column;margin:0 0 var(--space-2);padding:var(--space-1) 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.calc-base-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--space-2);width:100%;min-height:44px;padding:0 var(--space-2);border:0;border-radius:var(--radius-sm);background:transparent;text-align:left}
+.calc-base-row:hover{background:var(--row-hover)}
+.calc-base-label{display:inline-flex;align-items:center;font-size:clamp(12.5px,0.8cqw,16px);font-weight:var(--weight-medium);letter-spacing:.06em;color:var(--text-muted)}
+.calc-base-label::before{content:"";width:6px;height:6px;margin-right:6px;border:1px solid var(--border-strong);border-radius:50%;flex:0 0 auto}
+.calc-base-value{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:clamp(14px,0.95cqw,20px);color:var(--text-muted);text-align:right;white-space:nowrap;overflow-x:auto}
+.calc-base-row[aria-checked="true"]{background:var(--row-selected);box-shadow:inset 3px 0 0 var(--accent)}
+.calc-base-row[aria-checked="true"] .calc-base-label{color:var(--text)}
+.calc-base-row[aria-checked="true"] .calc-base-label::before{background:var(--accent);border-color:var(--accent)}
+.calc-base-row[aria-checked="true"] .calc-base-value{color:var(--text)}
+.calc-expression{margin:0;font-family:var(--font-mono);font-size:clamp(12.5px,0.9cqw,20px);color:var(--text-muted);text-align:right;white-space:nowrap;overflow-x:auto;min-height:18px}
+.calc-result{display:block;margin:var(--space-1) 0 0;font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:clamp(24px,3.6cqw,72px);line-height:1.15;font-weight:var(--weight-medium);letter-spacing:-.02em;text-align:right;white-space:nowrap;overflow-x:auto;min-height:1.2em}
+.calc-result--long{font-size:clamp(18px,2.2cqw,40px);line-height:1.7}
+.calc-result[data-tone="error"]{font-size:clamp(18px,2.4cqw,44px);line-height:1.6;color:var(--danger)}
+.calc-notice{margin:var(--space-2) 0 0;padding-top:var(--space-2);border-top:1px solid var(--border);font-size:var(--text-sm);color:var(--text-muted)}
+
+/* strips */
+.calc-controls{display:contents}
+.calc-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-2)}
+.calc-strip button{min-height:44px;padding:0 var(--space-1);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-muted);font-family:var(--font-mono);font-size:clamp(12.5px,0.9cqw,18px);font-weight:var(--weight-medium)}
+.calc-strip button:hover{background:var(--row-hover);color:var(--text)}
+.calc-fnpad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.calc-fnpad .calc-key{min-height:44px;background:var(--surface-2);font-size:clamp(13px,0.9cqw,18px);color:var(--text)}
+.calc-fnpad .calc-key[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.calc-wordops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2)}
+.calc-wordops button{min-height:44px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:clamp(12.5px,0.9cqw,18px);font-weight:var(--weight-medium)}
+.calc-wordops button:hover{background:var(--row-hover)}
+
+/* keypad */
+.calc-keypad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-2)}
+.calc-keypad[data-cols="6"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+.calc-key{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 var(--space-2);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--font-ui);font-size:clamp(15px,1.05cqw,24px);font-weight:var(--weight-medium);font-variant-numeric:tabular-nums;text-align:center}
+.calc-key:hover{background:var(--row-hover)}
+.calc-key--op{background:var(--surface-2)}
+.calc-key--muted{background:var(--surface-2);color:var(--text-muted)}
+.calc-key--equals{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.calc-key--equals:hover{background:var(--accent)}
+.calc-key:disabled,.calc-key--disabled{background:var(--surface-2);color:var(--text-muted);cursor:not-allowed}
+.calc-key:disabled:hover{background:var(--surface-2)}
+.calc-keypad[data-cols="4"] .calc-key--equals{grid-column:4;grid-row:5/7}
+.calc-keypad[data-cols="6"] .calc-key--equals{grid-column:6;grid-row:4/6}
+.calc-key[aria-colspan="2"]{grid-column:span 2}
+.calc-key.is-focus,.calc-bit.is-focus{outline:2px solid var(--focus-ring);outline-offset:2px}
+
+/* programmer controls */
+.calc-width-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3)}
+.calc-segmented{display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden}
+.calc-segmented button{min-width:44px;min-height:44px;padding:0 var(--space-2);border:0;border-radius:0;background:transparent;color:var(--text-muted);font-size:clamp(12.5px,0.9cqw,18px)}
+.calc-segmented button:hover{background:var(--row-hover);color:var(--text)}
+.calc-segmented button[aria-checked="true"]{background:var(--surface);color:var(--text);font-weight:var(--weight-medium);box-shadow:inset 0 -2px 0 var(--accent)}
+.calc-signed{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:clamp(12.5px,0.9cqw,18px)}
+.calc-signed input{width:16px;height:16px;margin:0}
+
+/* bit ladder */
+.calc-bits{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:1px;margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--border)}
+.calc-bit{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:44px;padding:2px 0;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text)}
+.calc-bit:hover{background:var(--row-hover)}
+.calc-bit-index{font-family:var(--font-mono);font-size:clamp(11px,0.7cqw,14px);color:var(--text-muted);line-height:1}
+.calc-bit-value{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:clamp(12.5px,0.85cqw,18px);line-height:1.2}
+.calc-bit[aria-pressed="true"]{background:var(--accent-soft);border-color:transparent}
+.calc-bit:disabled{background:var(--surface-2);color:var(--text-muted);cursor:not-allowed}
+.calc-bit:disabled:hover{background:var(--surface-2)}
+
+/* history */
+.calc-history{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:var(--space-3);min-width:0}
+.calc-history-head{display:flex;align-items:center;gap:var(--space-2);margin-bottom:var(--space-2)}
+.calc-history-title{margin:0;font-size:var(--text-sm);font-weight:var(--weight-medium);letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
+.calc-history-head .grow{height:1px;background:var(--border)}
+#calc-clear-history{min-height:44px;padding:0 var(--space-2);border:0;background:transparent;color:var(--text-muted);font-size:var(--text-sm)}
+#calc-clear-history:hover{background:var(--row-hover);color:var(--text)}
+.calc-history-list{list-style:none;margin:0;padding:0;overflow-y:auto;display:flex;flex-direction:column;gap:var(--space-1)}
+.calc-history-row{display:block;width:100%;min-height:44px;padding:var(--space-2);border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;text-align:right}
+.calc-history-row:hover{background:var(--row-hover);border-color:var(--border)}
+.calc-history-expr{display:block;font-family:var(--font-mono);font-size:clamp(12.5px,0.85cqw,18px);color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calc-history-value{display:block;font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:clamp(14px,0.95cqw,22px);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* programmer from 1200: pad left, 16 x 4 ladder right, strips in one row
+   (calculator.md 6.6) */
+@container calc (min-width:1280px){
+  #calc-panel[data-mode="programmer"]{container:panel / inline-size;display:grid;grid-template-columns:minmax(0,1fr) minmax(512px,560px);grid-template-rows:auto auto minmax(min-content,1fr);gap:var(--space-2) var(--space-4)}
+  #calc-panel[data-mode="programmer"]>.calc-display{grid-area:1/1/2/3;padding:var(--space-2) var(--space-3)}
+  #calc-panel[data-mode="programmer"]>.calc-controls{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);grid-area:2/1/3/3}
+  #calc-panel[data-mode="programmer"]>.calc-keypad{grid-area:3/1/4/2}
+  #calc-panel[data-mode="programmer"]>.calc-bits{align-content:start;align-self:start;grid-area:3/2/4/3;grid-auto-rows:44px;grid-template-columns:repeat(8,minmax(0,1fr));margin-top:0;padding-top:var(--space-2)}
+  #calc-panel[data-mode="programmer"] .calc-base-rows{flex-direction:row;margin:0;padding:0;gap:var(--space-2)}
+  #calc-panel[data-mode="programmer"] .calc-base-row{flex:1 1 0;width:auto;min-width:0}
+  @container panel (min-width:1422px){#calc-panel[data-mode="programmer"]>.calc-bits{grid-template-columns:repeat(16,minmax(0,1fr))}}
+  @media (max-height:800px){#calc-panel[data-mode="programmer"]>.calc-bits{grid-template-columns:repeat(16,minmax(0,1fr))}}
+}
+
+/* desktop frames are one viewport tall: the keypad absorbs the spare height,
+   the history list is the only scroll region (calculator.md §2.1) */
+.frame--fit{display:flex;flex-direction:column;height:880px}
+.frame--fit .calculator{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;width:100%}
+.frame--fit .calc-tabs{flex:0 0 auto}
+.frame--fit .calc-layout{flex:1 1 auto;align-items:stretch;grid-template-rows:minmax(min-content,1fr)}
+.frame--fit #calc-panel{flex:1 1 auto}
+.frame--fit .calc-display,.frame--fit .calc-strip,.frame--fit .calc-fnpad{flex:0 0 auto}
+.frame--fit .calc-keypad{flex:1 1 auto;grid-auto-rows:minmax(48px,1fr)}
+.frame--fit .calc-history{display:flex;flex-direction:column}
+.frame--fit .calc-history-list{flex:1 1 auto;height:0;max-height:none}
+
+/* 760 and 360: one column, history below the ladder and keypad, pinned to the frame */
+.frame--md .calc-layout,.frame--narrow .calc-layout{grid-template-columns:minmax(0,1fr)}
+.frame--md .calc-main,.frame--narrow .calc-main{width:auto}
+.frame--md .calc-history-list{max-height:240px}
+.frame--narrow .calculator{padding:var(--space-3)}
+.frame--narrow .calc-tab{padding:0 var(--space-2);font-size:var(--text-sm)}
+.frame--narrow .calc-display{padding:var(--space-3)}
+.frame--narrow .calc-result{font-size:28px}
+.frame--narrow .calc-result--long{font-size:16px;line-height:2}
+.frame--narrow .calc-result[data-tone="error"]{font-size:18px}
+.frame--narrow .calc-key{min-height:44px}
+.frame--narrow .calc-keypad{gap:6px}
+.frame--narrow .calc-fnpad{gap:4px}
+.frame--narrow .calc-strip{gap:6px}
+.frame--narrow .calc-strip button{padding:0 2px}
+.frame--narrow .calc-bit{min-height:44px}
+.frame--narrow .calc-bit-index{font-size:10px}
+.frame--narrow .calc-bit-value{font-size:11px}
+.frame--narrow .calc-base-value{font-size:var(--text-sm)}
+.frame--narrow .calc-history{max-width:100%}
+
+@media (max-width:420px){
+  .studio{padding:8px 8px 32px}
+}
+</style>
+</head>
+<body>
+<div class="studio">
+  <header class="studio-head">
+    <div>
+      <p class="eyebrow">Reference mockup — not shipped</p>
+      <h1 class="studio-title">Calculator / /apps/calculator</h1>
+    </div>
+  </header>
+  <p class="studio-note">Eight static frames. Standard and Scientific share one four-column numeric pad, so digits and the <code>=</code> corner never move between them; Scientific adds the 4 × 4 function pad and the angle button. Programmer uses its own five-column pad with the NOT/Lsh/Rsh strip and the 64-cell ladder. Widths: the first two and the Programmer frames span the frame as the page spans the window, with the history aside scaling between 280px and 480px; 760px and 360px are one column with history below. Frames 1 and 2 are drawn at one viewport height (880px), so the keypad stretches to fill the column and the history list is the only scroll region; the Programmer frames are drawn at content height because that mode cannot fit a laptop viewport. Sample values are fixed; the real app computes.</p>
+  <div class="frames">
+    <section>
+      <div class="frame frame--fit">
+        <header class="bar">
+          <a class="back-link" href="#" aria-label="Back to all apps">←</a>
+          <span class="brand-group">
+            <svg class="brand-icon" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" focusable="false"><rect x="2.5" y="1.5" width="13" height="15" rx="2"/><path d="M5 5.5h8M5.5 9h.01M9 9h.01M12.5 9h.01M5.5 12h.01M9 12h.01M12.5 12h.01"/></svg>
+            <h1 class="brand">Calculator</h1>
+          </span>
+          <span class="grow"></span>
+          <button type="button" class="ghost palette-open" aria-label="Open the command palette"><kbd>Ctrl</kbd><kbd>K</kbd></button>
+          <button type="button" class="user-menu-button" aria-haspopup="menu" aria-expanded="false">
+            <span class="user-name">shaowu</span>
+            <svg class="user-menu-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4 6.5 8 10.5 12 6.5"/></svg>
+          </button>
+        </header>
+        <main class="calculator">
+          <div class="calc-tabs" id="calc-tabs" role="tablist" aria-label="Calculator mode">
+            <button type="button" class="calc-tab" id="calc-tab-standard" role="tab" aria-selected="true" aria-controls="calc-panel" data-mode="standard" tabindex="0">Standard</button>
+            <button type="button" class="calc-tab" id="calc-tab-scientific" role="tab" aria-selected="false" aria-controls="calc-panel" data-mode="scientific" tabindex="-1">Scientific</button>
+            <button type="button" class="calc-tab" id="calc-tab-programmer" role="tab" aria-selected="false" aria-controls="calc-panel" data-mode="programmer" tabindex="-1">Programmer</button>
+          </div>
+          <div class="calc-layout">
+            <section class="calc-main" aria-label="Standard calculator">
+              <div id="calc-panel" role="tabpanel" aria-labelledby="calc-tab-standard" data-mode="standard">
+                <div class="calc-display">
+                  <div class="calc-display-head">
+                    <span class="calc-tag calc-tag--mono" id="calc-memory-marker">M</span>
+                  </div>
+                  <p class="calc-expression" id="calc-expression" aria-label="Expression">12 × 8 =</p>
+                  <output class="calc-result" id="calc-result" aria-label="Result" aria-live="off">96</output>
+                </div>
+                <div class="calc-controls">
+                <div class="calc-strip" role="group" aria-label="Memory">
+                  <button type="button" data-key="mc" tabindex="-1">MC</button>
+                  <button type="button" data-key="mr" tabindex="-1">MR</button>
+                  <button type="button" data-key="m+" tabindex="-1">M+</button>
+                  <button type="button" data-key="m-" tabindex="-1">M−</button>
+                  <button type="button" data-key="ms" tabindex="-1">MS</button>
+                </div>
+                <div class="calc-keypad" id="calc-keypad" role="group" aria-label="Keys" data-cols="4">
+                  <button type="button" class="calc-key calc-key--muted" data-key="clear" aria-label="Clear" tabindex="-1">C</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="clear-entry" aria-label="Clear entry" tabindex="-1">CE</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="backspace" aria-label="Backspace" tabindex="-1">⌫</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="divide" aria-label="Divide" tabindex="-1">÷</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="percent" aria-label="Percent" tabindex="-1">%</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="negate" aria-label="Change sign" tabindex="-1">±</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="ans" tabindex="-1">Ans</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="multiply" aria-label="Multiply" tabindex="-1">×</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-7" tabindex="-1">7</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-8" tabindex="-1">8</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-9" tabindex="-1">9</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="subtract" aria-label="Subtract" tabindex="-1">−</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-4" tabindex="-1">4</button>
+                  <button type="button" class="calc-key calc-key--digit is-focus" data-key="digit-5" tabindex="0">5</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-6" tabindex="-1">6</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="add" aria-label="Add" tabindex="-1">+</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-1" tabindex="-1">1</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-2" tabindex="-1">2</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-3" tabindex="-1">3</button>
+                  <button type="button" class="calc-key calc-key--equals" data-key="equals" data-span="2" aria-rowspan="2" aria-label="Equals" tabindex="-1">=</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-0" data-span="2" aria-colspan="2" tabindex="-1">0</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="decimal" aria-label="Decimal point" tabindex="-1">.</button>
+                </div>
+              </div>
+              <p class="calc-announcer sr-only" id="calc-announcer" role="status" aria-live="polite" aria-atomic="true">12 × 8 = 96</p>
+            </section>
+            <aside class="calc-history" aria-labelledby="calc-history-title">
+              <div class="calc-history-head">
+                <h2 class="calc-history-title" id="calc-history-title">History</h2>
+                <span class="grow" aria-hidden="true"></span>
+                <button type="button" class="ghost" id="calc-clear-history">Clear history</button>
+              </div>
+              <ol class="calc-history-list" id="calc-history">
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 75 from 240 ÷ 3.2"><span class="calc-history-expr">240 ÷ 3.2</span><span class="calc-history-value">75</span></button></li>
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 6 from 75 × 0.08"><span class="calc-history-expr">75 × 0.08</span><span class="calc-history-value">6</span></button></li>
+                <li><button type="button" class="calc-history-row" aria-label="Use the result −3.25 from 6 − 9.25"><span class="calc-history-expr">6 − 9.25</span><span class="calc-history-value">−3.25</span></button></li>
+              </ol>
+            </aside>
+          </div>
+        </main>
+      </div>
+      <p class="caption"><strong>1 — Standard, full width, one viewport tall.</strong> One 4 × 6 pad: <span class="mono">=</span> spans rows 5–6 in the last column, and <span class="mono">0</span> spans columns 1–2 with <span class="mono">.</span> in column 3. The 44px memory strip sits above it. The pad takes the height the display and the strip leave, so its rows are about 76px here and never below 48px; the history aside is as tall as the column and its list scrolls on its own. History is a permanent aside, 280-480px depending on width, newest first, three rows. The ring is drawn on <span class="mono">5</span> as the pad's single tab stop.</p>
+    </section>
+    <section>
+      <div class="frame frame--fit">
+        <header class="bar">
+          <a class="back-link" href="#" aria-label="Back to all apps">←</a>
+          <span class="brand-group">
+            <svg class="brand-icon" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" focusable="false"><rect x="2.5" y="1.5" width="13" height="15" rx="2"/><path d="M5 5.5h8M5.5 9h.01M9 9h.01M12.5 9h.01M5.5 12h.01M9 12h.01M12.5 12h.01"/></svg>
+            <h1 class="brand">Calculator</h1>
+          </span>
+          <span class="grow"></span>
+          <button type="button" class="ghost palette-open" aria-label="Open the command palette"><kbd>Ctrl</kbd><kbd>K</kbd></button>
+          <button type="button" class="user-menu-button" aria-haspopup="menu" aria-expanded="false">
+            <span class="user-name">shaowu</span>
+            <svg class="user-menu-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4 6.5 8 10.5 12 6.5"/></svg>
+          </button>
+        </header>
+        <main class="calculator">
+          <div class="calc-tabs" id="calc-tabs" role="tablist" aria-label="Calculator mode">
+            <button type="button" class="calc-tab" id="calc-tab-standard" role="tab" aria-selected="false" aria-controls="calc-panel" data-mode="standard" tabindex="-1">Standard</button>
+            <button type="button" class="calc-tab" id="calc-tab-scientific" role="tab" aria-selected="true" aria-controls="calc-panel" data-mode="scientific" tabindex="0">Scientific</button>
+            <button type="button" class="calc-tab" id="calc-tab-programmer" role="tab" aria-selected="false" aria-controls="calc-panel" data-mode="programmer" tabindex="-1">Programmer</button>
+          </div>
+          <div class="calc-layout">
+            <section class="calc-main" aria-label="Scientific calculator">
+              <div id="calc-panel" role="tabpanel" aria-labelledby="calc-tab-scientific" data-mode="scientific">
+                <div class="calc-display">
+                  <div class="calc-display-head">
+                    <button type="button" id="calc-angle" aria-label="Angle unit: degrees. Switch to radians.">DEG</button>
+                  </div>
+                  <p class="calc-expression" id="calc-expression" aria-label="Expression">1.234567890123456 × 10^21 =</p>
+                  <output class="calc-result calc-result--long" id="calc-result" aria-label="Result" aria-live="off">1.234567890123456e+21</output>
+                </div>
+                <div class="calc-strip" role="group" aria-label="Memory">
+                  <button type="button" data-key="mc" tabindex="-1">MC</button>
+                  <button type="button" data-key="mr" tabindex="-1">MR</button>
+                  <button type="button" data-key="m+" tabindex="-1">M+</button>
+                  <button type="button" data-key="m-" tabindex="-1">M−</button>
+                  <button type="button" data-key="ms" tabindex="-1">MS</button>
+                </div>
+                <div class="calc-fnpad" id="calc-fnpad" role="group" aria-label="Scientific functions" data-cols="4">
+                  <button type="button" class="calc-key calc-key--op" data-key="inv" aria-pressed="false" tabindex="-1">2nd</button>
+                  <button type="button" class="calc-key calc-key--op is-focus" data-key="sin" aria-label="Sine" tabindex="0">sin</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="cos" aria-label="Cosine" tabindex="-1">cos</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="tan" aria-label="Tangent" tabindex="-1">tan</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="ln" aria-label="Natural logarithm" tabindex="-1">ln</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="log10" aria-label="Common logarithm" tabindex="-1">log₁₀</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="square" aria-label="Square" tabindex="-1">x²</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="power" aria-label="Power" tabindex="-1">x^y</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="sqrt" aria-label="Square root" tabindex="-1">√</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="reciprocal" aria-label="Reciprocal" tabindex="-1">1/x</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="factorial" aria-label="Factorial" tabindex="-1">n!</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="pi" aria-label="Pi" tabindex="-1">π</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="const-e" aria-label="Euler's number" tabindex="-1">e</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="exp" aria-label="Exponent" tabindex="-1">EXP</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="paren-open" aria-label="Open bracket" tabindex="-1">(</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="paren-close" aria-label="Close bracket" tabindex="-1">)</button>
+                </div>
+                <div class="calc-keypad" id="calc-keypad" role="group" aria-label="Keys" data-cols="4">
+                  <button type="button" class="calc-key calc-key--muted" data-key="clear" aria-label="Clear" tabindex="-1">C</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="clear-entry" aria-label="Clear entry" tabindex="-1">CE</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="backspace" aria-label="Backspace" tabindex="-1">⌫</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="divide" aria-label="Divide" tabindex="-1">÷</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="percent" aria-label="Percent" tabindex="-1">%</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="negate" aria-label="Change sign" tabindex="-1">±</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="ans" tabindex="-1">Ans</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="multiply" aria-label="Multiply" tabindex="-1">×</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-7" tabindex="-1">7</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-8" tabindex="-1">8</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-9" tabindex="-1">9</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="subtract" aria-label="Subtract" tabindex="-1">−</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-4" tabindex="-1">4</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-5" tabindex="0">5</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-6" tabindex="-1">6</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="add" aria-label="Add" tabindex="-1">+</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-1" tabindex="-1">1</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-2" tabindex="-1">2</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-3" tabindex="-1">3</button>
+                  <button type="button" class="calc-key calc-key--equals" data-key="equals" data-span="2" aria-rowspan="2" aria-label="Equals" tabindex="-1">=</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-0" data-span="2" aria-colspan="2" tabindex="-1">0</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="decimal" aria-label="Decimal point" tabindex="-1">.</button>
+                </div>
+              </div>
+              <p class="calc-announcer sr-only" id="calc-announcer" role="status" aria-live="polite" aria-atomic="true">1.234567890123456 × 10^21 = 1.234567890123456e+21</p>
+            </section>
+            <aside class="calc-history" aria-labelledby="calc-history-title">
+              <div class="calc-history-head">
+                <h2 class="calc-history-title" id="calc-history-title">History</h2>
+                <span class="grow" aria-hidden="true"></span>
+                <button type="button" class="ghost" id="calc-clear-history">Clear history</button>
+              </div>
+              <ol class="calc-history-list" id="calc-history">
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 1.414213562373095 from √2"><span class="calc-history-expr">√2</span><span class="calc-history-value">1.414213562373095</span></button></li>
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 1307674368000 from 15!"><span class="calc-history-expr">15!</span><span class="calc-history-value">1307674368000</span></button></li>
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 0.6931471805599453 from ln 2"><span class="calc-history-expr">ln 2</span><span class="calc-history-value">0.6931471805599453</span></button></li>
+              </ol>
+            </aside>
+          </div>
+        </main>
+      </div>
+      <p class="caption"><strong>2 — Scientific, full width, one viewport tall.</strong> The same 4 × 6 numeric pad as Standard, so no digit moves; the 4 × 4 function pad is added above it and aligns to the same left and right edges. The function pad takes 212px from the column, so here the key rows sit at their 48px floor and the pad still reaches the bottom of the viewport. <span class="mono">2nd</span> is an <span class="mono">aria-pressed</span> toggle; the angle unit is the <span class="mono">#calc-angle</span> button in the display head, not a key or a tab. The 22-character exponential result fits on one line.</p>
+    </section>
+    <section>
+      <div class="frame frame--md">
+        <header class="bar">
+          <a class="back-link" href="#" aria-label="Back to all apps">←</a>
+          <span class="brand-group">
+            <svg class="brand-icon" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" focusable="false"><rect x="2.5" y="1.5" width="13" height="15" rx="2"/><path d="M5 5.5h8M5.5 9h.01M9 9h.01M12.5 9h.01M5.5 12h.01M9 12h.01M12.5 12h.01"/></svg>
+            <h1 class="brand">Calculator</h1>
+          </span>
+          <span class="grow"></span>
+          <button type="button" class="ghost palette-open" aria-label="Open the command palette"><kbd>Ctrl</kbd><kbd>K</kbd></button>
+          <button type="button" class="user-menu-button" aria-haspopup="menu" aria-expanded="false">
+            <span class="user-name">shaowu</span>
+            <svg class="user-menu-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4 6.5 8 10.5 12 6.5"/></svg>
+          </button>
+        </header>
+        <main class="calculator">
+          <div class="calc-tabs" id="calc-tabs" role="tablist" aria-label="Calculator mode">
+            <button type="button" class="calc-tab" id="calc-tab-standard" role="tab" aria-selected="false" aria-controls="calc-panel" data-mode="standard" tabindex="-1">Standard</button>
+            <button type="button" class="calc-tab" id="calc-tab-scientific" role="tab" aria-selected="true" aria-controls="calc-panel" data-mode="scientific" tabindex="0">Scientific</button>
+            <button type="button" class="calc-tab" id="calc-tab-programmer" role="tab" aria-selected="false" aria-controls="calc-panel" data-mode="programmer" tabindex="-1">Programmer</button>
+          </div>
+          <div class="calc-layout">
+            <section class="calc-main" aria-label="Scientific calculator">
+              <div id="calc-panel" role="tabpanel" aria-labelledby="calc-tab-scientific" data-mode="scientific">
+                <div class="calc-display">
+                  <div class="calc-display-head">
+                    <button type="button" id="calc-angle" aria-label="Angle unit: degrees. Switch to radians.">DEG</button>
+                  </div>
+                  <p class="calc-expression" id="calc-expression" aria-label="Expression">1.234567890123456 × 10^21 =</p>
+                  <output class="calc-result calc-result--long" id="calc-result" aria-label="Result" aria-live="off">1.234567890123456e+21</output>
+                </div>
+                <div class="calc-strip" role="group" aria-label="Memory">
+                  <button type="button" data-key="mc" tabindex="-1">MC</button>
+                  <button type="button" data-key="mr" tabindex="-1">MR</button>
+                  <button type="button" data-key="m+" tabindex="-1">M+</button>
+                  <button type="button" data-key="m-" tabindex="-1">M−</button>
+                  <button type="button" data-key="ms" tabindex="-1">MS</button>
+                </div>
+                <div class="calc-fnpad" id="calc-fnpad" role="group" aria-label="Scientific functions" data-cols="4">
+                  <button type="button" class="calc-key calc-key--op" data-key="inv" aria-pressed="false" tabindex="-1">2nd</button>
+                  <button type="button" class="calc-key calc-key--op is-focus" data-key="sin" aria-label="Sine" tabindex="0">sin</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="cos" aria-label="Cosine" tabindex="-1">cos</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="tan" aria-label="Tangent" tabindex="-1">tan</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="ln" aria-label="Natural logarithm" tabindex="-1">ln</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="log10" aria-label="Common logarithm" tabindex="-1">log₁₀</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="square" aria-label="Square" tabindex="-1">x²</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="power" aria-label="Power" tabindex="-1">x^y</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="sqrt" aria-label="Square root" tabindex="-1">√</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="reciprocal" aria-label="Reciprocal" tabindex="-1">1/x</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="factorial" aria-label="Factorial" tabindex="-1">n!</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="pi" aria-label="Pi" tabindex="-1">π</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="const-e" aria-label="Euler's number" tabindex="-1">e</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="exp" aria-label="Exponent" tabindex="-1">EXP</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="paren-open" aria-label="Open bracket" tabindex="-1">(</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="paren-close" aria-label="Close bracket" tabindex="-1">)</button>
+                </div>
+                <div class="calc-keypad" id="calc-keypad" role="group" aria-label="Keys" data-cols="4">
+                  <button type="button" class="calc-key calc-key--muted" data-key="clear" aria-label="Clear" tabindex="-1">C</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="clear-entry" aria-label="Clear entry" tabindex="-1">CE</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="backspace" aria-label="Backspace" tabindex="-1">⌫</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="divide" aria-label="Divide" tabindex="-1">÷</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="percent" aria-label="Percent" tabindex="-1">%</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="negate" aria-label="Change sign" tabindex="-1">±</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="ans" tabindex="-1">Ans</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="multiply" aria-label="Multiply" tabindex="-1">×</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-7" tabindex="-1">7</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-8" tabindex="-1">8</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-9" tabindex="-1">9</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="subtract" aria-label="Subtract" tabindex="-1">−</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-4" tabindex="-1">4</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-5" tabindex="0">5</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-6" tabindex="-1">6</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="add" aria-label="Add" tabindex="-1">+</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-1" tabindex="-1">1</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-2" tabindex="-1">2</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-3" tabindex="-1">3</button>
+                  <button type="button" class="calc-key calc-key--equals" data-key="equals" data-span="2" aria-rowspan="2" aria-label="Equals" tabindex="-1">=</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-0" data-span="2" aria-colspan="2" tabindex="-1">0</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="decimal" aria-label="Decimal point" tabindex="-1">.</button>
+                </div>
+              </div>
+              <p class="calc-announcer sr-only" id="calc-announcer" role="status" aria-live="polite" aria-atomic="true">1.234567890123456 × 10^21 = 1.234567890123456e+21</p>
+            </section>
+            <aside class="calc-history" aria-labelledby="calc-history-title">
+              <div class="calc-history-head">
+                <h2 class="calc-history-title" id="calc-history-title">History</h2>
+                <span class="grow" aria-hidden="true"></span>
+                <button type="button" class="ghost" id="calc-clear-history">Clear history</button>
+              </div>
+              <ol class="calc-history-list" id="calc-history">
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 1.414213562373095 from √2"><span class="calc-history-expr">√2</span><span class="calc-history-value">1.414213562373095</span></button></li>
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 1307674368000 from 15!"><span class="calc-history-expr">15!</span><span class="calc-history-value">1307674368000</span></button></li>
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 0.6931471805599453 from ln 2"><span class="calc-history-expr">ln 2</span><span class="calc-history-value">0.6931471805599453</span></button></li>
+              </ol>
+            </aside>
+          </div>
+        </main>
+      </div>
+      <p class="caption"><strong>3 — Scientific, 760px.</strong> Below 1000px the layout is one column: the history aside drops under the keypad and its list caps at 240px. The function pad and the numeric pad keep their columns and only shrink; keys stay at least 44px tall.</p>
+    </section>
+    <section>
+      <div class="frame frame--narrow">
+        <header class="bar">
+          <a class="back-link" href="#" aria-label="Back to all apps">←</a>
+          <span class="brand-group">
+            <svg class="brand-icon" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" focusable="false"><rect x="2.5" y="1.5" width="13" height="15" rx="2"/><path d="M5 5.5h8M5.5 9h.01M9 9h.01M12.5 9h.01M5.5 12h.01M9 12h.01M12.5 12h.01"/></svg>
+            <h1 class="brand">Calculator</h1>
+          </span>
+          <span class="grow"></span>
+          <button type="button" class="ghost palette-open" aria-label="Open the command palette"><kbd>Ctrl</kbd><kbd>K</kbd></button>
+          <button type="button" class="user-menu-button" aria-haspopup="menu" aria-expanded="false">
+            <span class="user-name">shaowu</span>
+            <svg class="user-menu-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4 6.5 8 10.5 12 6.5"/></svg>
+          </button>
+        </header>
+        <main class="calculator">
+          <div class="calc-tabs" id="calc-tabs" role="tablist" aria-label="Calculator mode">
+            <button type="button" class="calc-tab" id="calc-tab-standard" role="tab" aria-selected="false" aria-controls="calc-panel" data-mode="standard" tabindex="-1">Standard</button>
+            <button type="button" class="calc-tab" id="calc-tab-scientific" role="tab" aria-selected="true" aria-controls="calc-panel" data-mode="scientific" tabindex="0">Scientific</button>
+            <button type="button" class="calc-tab" id="calc-tab-programmer" role="tab" aria-selected="false" aria-controls="calc-panel" data-mode="programmer" tabindex="-1">Programmer</button>
+          </div>
+          <div class="calc-layout">
+            <section class="calc-main" aria-label="Scientific calculator">
+              <div id="calc-panel" role="tabpanel" aria-labelledby="calc-tab-scientific" data-mode="scientific">
+                <div class="calc-display">
+                  <div class="calc-display-head">
+                    <button type="button" id="calc-angle" aria-label="Angle unit: degrees. Switch to radians.">DEG</button>
+                  </div>
+                  <p class="calc-expression" id="calc-expression" aria-label="Expression">1.234567890123456 × 10^21 =</p>
+                  <output class="calc-result calc-result--long" id="calc-result" aria-label="Result" aria-live="off">1.234567890123456e+21</output>
+                </div>
+                <div class="calc-strip" role="group" aria-label="Memory">
+                  <button type="button" data-key="mc" tabindex="-1">MC</button>
+                  <button type="button" data-key="mr" tabindex="-1">MR</button>
+                  <button type="button" data-key="m+" tabindex="-1">M+</button>
+                  <button type="button" data-key="m-" tabindex="-1">M−</button>
+                  <button type="button" data-key="ms" tabindex="-1">MS</button>
+                </div>
+                <div class="calc-fnpad" id="calc-fnpad" role="group" aria-label="Scientific functions" data-cols="4">
+                  <button type="button" class="calc-key calc-key--op" data-key="inv" aria-pressed="false" tabindex="-1">2nd</button>
+                  <button type="button" class="calc-key calc-key--op is-focus" data-key="sin" aria-label="Sine" tabindex="0">sin</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="cos" aria-label="Cosine" tabindex="-1">cos</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="tan" aria-label="Tangent" tabindex="-1">tan</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="ln" aria-label="Natural logarithm" tabindex="-1">ln</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="log10" aria-label="Common logarithm" tabindex="-1">log₁₀</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="square" aria-label="Square" tabindex="-1">x²</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="power" aria-label="Power" tabindex="-1">x^y</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="sqrt" aria-label="Square root" tabindex="-1">√</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="reciprocal" aria-label="Reciprocal" tabindex="-1">1/x</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="factorial" aria-label="Factorial" tabindex="-1">n!</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="pi" aria-label="Pi" tabindex="-1">π</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="const-e" aria-label="Euler's number" tabindex="-1">e</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="exp" aria-label="Exponent" tabindex="-1">EXP</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="paren-open" aria-label="Open bracket" tabindex="-1">(</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="paren-close" aria-label="Close bracket" tabindex="-1">)</button>
+                </div>
+                <div class="calc-keypad" id="calc-keypad" role="group" aria-label="Keys" data-cols="4">
+                  <button type="button" class="calc-key calc-key--muted" data-key="clear" aria-label="Clear" tabindex="-1">C</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="clear-entry" aria-label="Clear entry" tabindex="-1">CE</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="backspace" aria-label="Backspace" tabindex="-1">⌫</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="divide" aria-label="Divide" tabindex="-1">÷</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="percent" aria-label="Percent" tabindex="-1">%</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="negate" aria-label="Change sign" tabindex="-1">±</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="ans" tabindex="-1">Ans</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="multiply" aria-label="Multiply" tabindex="-1">×</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-7" tabindex="-1">7</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-8" tabindex="-1">8</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-9" tabindex="-1">9</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="subtract" aria-label="Subtract" tabindex="-1">−</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-4" tabindex="-1">4</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-5" tabindex="0">5</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-6" tabindex="-1">6</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="add" aria-label="Add" tabindex="-1">+</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-1" tabindex="-1">1</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-2" tabindex="-1">2</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-3" tabindex="-1">3</button>
+                  <button type="button" class="calc-key calc-key--equals" data-key="equals" data-span="2" aria-rowspan="2" aria-label="Equals" tabindex="-1">=</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-0" data-span="2" aria-colspan="2" tabindex="-1">0</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="decimal" aria-label="Decimal point" tabindex="-1">.</button>
+                </div>
+              </div>
+              <p class="calc-announcer sr-only" id="calc-announcer" role="status" aria-live="polite" aria-atomic="true">1.234567890123456 × 10^21 = 1.234567890123456e+21</p>
+            </section>
+            <aside class="calc-history" aria-labelledby="calc-history-title">
+              <div class="calc-history-head">
+                <h2 class="calc-history-title" id="calc-history-title">History</h2>
+                <span class="grow" aria-hidden="true"></span>
+                <button type="button" class="ghost" id="calc-clear-history">Clear history</button>
+              </div>
+              <ol class="calc-history-list" id="calc-history">
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 1.414213562373095 from √2"><span class="calc-history-expr">√2</span><span class="calc-history-value">1.414213562373095</span></button></li>
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 1307674368000 from 15!"><span class="calc-history-expr">15!</span><span class="calc-history-value">1307674368000</span></button></li>
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 0.6931471805599453 from ln 2"><span class="calc-history-expr">ln 2</span><span class="calc-history-value">0.6931471805599453</span></button></li>
+              </ol>
+            </aside>
+          </div>
+        </main>
+      </div>
+      <p class="caption"><strong>4 — Scientific, 360px.</strong> One column, no page-level horizontal scroll. Six function columns come to 52px wide keys and every key stays at least 44 × 44. The result drops to 28px and the 16-significant-digit exponential still prints on one line; history sits below the keypad.</p>
+    </section>
+    <section>
+      <div class="frame">
+        <header class="bar">
+          <a class="back-link" href="#" aria-label="Back to all apps">←</a>
+          <span class="brand-group">
+            <svg class="brand-icon" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" focusable="false"><rect x="2.5" y="1.5" width="13" height="15" rx="2"/><path d="M5 5.5h8M5.5 9h.01M9 9h.01M12.5 9h.01M5.5 12h.01M9 12h.01M12.5 12h.01"/></svg>
+            <h1 class="brand">Calculator</h1>
+          </span>
+          <span class="grow"></span>
+          <button type="button" class="ghost palette-open" aria-label="Open the command palette"><kbd>Ctrl</kbd><kbd>K</kbd></button>
+          <button type="button" class="user-menu-button" aria-haspopup="menu" aria-expanded="false">
+            <span class="user-name">shaowu</span>
+            <svg class="user-menu-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4 6.5 8 10.5 12 6.5"/></svg>
+          </button>
+        </header>
+        <main class="calculator">
+          <div class="calc-tabs" id="calc-tabs" role="tablist" aria-label="Calculator mode">
+            <button type="button" class="calc-tab" id="calc-tab-standard" role="tab" aria-selected="false" aria-controls="calc-panel" data-mode="standard" tabindex="-1">Standard</button>
+            <button type="button" class="calc-tab" id="calc-tab-scientific" role="tab" aria-selected="false" aria-controls="calc-panel" data-mode="scientific" tabindex="-1">Scientific</button>
+            <button type="button" class="calc-tab" id="calc-tab-programmer" role="tab" aria-selected="true" aria-controls="calc-panel" data-mode="programmer" tabindex="0">Programmer</button>
+          </div>
+          <div class="calc-layout">
+            <section class="calc-main" aria-label="Programmer calculator">
+              <div id="calc-panel" role="tabpanel" aria-labelledby="calc-tab-programmer" data-mode="programmer">
+                <div class="calc-display">
+                  <div class="calc-display-head">
+                    <span class="calc-tag" id="calc-width">DWORD · unsigned</span>
+                  </div>
+                <div class="calc-base-rows" id="calc-base-rows" role="radiogroup" aria-label="Input base">
+                  <button type="button" class="calc-base-row" id="calc-base-row-hex" role="radio" aria-checked="false" data-base="hex" tabindex="-1">
+                    <span class="calc-base-label">HEX</span>
+                    <span class="calc-base-value" id="calc-base-hex">C0FFEE</span>
+                  </button>
+                  <button type="button" class="calc-base-row" id="calc-base-row-dec" role="radio" aria-checked="false" data-base="dec" tabindex="-1">
+                    <span class="calc-base-label">DEC</span>
+                    <span class="calc-base-value" id="calc-base-dec">12648430</span>
+                  </button>
+                  <button type="button" class="calc-base-row" id="calc-base-row-oct" role="radio" aria-checked="false" data-base="oct" tabindex="-1">
+                    <span class="calc-base-label">OCT</span>
+                    <span class="calc-base-value" id="calc-base-oct">60177756</span>
+                  </button>
+                  <button type="button" class="calc-base-row" id="calc-base-row-bin" role="radio" aria-checked="false" data-base="bin" tabindex="-1">
+                    <span class="calc-base-label">BIN</span>
+                    <span class="calc-base-value" id="calc-base-bin">00000000 11000000 11111111 11101110</span>
+                  </button>
+                </div>
+                  <p class="calc-expression" id="calc-expression" aria-label="Expression">0xC0FFEE</p>
+                  <output class="calc-result " id="calc-result" aria-label="Result" aria-live="off">C0FFEE</output>
+                </div>
+                <div class="calc-controls">
+                  <div class="calc-strip" role="group" aria-label="Memory">
+                    <button type="button" data-key="mc" tabindex="-1">MC</button>
+                    <button type="button" data-key="mr" tabindex="-1">MR</button>
+                    <button type="button" data-key="m+" tabindex="-1">M+</button>
+                    <button type="button" data-key="m-" tabindex="-1">M−</button>
+                    <button type="button" data-key="ms" tabindex="-1">MS</button>
+                  </div>
+                  <div class="calc-width-row">
+                    <div class="calc-segmented" role="radiogroup" aria-label="Word size">
+                      <button type="button" role="radio" aria-checked="false" data-width="8" id="calc-width-byte" aria-label="8-bit width (BYTE)" tabindex="-1">BYTE</button>
+                      <button type="button" role="radio" aria-checked="false" data-width="16" id="calc-width-word" aria-label="16-bit width (WORD)" tabindex="-1">WORD</button>
+                      <button type="button" role="radio" aria-checked="true" data-width="32" id="calc-width-dword" aria-label="32-bit width (DWORD)" tabindex="0">DWORD</button>
+                      <button type="button" role="radio" aria-checked="false" data-width="64" id="calc-width-qword" aria-label="64-bit width (QWORD)" tabindex="-1">QWORD</button>
+                    </div>
+                    <label class="calc-signed"><input type="checkbox" id="calc-signed"> Signed values</label>
+                  </div>
+                  <div class="calc-wordops" id="calc-wordops" role="group" aria-label="Bit operations">
+                    <button type="button" data-key="not" aria-label="NOT" tabindex="-1">NOT</button>
+                    <button type="button" data-key="lsh" aria-label="Left shift" tabindex="-1">Lsh</button>
+                    <button type="button" data-key="rsh" aria-label="Right shift" tabindex="-1">Rsh</button>
+                  </div>
+                </div>
+                <div class="calc-keypad" id="calc-keypad" role="group" aria-label="Keys" data-cols="6">
+                  <button type="button" class="calc-key calc-key--digit" data-key="hex-a" tabindex="-1">A</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="hex-b" tabindex="-1">B</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="hex-c" tabindex="-1">C</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="hex-d" tabindex="-1">D</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="hex-e" tabindex="-1">E</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="hex-f" tabindex="-1">F</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-7" tabindex="-1">7</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-8" tabindex="-1">8</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-9" tabindex="-1">9</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="clear-entry" aria-label="Clear entry" tabindex="-1">CE</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="clear" aria-label="Clear" tabindex="-1">C</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="backspace" aria-label="Backspace" tabindex="-1">⌫</button>
+                  <button type="button" class="calc-key calc-key--digit is-focus" data-key="digit-4" tabindex="0">4</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-5" tabindex="-1">5</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-6" tabindex="-1">6</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="divide" aria-label="Divide" tabindex="-1">÷</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="multiply" aria-label="Multiply" tabindex="-1">×</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="mod" aria-label="Modulo" tabindex="-1">Mod</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-1" tabindex="-1">1</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-2" tabindex="-1">2</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-3" tabindex="-1">3</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="subtract" aria-label="Subtract" tabindex="-1">−</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="add" aria-label="Add" tabindex="-1">+</button>
+                  <button type="button" class="calc-key calc-key--equals" data-key="equals" data-span="2" aria-rowspan="2" aria-label="Equals" tabindex="-1">=</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-0" tabindex="-1">0</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="negate" aria-label="Change sign" tabindex="-1">±</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="and" aria-label="Bitwise AND" tabindex="-1">AND</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="or" aria-label="Bitwise OR" tabindex="-1">OR</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="xor" aria-label="Bitwise XOR" tabindex="-1">XOR</button>
+                </div>
+                <div class="calc-bits" id="calc-bits" role="group" aria-label="Bits">
+                  <button type="button" class="calc-bit" data-bit="63" aria-pressed="false" aria-label="Bit 63" disabled aria-disabled="true"><span class="calc-bit-index">63</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="62" aria-pressed="false" aria-label="Bit 62" disabled aria-disabled="true"><span class="calc-bit-index">62</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="61" aria-pressed="false" aria-label="Bit 61" disabled aria-disabled="true"><span class="calc-bit-index">61</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="60" aria-pressed="false" aria-label="Bit 60" disabled aria-disabled="true"><span class="calc-bit-index">60</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="59" aria-pressed="false" aria-label="Bit 59" disabled aria-disabled="true"><span class="calc-bit-index">59</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="58" aria-pressed="false" aria-label="Bit 58" disabled aria-disabled="true"><span class="calc-bit-index">58</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="57" aria-pressed="false" aria-label="Bit 57" disabled aria-disabled="true"><span class="calc-bit-index">57</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="56" aria-pressed="false" aria-label="Bit 56" disabled aria-disabled="true"><span class="calc-bit-index">56</span><span class="calc-bit-value">0</span></button>
+                  <button type="button" class="calc-bit" data-bit="55" aria-pressed="false" aria-label="Bit 55" disabled aria-disabled="true"><span class="calc-bit-index">55</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="54" aria-pressed="false" aria-label="Bit 54" disabled aria-disabled="true"><span class="calc-bit-index">54</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="53" aria-pressed="false" aria-label="Bit 53" disabled aria-disabled="true"><span class="calc-bit-index">53</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="52" aria-pressed="false" aria-label="Bit 52" disabled aria-disabled="true"><span class="calc-bit-index">52</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="51" aria-pressed="false" aria-label="Bit 51" disabled aria-disabled="true"><span class="calc-bit-index">51</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="50" aria-pressed="false" aria-label="Bit 50" disabled aria-disabled="true"><span class="calc-bit-index">50</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="49" aria-pressed="false" aria-label="Bit 49" disabled aria-disabled="true"><span class="calc-bit-index">49</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="48" aria-pressed="false" aria-label="Bit 48" disabled aria-disabled="true"><span class="calc-bit-index">48</span><span class="calc-bit-value">0</span></button>
+                  <button type="button" class="calc-bit" data-bit="47" aria-pressed="false" aria-label="Bit 47" disabled aria-disabled="true"><span class="calc-bit-index">47</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="46" aria-pressed="false" aria-label="Bit 46" disabled aria-disabled="true"><span class="calc-bit-index">46</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="45" aria-pressed="false" aria-label="Bit 45" disabled aria-disabled="true"><span class="calc-bit-index">45</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="44" aria-pressed="false" aria-label="Bit 44" disabled aria-disabled="true"><span class="calc-bit-index">44</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="43" aria-pressed="false" aria-label="Bit 43" disabled aria-disabled="true"><span class="calc-bit-index">43</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="42" aria-pressed="false" aria-label="Bit 42" disabled aria-disabled="true"><span class="calc-bit-index">42</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="41" aria-pressed="false" aria-label="Bit 41" disabled aria-disabled="true"><span class="calc-bit-index">41</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="40" aria-pressed="false" aria-label="Bit 40" disabled aria-disabled="true"><span class="calc-bit-index">40</span><span class="calc-bit-value">0</span></button>
+                  <button type="button" class="calc-bit" data-bit="39" aria-pressed="false" aria-label="Bit 39" disabled aria-disabled="true"><span class="calc-bit-index">39</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="38" aria-pressed="false" aria-label="Bit 38" disabled aria-disabled="true"><span class="calc-bit-index">38</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="37" aria-pressed="false" aria-label="Bit 37" disabled aria-disabled="true"><span class="calc-bit-index">37</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="36" aria-pressed="false" aria-label="Bit 36" disabled aria-disabled="true"><span class="calc-bit-index">36</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="35" aria-pressed="false" aria-label="Bit 35" disabled aria-disabled="true"><span class="calc-bit-index">35</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="34" aria-pressed="false" aria-label="Bit 34" disabled aria-disabled="true"><span class="calc-bit-index">34</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="33" aria-pressed="false" aria-label="Bit 33" disabled aria-disabled="true"><span class="calc-bit-index">33</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="32" aria-pressed="false" aria-label="Bit 32" disabled aria-disabled="true"><span class="calc-bit-index">32</span><span class="calc-bit-value">0</span></button>
+                  <button type="button" class="calc-bit" data-bit="31" aria-pressed="false" aria-label="Bit 31"><span class="calc-bit-index">31</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="30" aria-pressed="false" aria-label="Bit 30"><span class="calc-bit-index">30</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="29" aria-pressed="false" aria-label="Bit 29"><span class="calc-bit-index">29</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="28" aria-pressed="false" aria-label="Bit 28"><span class="calc-bit-index">28</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="27" aria-pressed="false" aria-label="Bit 27"><span class="calc-bit-index">27</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="26" aria-pressed="false" aria-label="Bit 26"><span class="calc-bit-index">26</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="25" aria-pressed="false" aria-label="Bit 25"><span class="calc-bit-index">25</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="24" aria-pressed="false" aria-label="Bit 24"><span class="calc-bit-index">24</span><span class="calc-bit-value">0</span></button>
+                  <button type="button" class="calc-bit" data-bit="23" aria-pressed="true" aria-label="Bit 23"><span class="calc-bit-index">23</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="22" aria-pressed="true" aria-label="Bit 22"><span class="calc-bit-index">22</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="21" aria-pressed="false" aria-label="Bit 21"><span class="calc-bit-index">21</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="20" aria-pressed="false" aria-label="Bit 20"><span class="calc-bit-index">20</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="19" aria-pressed="false" aria-label="Bit 19"><span class="calc-bit-index">19</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="18" aria-pressed="false" aria-label="Bit 18"><span class="calc-bit-index">18</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="17" aria-pressed="false" aria-label="Bit 17"><span class="calc-bit-index">17</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="16" aria-pressed="false" aria-label="Bit 16"><span class="calc-bit-index">16</span><span class="calc-bit-value">0</span></button>
+                  <button type="button" class="calc-bit" data-bit="15" aria-pressed="true" aria-label="Bit 15"><span class="calc-bit-index">15</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="14" aria-pressed="true" aria-label="Bit 14"><span class="calc-bit-index">14</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="13" aria-pressed="true" aria-label="Bit 13"><span class="calc-bit-index">13</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="12" aria-pressed="true" aria-label="Bit 12"><span class="calc-bit-index">12</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="11" aria-pressed="true" aria-label="Bit 11"><span class="calc-bit-index">11</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="10" aria-pressed="true" aria-label="Bit 10"><span class="calc-bit-index">10</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="9" aria-pressed="true" aria-label="Bit 9"><span class="calc-bit-index">9</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="8" aria-pressed="true" aria-label="Bit 8"><span class="calc-bit-index">8</span><span class="calc-bit-value">1</span></button>
+                  <button type="button" class="calc-bit" data-bit="7" aria-pressed="true" aria-label="Bit 7"><span class="calc-bit-index">7</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="6" aria-pressed="true" aria-label="Bit 6"><span class="calc-bit-index">6</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="5" aria-pressed="true" aria-label="Bit 5"><span class="calc-bit-index">5</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="4" aria-pressed="false" aria-label="Bit 4"><span class="calc-bit-index">4</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="3" aria-pressed="true" aria-label="Bit 3"><span class="calc-bit-index">3</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="2" aria-pressed="true" aria-label="Bit 2"><span class="calc-bit-index">2</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="1" aria-pressed="true" aria-label="Bit 1"><span class="calc-bit-index">1</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="0" aria-pressed="false" aria-label="Bit 0"><span class="calc-bit-index">0</span><span class="calc-bit-value">0</span></button>
+                </div>
+              </div>
+              <p class="calc-announcer sr-only" id="calc-announcer" role="status" aria-live="polite" aria-atomic="true">HEX C0FFEE, 12648430</p>
+            </section>
+            <aside class="calc-history" aria-labelledby="calc-history-title">
+              <div class="calc-history-head">
+                <h2 class="calc-history-title" id="calc-history-title">History</h2>
+                <span class="grow" aria-hidden="true"></span>
+                <button type="button" class="ghost" id="calc-clear-history">Clear history</button>
+              </div>
+              <ol class="calc-history-list" id="calc-history">
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 0x10 from 0x0F + 0x01"><span class="calc-history-expr">0x0F + 0x01</span><span class="calc-history-value">0x10</span></button></li>
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 0b11110 from 0b1010 × 3"><span class="calc-history-expr">0b1010 × 3</span><span class="calc-history-value">0b11110</span></button></li>
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 0xFFFFFFF0 from NOT 0x0000000F"><span class="calc-history-expr">NOT 0x0000000F</span><span class="calc-history-value">0xFFFFFFF0</span></button></li>
+              </ol>
+            </aside>
+          </div>
+        </main>
+      </div>
+      <p class="caption"><strong>5 — Programmer, full width, HEX, DWORD, unsigned.</strong> Six columns × five rows: <span class="mono">=</span> is the only spanning key, covering rows 4–5 in column 6, and <span class="mono">NOT Lsh Rsh</span> sit in the 3-column strip above the pad. The four base readouts share one line. At this frame width (1180px) the panel is still stacked — the split starts at 1280px (§6.6). The base rows are a radio group inside the display; the active row carries a filled dot, an accent bar and <span class="mono">--text</span>. At DWORD the 32 upper ladder cells are disabled and muted, and no opacity is used.</p>
+    </section>
+    <section>
+      <div class="frame">
+        <header class="bar">
+          <a class="back-link" href="#" aria-label="Back to all apps">←</a>
+          <span class="brand-group">
+            <svg class="brand-icon" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" focusable="false"><rect x="2.5" y="1.5" width="13" height="15" rx="2"/><path d="M5 5.5h8M5.5 9h.01M9 9h.01M12.5 9h.01M5.5 12h.01M9 12h.01M12.5 12h.01"/></svg>
+            <h1 class="brand">Calculator</h1>
+          </span>
+          <span class="grow"></span>
+          <button type="button" class="ghost palette-open" aria-label="Open the command palette"><kbd>Ctrl</kbd><kbd>K</kbd></button>
+          <button type="button" class="user-menu-button" aria-haspopup="menu" aria-expanded="false">
+            <span class="user-name">shaowu</span>
+            <svg class="user-menu-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4 6.5 8 10.5 12 6.5"/></svg>
+          </button>
+        </header>
+        <main class="calculator">
+          <div class="calc-tabs" id="calc-tabs" role="tablist" aria-label="Calculator mode">
+            <button type="button" class="calc-tab" id="calc-tab-standard" role="tab" aria-selected="false" aria-controls="calc-panel" data-mode="standard" tabindex="-1">Standard</button>
+            <button type="button" class="calc-tab" id="calc-tab-scientific" role="tab" aria-selected="false" aria-controls="calc-panel" data-mode="scientific" tabindex="-1">Scientific</button>
+            <button type="button" class="calc-tab" id="calc-tab-programmer" role="tab" aria-selected="true" aria-controls="calc-panel" data-mode="programmer" tabindex="0">Programmer</button>
+          </div>
+          <div class="calc-layout">
+            <section class="calc-main" aria-label="Programmer calculator">
+              <div id="calc-panel" role="tabpanel" aria-labelledby="calc-tab-programmer" data-mode="programmer">
+                <div class="calc-display">
+                  <div class="calc-display-head">
+                    <span class="calc-tag" id="calc-width">DWORD · unsigned</span>
+                  </div>
+                <div class="calc-base-rows" id="calc-base-rows" role="radiogroup" aria-label="Input base">
+                  <button type="button" class="calc-base-row" id="calc-base-row-hex" role="radio" aria-checked="false" data-base="hex" tabindex="-1">
+                    <span class="calc-base-label">HEX</span>
+                    <span class="calc-base-value" id="calc-base-hex">FFFFFFF6</span>
+                  </button>
+                  <button type="button" class="calc-base-row" id="calc-base-row-dec" role="radio" aria-checked="false" data-base="dec" tabindex="-1">
+                    <span class="calc-base-label">DEC</span>
+                    <span class="calc-base-value" id="calc-base-dec">4294967286</span>
+                  </button>
+                  <button type="button" class="calc-base-row" id="calc-base-row-oct" role="radio" aria-checked="false" data-base="oct" tabindex="-1">
+                    <span class="calc-base-label">OCT</span>
+                    <span class="calc-base-value" id="calc-base-oct">37777777766</span>
+                  </button>
+                  <button type="button" class="calc-base-row" id="calc-base-row-bin" role="radio" aria-checked="true" data-base="bin" tabindex="0">
+                    <span class="calc-base-label">BIN</span>
+                    <span class="calc-base-value" id="calc-base-bin">11111111 11111111 11111111 11110110</span>
+                  </button>
+                </div>
+                  <p class="calc-expression" id="calc-expression" aria-label="Expression">0xFFFFFFF6</p>
+                  <output class="calc-result calc-result--long" id="calc-result" aria-label="Result" aria-live="off">11111111 11111111 11111111 11110110</output>
+                  <p class="calc-notice" id="calc-notice" role="status">Value is too large for Standard mode.</p>
+                </div>
+                <div class="calc-controls">
+                  <div class="calc-strip" role="group" aria-label="Memory">
+                    <button type="button" data-key="mc" tabindex="-1">MC</button>
+                    <button type="button" data-key="mr" tabindex="-1">MR</button>
+                    <button type="button" data-key="m+" tabindex="-1">M+</button>
+                    <button type="button" data-key="m-" tabindex="-1">M−</button>
+                    <button type="button" data-key="ms" tabindex="-1">MS</button>
+                  </div>
+                  <div class="calc-width-row">
+                    <div class="calc-segmented" role="radiogroup" aria-label="Word size">
+                      <button type="button" role="radio" aria-checked="false" data-width="8" id="calc-width-byte" aria-label="8-bit width (BYTE)" tabindex="-1">BYTE</button>
+                      <button type="button" role="radio" aria-checked="false" data-width="16" id="calc-width-word" aria-label="16-bit width (WORD)" tabindex="-1">WORD</button>
+                      <button type="button" role="radio" aria-checked="true" data-width="32" id="calc-width-dword" aria-label="32-bit width (DWORD)" tabindex="0">DWORD</button>
+                      <button type="button" role="radio" aria-checked="false" data-width="64" id="calc-width-qword" aria-label="64-bit width (QWORD)" tabindex="-1">QWORD</button>
+                    </div>
+                    <label class="calc-signed"><input type="checkbox" id="calc-signed"> Signed values</label>
+                  </div>
+                  <div class="calc-wordops" id="calc-wordops" role="group" aria-label="Bit operations">
+                    <button type="button" data-key="not" aria-label="NOT" tabindex="-1">NOT</button>
+                    <button type="button" data-key="lsh" aria-label="Left shift" tabindex="-1">Lsh</button>
+                    <button type="button" data-key="rsh" aria-label="Right shift" tabindex="-1">Rsh</button>
+                  </div>
+                </div>
+                <div class="calc-keypad" id="calc-keypad" role="group" aria-label="Keys" data-cols="6">
+                  <button type="button" class="calc-key calc-key--digit" data-key="hex-a" disabled aria-disabled="true" tabindex="-1">A</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="hex-b" disabled aria-disabled="true" tabindex="-1">B</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="hex-c" disabled aria-disabled="true" tabindex="-1">C</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="hex-d" disabled aria-disabled="true" tabindex="-1">D</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="hex-e" disabled aria-disabled="true" tabindex="-1">E</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="hex-f" disabled aria-disabled="true" tabindex="-1">F</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-7" disabled aria-disabled="true" tabindex="-1">7</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-8" disabled aria-disabled="true" tabindex="-1">8</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-9" disabled aria-disabled="true" tabindex="-1">9</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="clear-entry" aria-label="Clear entry" tabindex="-1">CE</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="clear" aria-label="Clear" tabindex="-1">C</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="backspace" aria-label="Backspace" tabindex="-1">⌫</button>
+                  <button type="button" class="calc-key calc-key--digit is-focus" data-key="digit-4" disabled aria-disabled="true" tabindex="0">4</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-5" disabled aria-disabled="true" tabindex="-1">5</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-6" disabled aria-disabled="true" tabindex="-1">6</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="divide" aria-label="Divide" tabindex="-1">÷</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="multiply" aria-label="Multiply" tabindex="-1">×</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="mod" aria-label="Modulo" tabindex="-1">Mod</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-1" tabindex="-1">1</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-2" disabled aria-disabled="true" tabindex="-1">2</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-3" disabled aria-disabled="true" tabindex="-1">3</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="subtract" aria-label="Subtract" tabindex="-1">−</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="add" aria-label="Add" tabindex="-1">+</button>
+                  <button type="button" class="calc-key calc-key--equals" data-key="equals" data-span="2" aria-rowspan="2" aria-label="Equals" tabindex="-1">=</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-0" tabindex="-1">0</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="negate" aria-label="Change sign" tabindex="-1">±</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="and" aria-label="Bitwise AND" tabindex="-1">AND</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="or" aria-label="Bitwise OR" tabindex="-1">OR</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="xor" aria-label="Bitwise XOR" tabindex="-1">XOR</button>
+                </div>
+                <div class="calc-bits" id="calc-bits" role="group" aria-label="Bits">
+                  <button type="button" class="calc-bit" data-bit="63" aria-pressed="false" aria-label="Bit 63" disabled aria-disabled="true"><span class="calc-bit-index">63</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="62" aria-pressed="false" aria-label="Bit 62" disabled aria-disabled="true"><span class="calc-bit-index">62</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="61" aria-pressed="false" aria-label="Bit 61" disabled aria-disabled="true"><span class="calc-bit-index">61</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="60" aria-pressed="false" aria-label="Bit 60" disabled aria-disabled="true"><span class="calc-bit-index">60</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="59" aria-pressed="false" aria-label="Bit 59" disabled aria-disabled="true"><span class="calc-bit-index">59</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="58" aria-pressed="false" aria-label="Bit 58" disabled aria-disabled="true"><span class="calc-bit-index">58</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="57" aria-pressed="false" aria-label="Bit 57" disabled aria-disabled="true"><span class="calc-bit-index">57</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="56" aria-pressed="false" aria-label="Bit 56" disabled aria-disabled="true"><span class="calc-bit-index">56</span><span class="calc-bit-value">0</span></button>
+                  <button type="button" class="calc-bit" data-bit="55" aria-pressed="false" aria-label="Bit 55" disabled aria-disabled="true"><span class="calc-bit-index">55</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="54" aria-pressed="false" aria-label="Bit 54" disabled aria-disabled="true"><span class="calc-bit-index">54</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="53" aria-pressed="false" aria-label="Bit 53" disabled aria-disabled="true"><span class="calc-bit-index">53</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="52" aria-pressed="false" aria-label="Bit 52" disabled aria-disabled="true"><span class="calc-bit-index">52</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="51" aria-pressed="false" aria-label="Bit 51" disabled aria-disabled="true"><span class="calc-bit-index">51</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="50" aria-pressed="false" aria-label="Bit 50" disabled aria-disabled="true"><span class="calc-bit-index">50</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="49" aria-pressed="false" aria-label="Bit 49" disabled aria-disabled="true"><span class="calc-bit-index">49</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="48" aria-pressed="false" aria-label="Bit 48" disabled aria-disabled="true"><span class="calc-bit-index">48</span><span class="calc-bit-value">0</span></button>
+                  <button type="button" class="calc-bit" data-bit="47" aria-pressed="false" aria-label="Bit 47" disabled aria-disabled="true"><span class="calc-bit-index">47</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="46" aria-pressed="false" aria-label="Bit 46" disabled aria-disabled="true"><span class="calc-bit-index">46</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="45" aria-pressed="false" aria-label="Bit 45" disabled aria-disabled="true"><span class="calc-bit-index">45</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="44" aria-pressed="false" aria-label="Bit 44" disabled aria-disabled="true"><span class="calc-bit-index">44</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="43" aria-pressed="false" aria-label="Bit 43" disabled aria-disabled="true"><span class="calc-bit-index">43</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="42" aria-pressed="false" aria-label="Bit 42" disabled aria-disabled="true"><span class="calc-bit-index">42</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="41" aria-pressed="false" aria-label="Bit 41" disabled aria-disabled="true"><span class="calc-bit-index">41</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="40" aria-pressed="false" aria-label="Bit 40" disabled aria-disabled="true"><span class="calc-bit-index">40</span><span class="calc-bit-value">0</span></button>
+                  <button type="button" class="calc-bit" data-bit="39" aria-pressed="false" aria-label="Bit 39" disabled aria-disabled="true"><span class="calc-bit-index">39</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="38" aria-pressed="false" aria-label="Bit 38" disabled aria-disabled="true"><span class="calc-bit-index">38</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="37" aria-pressed="false" aria-label="Bit 37" disabled aria-disabled="true"><span class="calc-bit-index">37</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="36" aria-pressed="false" aria-label="Bit 36" disabled aria-disabled="true"><span class="calc-bit-index">36</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="35" aria-pressed="false" aria-label="Bit 35" disabled aria-disabled="true"><span class="calc-bit-index">35</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="34" aria-pressed="false" aria-label="Bit 34" disabled aria-disabled="true"><span class="calc-bit-index">34</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="33" aria-pressed="false" aria-label="Bit 33" disabled aria-disabled="true"><span class="calc-bit-index">33</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="32" aria-pressed="false" aria-label="Bit 32" disabled aria-disabled="true"><span class="calc-bit-index">32</span><span class="calc-bit-value">0</span></button>
+                  <button type="button" class="calc-bit" data-bit="31" aria-pressed="true" aria-label="Bit 31"><span class="calc-bit-index">31</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="30" aria-pressed="true" aria-label="Bit 30"><span class="calc-bit-index">30</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="29" aria-pressed="true" aria-label="Bit 29"><span class="calc-bit-index">29</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="28" aria-pressed="true" aria-label="Bit 28"><span class="calc-bit-index">28</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="27" aria-pressed="true" aria-label="Bit 27"><span class="calc-bit-index">27</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="26" aria-pressed="true" aria-label="Bit 26"><span class="calc-bit-index">26</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="25" aria-pressed="true" aria-label="Bit 25"><span class="calc-bit-index">25</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="24" aria-pressed="true" aria-label="Bit 24"><span class="calc-bit-index">24</span><span class="calc-bit-value">1</span></button>
+                  <button type="button" class="calc-bit" data-bit="23" aria-pressed="true" aria-label="Bit 23"><span class="calc-bit-index">23</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="22" aria-pressed="true" aria-label="Bit 22"><span class="calc-bit-index">22</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="21" aria-pressed="true" aria-label="Bit 21"><span class="calc-bit-index">21</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="20" aria-pressed="true" aria-label="Bit 20"><span class="calc-bit-index">20</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="19" aria-pressed="true" aria-label="Bit 19"><span class="calc-bit-index">19</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="18" aria-pressed="true" aria-label="Bit 18"><span class="calc-bit-index">18</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="17" aria-pressed="true" aria-label="Bit 17"><span class="calc-bit-index">17</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="16" aria-pressed="true" aria-label="Bit 16"><span class="calc-bit-index">16</span><span class="calc-bit-value">1</span></button>
+                  <button type="button" class="calc-bit" data-bit="15" aria-pressed="true" aria-label="Bit 15"><span class="calc-bit-index">15</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="14" aria-pressed="true" aria-label="Bit 14"><span class="calc-bit-index">14</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="13" aria-pressed="true" aria-label="Bit 13"><span class="calc-bit-index">13</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="12" aria-pressed="true" aria-label="Bit 12"><span class="calc-bit-index">12</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="11" aria-pressed="true" aria-label="Bit 11"><span class="calc-bit-index">11</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="10" aria-pressed="true" aria-label="Bit 10"><span class="calc-bit-index">10</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="9" aria-pressed="true" aria-label="Bit 9"><span class="calc-bit-index">9</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="8" aria-pressed="true" aria-label="Bit 8"><span class="calc-bit-index">8</span><span class="calc-bit-value">1</span></button>
+                  <button type="button" class="calc-bit" data-bit="7" aria-pressed="true" aria-label="Bit 7"><span class="calc-bit-index">7</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="6" aria-pressed="true" aria-label="Bit 6"><span class="calc-bit-index">6</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="5" aria-pressed="true" aria-label="Bit 5"><span class="calc-bit-index">5</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="4" aria-pressed="true" aria-label="Bit 4"><span class="calc-bit-index">4</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="3" aria-pressed="false" aria-label="Bit 3"><span class="calc-bit-index">3</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="2" aria-pressed="true" aria-label="Bit 2"><span class="calc-bit-index">2</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="1" aria-pressed="true" aria-label="Bit 1"><span class="calc-bit-index">1</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="0" aria-pressed="false" aria-label="Bit 0"><span class="calc-bit-index">0</span><span class="calc-bit-value">0</span></button>
+                </div>
+              </div>
+              <p class="calc-announcer sr-only" id="calc-announcer" role="status" aria-live="polite" aria-atomic="true">Binary 11111111 11111111 11111111 11110110, 4294967286</p>
+            </section>
+            <aside class="calc-history" aria-labelledby="calc-history-title">
+              <div class="calc-history-head">
+                <h2 class="calc-history-title" id="calc-history-title">History</h2>
+                <span class="grow" aria-hidden="true"></span>
+                <button type="button" class="ghost" id="calc-clear-history">Clear history</button>
+              </div>
+              <ol class="calc-history-list" id="calc-history">
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 0x7FFFFFFB from 0xFFFFFFF6 ÷ 2"><span class="calc-history-expr">0xFFFFFFF6 ÷ 2</span><span class="calc-history-value">0x7FFFFFFB</span></button></li>
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 0xFF from 0b1111 0000 OR 0x0F"><span class="calc-history-expr">0b1111 0000 OR 0x0F</span><span class="calc-history-value">0xFF</span></button></li>
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 0xF from 0x10 − 0x01"><span class="calc-history-expr">0x10 − 0x01</span><span class="calc-history-value">0xF</span></button></li>
+              </ol>
+            </aside>
+          </div>
+        </main>
+      </div>
+      <p class="caption"><strong>6 — Programmer with the notice, BIN base.</strong> The notice is a <span class="mono">role="status"</span> line inside the display, under the result, separated by a hairline — not a band above it. In BIN the hex letters and <span class="mono">2</span>–<span class="mono">9</span> keep their labels, stay in place, and take the muted token; no key is removed and nothing reflows.</p>
+    </section>
+    <section>
+      <div class="frame">
+        <header class="bar">
+          <a class="back-link" href="#" aria-label="Back to all apps">←</a>
+          <span class="brand-group">
+            <svg class="brand-icon" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" focusable="false"><rect x="2.5" y="1.5" width="13" height="15" rx="2"/><path d="M5 5.5h8M5.5 9h.01M9 9h.01M12.5 9h.01M5.5 12h.01M9 12h.01M12.5 12h.01"/></svg>
+            <h1 class="brand">Calculator</h1>
+          </span>
+          <span class="grow"></span>
+          <button type="button" class="ghost palette-open" aria-label="Open the command palette"><kbd>Ctrl</kbd><kbd>K</kbd></button>
+          <button type="button" class="user-menu-button" aria-haspopup="menu" aria-expanded="false">
+            <span class="user-name">shaowu</span>
+            <svg class="user-menu-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4 6.5 8 10.5 12 6.5"/></svg>
+          </button>
+        </header>
+        <main class="calculator">
+          <div class="calc-tabs" id="calc-tabs" role="tablist" aria-label="Calculator mode">
+            <button type="button" class="calc-tab" id="calc-tab-standard" role="tab" aria-selected="true" aria-controls="calc-panel" data-mode="standard" tabindex="0">Standard</button>
+            <button type="button" class="calc-tab" id="calc-tab-scientific" role="tab" aria-selected="false" aria-controls="calc-panel" data-mode="scientific" tabindex="-1">Scientific</button>
+            <button type="button" class="calc-tab" id="calc-tab-programmer" role="tab" aria-selected="false" aria-controls="calc-panel" data-mode="programmer" tabindex="-1">Programmer</button>
+          </div>
+          <div class="calc-layout">
+            <section class="calc-main" aria-label="Standard calculator">
+              <div id="calc-panel" role="tabpanel" aria-labelledby="calc-tab-standard" data-mode="standard">
+                <div class="calc-display">
+                  <div class="calc-display-head"></div>
+                  <p class="calc-expression" id="calc-expression" aria-label="Expression">8 ÷ 0 =</p>
+                  <output class="calc-result" id="calc-result" aria-label="Result" aria-live="off" data-tone="error">Cannot divide by zero</output>
+                </div>
+                <div class="calc-strip" role="group" aria-label="Memory">
+                  <button type="button" data-key="mc" tabindex="-1">MC</button>
+                  <button type="button" data-key="mr" tabindex="-1">MR</button>
+                  <button type="button" data-key="m+" tabindex="-1">M+</button>
+                  <button type="button" data-key="m-" tabindex="-1">M−</button>
+                  <button type="button" data-key="ms" tabindex="-1">MS</button>
+                </div>
+                <div class="calc-keypad" id="calc-keypad" role="group" aria-label="Keys" data-cols="4">
+                  <button type="button" class="calc-key calc-key--muted is-focus" data-key="clear" aria-label="Clear" tabindex="0">C</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="clear-entry" aria-label="Clear entry" tabindex="-1">CE</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="backspace" aria-label="Backspace" tabindex="-1">⌫</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="divide" aria-label="Divide" tabindex="-1">÷</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="percent" aria-label="Percent" tabindex="-1">%</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="negate" aria-label="Change sign" tabindex="-1">±</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="ans" tabindex="-1">Ans</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="multiply" aria-label="Multiply" tabindex="-1">×</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-7" tabindex="-1">7</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-8" tabindex="-1">8</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-9" tabindex="-1">9</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="subtract" aria-label="Subtract" tabindex="-1">−</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-4" tabindex="-1">4</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-5" tabindex="-1">5</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-6" tabindex="-1">6</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="add" aria-label="Add" tabindex="-1">+</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-1" tabindex="-1">1</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-2" tabindex="-1">2</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-3" tabindex="-1">3</button>
+                  <button type="button" class="calc-key calc-key--equals" data-key="equals" data-span="2" aria-rowspan="2" aria-label="Equals" tabindex="-1">=</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-0" data-span="2" aria-colspan="2" tabindex="-1">0</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="decimal" aria-label="Decimal point" tabindex="-1">.</button>
+                </div>
+              </div>
+              <p class="calc-announcer sr-only" id="calc-announcer" role="status" aria-live="polite" aria-atomic="true">Cannot divide by zero</p>
+            </section>
+            <aside class="calc-history" aria-labelledby="calc-history-title">
+              <div class="calc-history-head">
+                <h2 class="calc-history-title" id="calc-history-title">History</h2>
+                <span class="grow" aria-hidden="true"></span>
+                <button type="button" class="ghost" id="calc-clear-history">Clear history</button>
+              </div>
+              <ol class="calc-history-list" id="calc-history">
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 96 from 12 × 8"><span class="calc-history-expr">12 × 8</span><span class="calc-history-value">96</span></button></li>
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 75 from 240 ÷ 3.2"><span class="calc-history-expr">240 ÷ 3.2</span><span class="calc-history-value">75</span></button></li>
+              </ol>
+            </aside>
+          </div>
+        </main>
+      </div>
+      <p class="caption"><strong>7 — Error state, Standard.</strong> <span class="mono">#calc-result</span> carries <span class="mono">data-tone="error"</span> and the copy is the message, not a value; the expression line stays. Every key stays enabled — <span class="mono">C</span> and <span class="mono">⌫</span> are visible in their normal cells — and the announcer repeats the same words once.</p>
+    </section>
+    <section>
+      <div class="frame" data-theme="dark">
+        <header class="bar">
+          <a class="back-link" href="#" aria-label="Back to all apps">←</a>
+          <span class="brand-group">
+            <svg class="brand-icon" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" focusable="false"><rect x="2.5" y="1.5" width="13" height="15" rx="2"/><path d="M5 5.5h8M5.5 9h.01M9 9h.01M12.5 9h.01M5.5 12h.01M9 12h.01M12.5 12h.01"/></svg>
+            <h1 class="brand">Calculator</h1>
+          </span>
+          <span class="grow"></span>
+          <button type="button" class="ghost palette-open" aria-label="Open the command palette"><kbd>Ctrl</kbd><kbd>K</kbd></button>
+          <button type="button" class="user-menu-button" aria-haspopup="menu" aria-expanded="false">
+            <span class="user-name">shaowu</span>
+            <svg class="user-menu-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4 6.5 8 10.5 12 6.5"/></svg>
+          </button>
+        </header>
+        <main class="calculator">
+          <div class="calc-tabs" id="calc-tabs" role="tablist" aria-label="Calculator mode">
+            <button type="button" class="calc-tab" id="calc-tab-standard" role="tab" aria-selected="false" aria-controls="calc-panel" data-mode="standard" tabindex="-1">Standard</button>
+            <button type="button" class="calc-tab" id="calc-tab-scientific" role="tab" aria-selected="false" aria-controls="calc-panel" data-mode="scientific" tabindex="-1">Scientific</button>
+            <button type="button" class="calc-tab" id="calc-tab-programmer" role="tab" aria-selected="true" aria-controls="calc-panel" data-mode="programmer" tabindex="0">Programmer</button>
+          </div>
+          <div class="calc-layout">
+            <section class="calc-main" aria-label="Programmer calculator">
+              <div id="calc-panel" role="tabpanel" aria-labelledby="calc-tab-programmer" data-mode="programmer">
+                <div class="calc-display">
+                  <div class="calc-display-head">
+                    <span class="calc-tag" id="calc-width">QWORD · signed</span>
+                  </div>
+                <div class="calc-base-rows" id="calc-base-rows" role="radiogroup" aria-label="Input base">
+                  <button type="button" class="calc-base-row" id="calc-base-row-hex" role="radio" aria-checked="true" data-base="hex" tabindex="0">
+                    <span class="calc-base-label">HEX</span>
+                    <span class="calc-base-value" id="calc-base-hex">0102030405060708</span>
+                  </button>
+                  <button type="button" class="calc-base-row" id="calc-base-row-dec" role="radio" aria-checked="false" data-base="dec" tabindex="-1">
+                    <span class="calc-base-label">DEC</span>
+                    <span class="calc-base-value" id="calc-base-dec">72623859790382856</span>
+                  </button>
+                  <button type="button" class="calc-base-row" id="calc-base-row-oct" role="radio" aria-checked="false" data-base="oct" tabindex="-1">
+                    <span class="calc-base-label">OCT</span>
+                    <span class="calc-base-value" id="calc-base-oct">4020060200501403410</span>
+                  </button>
+                  <button type="button" class="calc-base-row" id="calc-base-row-bin" role="radio" aria-checked="false" data-base="bin" tabindex="-1">
+                    <span class="calc-base-label">BIN</span>
+                    <span class="calc-base-value" id="calc-base-bin">00000001 00000010 00000011 00000100 00000101 00000110 00000111 00001000</span>
+                  </button>
+                </div>
+                  <p class="calc-expression" id="calc-expression" aria-label="Expression">0x0102030405060708</p>
+                  <output class="calc-result" id="calc-result" aria-label="Result" aria-live="off">0102030405060708</output>
+                </div>
+                <div class="calc-controls">
+                  <div class="calc-strip" role="group" aria-label="Memory">
+                    <button type="button" data-key="mc" tabindex="-1">MC</button>
+                    <button type="button" data-key="mr" tabindex="-1">MR</button>
+                    <button type="button" data-key="m+" tabindex="-1">M+</button>
+                    <button type="button" data-key="m-" tabindex="-1">M−</button>
+                    <button type="button" data-key="ms" tabindex="-1">MS</button>
+                  </div>
+                  <div class="calc-width-row">
+                    <div class="calc-segmented" role="radiogroup" aria-label="Word size">
+                      <button type="button" role="radio" aria-checked="false" data-width="8" id="calc-width-byte" aria-label="8-bit width (BYTE)" tabindex="-1">BYTE</button>
+                      <button type="button" role="radio" aria-checked="false" data-width="16" id="calc-width-word" aria-label="16-bit width (WORD)" tabindex="-1">WORD</button>
+                      <button type="button" role="radio" aria-checked="false" data-width="32" id="calc-width-dword" aria-label="32-bit width (DWORD)" tabindex="-1">DWORD</button>
+                      <button type="button" role="radio" aria-checked="true" data-width="64" id="calc-width-qword" aria-label="64-bit width (QWORD)" tabindex="0">QWORD</button>
+                    </div>
+                    <label class="calc-signed"><input type="checkbox" id="calc-signed" checked> Signed values</label>
+                  </div>
+                  <div class="calc-wordops" id="calc-wordops" role="group" aria-label="Bit operations">
+                    <button type="button" data-key="not" aria-label="NOT" tabindex="-1">NOT</button>
+                    <button type="button" data-key="lsh" aria-label="Left shift" tabindex="-1">Lsh</button>
+                    <button type="button" data-key="rsh" aria-label="Right shift" tabindex="-1">Rsh</button>
+                  </div>
+                </div>
+                <div class="calc-keypad" id="calc-keypad" role="group" aria-label="Keys" data-cols="6">
+                  <button type="button" class="calc-key calc-key--digit" data-key="hex-a" tabindex="-1">A</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="hex-b" tabindex="-1">B</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="hex-c" tabindex="-1">C</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="hex-d" tabindex="-1">D</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="hex-e" tabindex="-1">E</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="hex-f" tabindex="-1">F</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-7" tabindex="-1">7</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-8" tabindex="-1">8</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-9" tabindex="-1">9</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="clear-entry" aria-label="Clear entry" tabindex="-1">CE</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="clear" aria-label="Clear" tabindex="-1">C</button>
+                  <button type="button" class="calc-key calc-key--muted" data-key="backspace" aria-label="Backspace" tabindex="-1">⌫</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-4" tabindex="-1">4</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-5" tabindex="-1">5</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-6" tabindex="-1">6</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="divide" aria-label="Divide" tabindex="-1">÷</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="multiply" aria-label="Multiply" tabindex="-1">×</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="mod" aria-label="Modulo" tabindex="-1">Mod</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-1" tabindex="-1">1</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-2" tabindex="-1">2</button>
+                  <button type="button" class="calc-key calc-key--digit is-focus" data-key="digit-3" tabindex="0">3</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="subtract" aria-label="Subtract" tabindex="-1">−</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="add" aria-label="Add" tabindex="-1">+</button>
+                  <button type="button" class="calc-key calc-key--equals" data-key="equals" data-span="2" aria-rowspan="2" aria-label="Equals" tabindex="-1">=</button>
+                  <button type="button" class="calc-key calc-key--digit" data-key="digit-0" tabindex="-1">0</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="negate" aria-label="Change sign" tabindex="-1">±</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="and" aria-label="Bitwise AND" tabindex="-1">AND</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="or" aria-label="Bitwise OR" tabindex="-1">OR</button>
+                  <button type="button" class="calc-key calc-key--op" data-key="xor" aria-label="Bitwise XOR" tabindex="-1">XOR</button>
+                </div>
+                <div class="calc-bits" id="calc-bits" role="group" aria-label="Bits">
+                  <button type="button" class="calc-bit" data-bit="63" aria-pressed="false" aria-label="Bit 63"><span class="calc-bit-index">63</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="62" aria-pressed="false" aria-label="Bit 62"><span class="calc-bit-index">62</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="61" aria-pressed="false" aria-label="Bit 61"><span class="calc-bit-index">61</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="60" aria-pressed="false" aria-label="Bit 60"><span class="calc-bit-index">60</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="59" aria-pressed="false" aria-label="Bit 59"><span class="calc-bit-index">59</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="58" aria-pressed="false" aria-label="Bit 58"><span class="calc-bit-index">58</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="57" aria-pressed="false" aria-label="Bit 57"><span class="calc-bit-index">57</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="56" aria-pressed="true" aria-label="Bit 56"><span class="calc-bit-index">56</span><span class="calc-bit-value">1</span></button>
+                  <button type="button" class="calc-bit" data-bit="55" aria-pressed="false" aria-label="Bit 55"><span class="calc-bit-index">55</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="54" aria-pressed="false" aria-label="Bit 54"><span class="calc-bit-index">54</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="53" aria-pressed="false" aria-label="Bit 53"><span class="calc-bit-index">53</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="52" aria-pressed="false" aria-label="Bit 52"><span class="calc-bit-index">52</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="51" aria-pressed="false" aria-label="Bit 51"><span class="calc-bit-index">51</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="50" aria-pressed="false" aria-label="Bit 50"><span class="calc-bit-index">50</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="49" aria-pressed="true" aria-label="Bit 49"><span class="calc-bit-index">49</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="48" aria-pressed="false" aria-label="Bit 48"><span class="calc-bit-index">48</span><span class="calc-bit-value">0</span></button>
+                  <button type="button" class="calc-bit" data-bit="47" aria-pressed="false" aria-label="Bit 47"><span class="calc-bit-index">47</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="46" aria-pressed="false" aria-label="Bit 46"><span class="calc-bit-index">46</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="45" aria-pressed="false" aria-label="Bit 45"><span class="calc-bit-index">45</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="44" aria-pressed="false" aria-label="Bit 44"><span class="calc-bit-index">44</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="43" aria-pressed="false" aria-label="Bit 43"><span class="calc-bit-index">43</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="42" aria-pressed="false" aria-label="Bit 42"><span class="calc-bit-index">42</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="41" aria-pressed="true" aria-label="Bit 41"><span class="calc-bit-index">41</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="40" aria-pressed="true" aria-label="Bit 40"><span class="calc-bit-index">40</span><span class="calc-bit-value">1</span></button>
+                  <button type="button" class="calc-bit" data-bit="39" aria-pressed="false" aria-label="Bit 39"><span class="calc-bit-index">39</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="38" aria-pressed="false" aria-label="Bit 38"><span class="calc-bit-index">38</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="37" aria-pressed="false" aria-label="Bit 37"><span class="calc-bit-index">37</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="36" aria-pressed="false" aria-label="Bit 36"><span class="calc-bit-index">36</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="35" aria-pressed="false" aria-label="Bit 35"><span class="calc-bit-index">35</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="34" aria-pressed="true" aria-label="Bit 34"><span class="calc-bit-index">34</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="33" aria-pressed="false" aria-label="Bit 33"><span class="calc-bit-index">33</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="32" aria-pressed="false" aria-label="Bit 32"><span class="calc-bit-index">32</span><span class="calc-bit-value">0</span></button>
+                  <button type="button" class="calc-bit" data-bit="31" aria-pressed="false" aria-label="Bit 31"><span class="calc-bit-index">31</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="30" aria-pressed="false" aria-label="Bit 30"><span class="calc-bit-index">30</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="29" aria-pressed="false" aria-label="Bit 29"><span class="calc-bit-index">29</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="28" aria-pressed="false" aria-label="Bit 28"><span class="calc-bit-index">28</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="27" aria-pressed="false" aria-label="Bit 27"><span class="calc-bit-index">27</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="26" aria-pressed="true" aria-label="Bit 26"><span class="calc-bit-index">26</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="25" aria-pressed="false" aria-label="Bit 25"><span class="calc-bit-index">25</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="24" aria-pressed="true" aria-label="Bit 24"><span class="calc-bit-index">24</span><span class="calc-bit-value">1</span></button>
+                  <button type="button" class="calc-bit" data-bit="23" aria-pressed="false" aria-label="Bit 23"><span class="calc-bit-index">23</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="22" aria-pressed="false" aria-label="Bit 22"><span class="calc-bit-index">22</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="21" aria-pressed="false" aria-label="Bit 21"><span class="calc-bit-index">21</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="20" aria-pressed="false" aria-label="Bit 20"><span class="calc-bit-index">20</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="19" aria-pressed="false" aria-label="Bit 19"><span class="calc-bit-index">19</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="18" aria-pressed="true" aria-label="Bit 18"><span class="calc-bit-index">18</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="17" aria-pressed="true" aria-label="Bit 17"><span class="calc-bit-index">17</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="16" aria-pressed="false" aria-label="Bit 16"><span class="calc-bit-index">16</span><span class="calc-bit-value">0</span></button>
+                  <button type="button" class="calc-bit" data-bit="15" aria-pressed="false" aria-label="Bit 15"><span class="calc-bit-index">15</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="14" aria-pressed="false" aria-label="Bit 14"><span class="calc-bit-index">14</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="13" aria-pressed="false" aria-label="Bit 13"><span class="calc-bit-index">13</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="12" aria-pressed="false" aria-label="Bit 12"><span class="calc-bit-index">12</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="11" aria-pressed="false" aria-label="Bit 11"><span class="calc-bit-index">11</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="10" aria-pressed="true" aria-label="Bit 10"><span class="calc-bit-index">10</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="9" aria-pressed="true" aria-label="Bit 9"><span class="calc-bit-index">9</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="8" aria-pressed="true" aria-label="Bit 8"><span class="calc-bit-index">8</span><span class="calc-bit-value">1</span></button>
+                  <button type="button" class="calc-bit" data-bit="7" aria-pressed="false" aria-label="Bit 7"><span class="calc-bit-index">7</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="6" aria-pressed="false" aria-label="Bit 6"><span class="calc-bit-index">6</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="5" aria-pressed="false" aria-label="Bit 5"><span class="calc-bit-index">5</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="4" aria-pressed="false" aria-label="Bit 4"><span class="calc-bit-index">4</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="3" aria-pressed="true" aria-label="Bit 3"><span class="calc-bit-index">3</span><span class="calc-bit-value">1</span></button><button type="button" class="calc-bit" data-bit="2" aria-pressed="false" aria-label="Bit 2"><span class="calc-bit-index">2</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="1" aria-pressed="false" aria-label="Bit 1"><span class="calc-bit-index">1</span><span class="calc-bit-value">0</span></button><button type="button" class="calc-bit" data-bit="0" aria-pressed="false" aria-label="Bit 0"><span class="calc-bit-index">0</span><span class="calc-bit-value">0</span></button>
+                </div>
+              </div>
+              <p class="calc-announcer sr-only" id="calc-announcer" role="status" aria-live="polite" aria-atomic="true">Hex 0102030405060708, 72623859790382856</p>
+            </section>
+            <aside class="calc-history" aria-labelledby="calc-history-title">
+              <div class="calc-history-head">
+                <h2 class="calc-history-title" id="calc-history-title">History</h2>
+                <span class="grow" aria-hidden="true"></span>
+                <button type="button" class="ghost" id="calc-clear-history">Clear history</button>
+              </div>
+              <ol class="calc-history-list" id="calc-history">
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 0xEE9C from 0xDEAD + 0xBEEF"><span class="calc-history-expr">0xDEAD + 0xBEEF</span><span class="calc-history-value">0xEE9C</span></button></li>
+                <li><button type="button" class="calc-history-row" aria-label="Use the result 0x08 from 0x0102030405060708 AND 0xFF"><span class="calc-history-expr">0x0102030405060708 AND 0xFF</span><span class="calc-history-value">0x08</span></button></li>
+              </ol>
+            </aside>
+          </div>
+        </main>
+      </div>
+      <p class="caption"><strong>8 — Programmer, dark theme, QWORD, signed.</strong> The same markup with the dark token block; nothing else changes. QWORD enables all 64 ladder cells, so no cell is disabled and the width tag says <span class="mono">QWORD · signed</span> in text. <span class="mono">Signed values</span> is a native checkbox, not a segment.</p>
+    </section>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,86 @@
+{% extends "app_base.html" %}
+
+{% block title %}{{ app_name }} — {{ brand }}{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/apps/calculator/index.js"></script>{% endblock %}
+
+{% block app_content %}
+<main class="calculator" aria-label="Calculator">
+  <div class="calc-tabs" id="calc-tabs" role="tablist" aria-label="Calculator mode">
+    <button type="button" class="calc-tab" id="calc-tab-standard" role="tab"
+            aria-selected="true" aria-controls="calc-panel" data-mode="standard">Standard</button>
+    <button type="button" class="calc-tab" id="calc-tab-scientific" role="tab"
+            aria-selected="false" aria-controls="calc-panel" data-mode="scientific"
+            tabindex="-1">Scientific</button>
+    <button type="button" class="calc-tab" id="calc-tab-programmer" role="tab"
+            aria-selected="false" aria-controls="calc-panel" data-mode="programmer"
+            tabindex="-1">Programmer</button>
+  </div>
+
+  <div class="calc-layout">
+    <section class="calc-main" aria-label="Calculator">
+      <div id="calc-panel" role="tabpanel" aria-labelledby="calc-tab-standard"
+           data-mode="standard">
+        <div class="calc-display">
+          <div class="calc-display-head">
+            <button type="button" class="calc-tag" id="calc-angle"
+                    aria-label="Angle unit: degrees" hidden>DEG</button>
+            <span class="calc-tag" id="calc-width" hidden>QWORD · signed</span>
+            <span class="calc-tag calc-tag--memory" id="calc-memory-marker"
+                  aria-label="Memory set" hidden>M</span>
+          </div>
+          <div class="calc-base-rows" id="calc-base-rows" role="radiogroup"
+               aria-label="Input base" hidden></div>
+          <p class="calc-expression" id="calc-expression" aria-label="Expression"></p>
+          <output class="calc-result" id="calc-result" aria-label="Result" aria-live="off">0</output>
+          <p class="calc-notice" id="calc-notice" role="status" hidden></p>
+        </div>
+
+        <div class="calc-controls">
+          <div class="calc-strip" id="calc-memory" role="group" aria-label="Memory">
+            <button type="button" data-key="mc">MC</button>
+            <button type="button" data-key="mr">MR</button>
+            <button type="button" data-key="m+">M+</button>
+            <button type="button" data-key="m-">M−</button>
+            <button type="button" data-key="ms">MS</button>
+          </div>
+
+          <div class="calc-width-row" id="calc-width-row" hidden>
+            <div class="calc-segmented" id="calc-width-group" role="radiogroup"
+                 aria-label="Word size"></div>
+            <label class="calc-signed" for="calc-signed">
+              <input type="checkbox" id="calc-signed"> Signed values
+            </label>
+          </div>
+
+          <div class="calc-wordops" id="calc-wordops" role="group"
+               aria-label="Bit operations" hidden>
+            <button type="button" data-key="not">NOT</button>
+            <button type="button" data-key="lsh">Lsh</button>
+            <button type="button" data-key="rsh">Rsh</button>
+          </div>
+        </div>
+
+        <div class="calc-fnpad" id="calc-fnpad" role="group"
+             aria-label="Scientific functions" data-cols="4" hidden></div>
+
+        <div class="calc-keypad" id="calc-keypad" role="group" aria-label="Keys"
+             data-cols="4"></div>
+
+        <div class="calc-bits" id="calc-bits" role="group" aria-label="Bits" hidden></div>
+      </div>
+
+      <p class="calc-announcer sr-only" id="calc-announcer" role="status"
+         aria-live="polite" aria-atomic="true"></p>
+    </section>
+
+    <aside class="calc-history" aria-labelledby="calc-history-title">
+      <div class="calc-history-head">
+        <h2 class="calc-history-title" id="calc-history-title">History</h2>
+        <button type="button" class="ghost" id="calc-clear-history">Clear history</button>
+      </div>
+      <ol class="calc-history-list" id="calc-history"></ol>
+      <p class="calc-history-empty" id="calc-history-empty">No calculations yet.</p>
+    </aside>
+  </div>
+</main>
+{% endblock %}

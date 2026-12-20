@@ -304,6 +304,72 @@ Manual browser checklist:
    `Not available in this browser`, the timeline row shows `—`, and the working
    count reports the unsupported city.
 
+### Calculator
+
+Owned by `tests/test_calculator.py` and `tests/js/calculator/`:
+
+- `/apps/calculator` redirects to `/setup` when unconfigured and to `/login`
+  when signed out; signed in it returns 200 with one `h1` reading `Calculator`,
+  the page module, the icon, the template-owned hooks listed in
+  `docs/architecture/calculator-frontend.md` §10, and no inline script, style
+  tag, or `style=` attribute. A trailing slash is accepted.
+- The registry lists the app with its description and icon; the app-count,
+  layout, and home-grid assertions in `tests/test_portal.py` and
+  `tests/test_pages.py` include it.
+- `GET /apps/calculator/api/settings` and any other `/apps/calculator/api/*`
+  return the portal's JSON 404, not HTML, because the app has no API.
+- The page has no `<form>`, and the calculator module makes no request. The
+  shared shell still fetches `/api/apps` for the palette; that is not the app's
+  call and is excluded from the assertion.
+
+Node unit tests, run by `tests/test_calculator_engine.py`:
+
+- `expr.test.js`: precedence and associativity, unary minus, percent contexts,
+  function domains, factorial range, `0^0`, overflow, syntax errors, the
+  display thresholds, 16-significant-digit rounding, `-0`, and the
+  `0.1 + 0.2` case.
+- `programmer.test.js`: masking at all four widths, base formatting including
+  BIN grouping, signed interpretation, immediate-execution arithmetic,
+  division and modulo by zero, shifts at and above the width, `NOT`, negate,
+  width truncation, bit flips, and both conversion directions at their
+  boundaries (`2^53`, `2^63`, `-2^(w-1)`).
+- `keys.test.js`: unique ids, every action present in `ACTIONS`, unique keyboard
+  bindings per mode, base gating for digits, and the grid spans used by `=` and
+  `0`.
+- `codes.test.js`: every `ERR` and `NOTICE` code has exactly one message, the
+  message table has no extra entry, and every code is reachable from a test
+  vector in this plan.
+- `state.test.js`: mode carry and refusal, memory actions across modes, the
+  exact-value history round trip (including `1e+21`), history cap and per-mode
+  isolation, and persistence validation for a missing, corrupt, and partially
+  invalid record.
+
+Manual browser checklist:
+
+1. Standard: `2 + 3 × 4 =` shows `14`; `200 + 10%` shows `220`; a second `=`
+   does nothing.
+2. Scientific: `-2^2` shows `-4`; `2^3^2` shows `512`; DEG/RAD/GRAD changes
+   `sin(30)` from `0.5` to `-0.988…` to `0.5`; `2nd` swaps the trig labels and
+   their results; `sin(π)` shows `0`.
+3. Programmer: HEX/DEC/OCT/BIN show the same value; at BYTE, `FF` signed shows
+   `-1` in DEC; `NOT 0` shows `FF`; shifting by the width shows `0`; the bit
+   ladder flips the same value.
+4. Width change from WORD to BYTE with `0x1234` shows `34` and the truncation
+   notice; toggling signed changes no bits.
+5. Mode switch: `-1` at BYTE carries to Standard as `-1`; `0.5` is refused into
+   Programmer with the notice; a 64-bit value above 2^53 is refused out of
+   Programmer with the notice.
+6. Memory: `MS`, `MR`, `M+`, `M−`, `MC`, the `M` marker, and reload persistence.
+7. History: one list per mode, click-to-reuse, Clear history, empty after
+   reload.
+8. Keyboard: digits, operators, `=`, `Enter`, `Backspace`, `Delete`, `Escape`,
+   `Alt+1..3`, and the Programmer `& | ~ ^ < >` keys match the buttons.
+9. Focus and announcements: one tab stop per grid, arrow movement, the result
+   announced once after `=`, errors announced once, notices on their own
+   region.
+10. Responsive: 320px, 560px, 760px, 1000px, and 200% zoom; no horizontal page
+    scroll; every target at least 44×44px; dark theme; no CSP violation.
+
 ### Pages, registry, and markup
 
 - `/` lists every registry entry and links to each app page
@@ -326,5 +392,14 @@ Manual browser checklist:
 ```sh
 python -m pytest tests/ -q
 ```
+
+The calculator engine suites also run from Node directly:
+
+```sh
+node --test tests/js/calculator/*.test.js
+```
+
+`tests/test_calculator_engine.py` runs them with explicit file paths and fails
+when `node` is missing. Minimum Node is 22.
 
 Static analysis is not configured for this project.

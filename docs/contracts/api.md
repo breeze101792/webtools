@@ -337,6 +337,19 @@ Renders the app. Signed-out requests redirect to `/login`; an unconfigured
 portal redirects to `/setup`. The page renders the grouped zone `<option>` list
 from the server; the zone list is not an endpoint.
 
+## Calculator — `/apps/calculator`
+
+No API. The app has one route.
+
+### `GET /apps/calculator` — page
+
+Renders the app. Signed-out requests redirect to `/login`; an unconfigured
+portal redirects to `/setup`. Arithmetic, history, and preferences stay in the
+browser; nothing is read or written under `data/`.
+
+Any request under `/apps/calculator/api/*` is an ordinary unknown route and
+returns the JSON 404 envelope.
+
 ## Portal pages
 
 | Path | Auth | Behavior |
