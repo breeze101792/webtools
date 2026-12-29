@@ -17,6 +17,15 @@ export function createRails(config) {
   const toggles = new Map(
     rails.map((rail) => [rail.name, document.querySelector(rail.toggle)])
   );
+  const closes = new Map(
+    rails.map((rail) => {
+      const panel = panels.get(rail.name);
+      return [
+        rail.name,
+        rail.close && panel ? panel.querySelector(rail.close) : null,
+      ];
+    })
+  );
   const resizer = document.querySelector(config.resizer);
   const narrow = config.narrow || null;
   const media = narrow ? window.matchMedia(narrow.query) : null;
@@ -178,12 +187,18 @@ export function createRails(config) {
 
     for (const rail of rails) {
       const toggle = toggles.get(rail.name);
-      if (!toggle) {
-        continue;
+      if (toggle) {
+        toggle.addEventListener("click", () => {
+          apply(active() === rail.name ? NONE : rail.name, true);
+        });
       }
-      toggle.addEventListener("click", () => {
-        apply(active() === rail.name ? NONE : rail.name, true);
-      });
+      const close = closes.get(rail.name);
+      if (close) {
+        close.addEventListener("click", () => {
+          apply(NONE, true);
+          focusFirstToggle();
+        });
+      }
     }
 
     if (media) {

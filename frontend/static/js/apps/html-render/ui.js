@@ -697,14 +697,8 @@ function renderRail(current) {
     });
   }
 
-  const heading = el("rail-heading");
-  if (current.truncated) {
-    heading.textContent = `Files (${current.tools.length}+)`;
-  } else if (current.tools.length > 0) {
-    heading.textContent = `Files (${items.length})`;
-  } else {
-    heading.textContent = "Files";
-  }
+  el("rail-heading").textContent =
+    current.root ? tabLabel(current, current.root) : "Files";
 
   const empty = el("rail-empty");
   let message = "";

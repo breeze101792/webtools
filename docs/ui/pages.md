@@ -251,10 +251,13 @@ mockup: `docs/design/settings-unified.html`.
 ```
 
 The frame shows the first-visit default: the folder manager is open and the
-file rail is absent. Only one rail is ever on screen, at every width. Pressing
-the manager toggle closes the manager to `none`; pressing it again opens it.
-The file rail has no toggle of its own: it opens when a folder is chosen — a
-manager row or an edge tile, or the add form, or `/`.
+file rail is absent. Only one rail is ever on screen, at every width. Each open
+sidebar starts with the shared sidebar header (title + close button; not drawn
+in the frames above). Pressing the manager toggle closes the manager to `none`;
+pressing it again opens it. The header close button of either sidebar also
+closes to `none` and moves focus to the manager toggle. The file rail has no
+toggle of its own: it opens when a folder is chosen — a manager row or an edge
+tile, or the add form, or `/`.
 
 - Edge strip: 56px (`--handle-w`), `--surface`, hairline right border. One
   24×24 icon toggle — the folder manager — then a 20×1 `--border` separator and
@@ -349,9 +352,13 @@ manager row or an edge tile, or the add form, or `/`.
   focuses its tile.
 - File rail (the other sidebar): the same shared `.sidebar` box at the same
   280px default, resizable 180–520px, remembering `webtools:rail-width`. No
-  folder selector and no folder path line. It opens with a filter row — the
+  folder selector and no folder path line. It opens with the shared sidebar
+  header — the open workspace's name (the folder's nickname or path base, or
+  `Files` when none is open) and a 24px close button (`Close the file list`),
+  the same header as the manager's (`Folder manager` + `Close the folder
+  manager`) — then a filter row — the
   filter input and a 24px reload icon button (`Reload the file list`) at its
-  right — then the `Files (n)` heading with a sort select (`Name` / `Newest` /
+  right — then a sort row with a sort select (`Name` / `Newest` /
   `Path`, remembered in `localStorage`), and rows as `name.html (dir)` with the
   directory in `--text-muted`. The reload button re-scans the open folder and
   refreshes the list; it keeps the filter, the sort, and the keyboard cursor,

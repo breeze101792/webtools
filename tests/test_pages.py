@@ -247,7 +247,7 @@ def test_manager_toggle_uses_an_icon(authed):
 def test_file_list_has_a_reload_control(authed):
     body = authed.get(RENDERER_PATH).get_data(as_text=True)
     start = body.index('class="rail-filter-row"')
-    row = body[start:body.index('class="rail-heading-row"', start)]
+    row = body[start:body.index('class="rail-sort-row"', start)]
 
     assert 'id="filter-input"' in row
     assert row.index('id="filter-input"') < row.index('id="reload-files"')
@@ -262,7 +262,46 @@ def test_file_list_has_a_reload_control(authed):
     ) is not None
     assert 'for="folder-select"' not in row
     assert body.index('id="reload-files"') > body.index('id="tool-rail"')
-    assert body.index('id="filter-input"') < body.index('id="rail-heading"')
+    assert body.index('id="rail-heading"') < body.index('id="filter-input"')
+    sort_start = body.index('class="rail-sort-row"')
+    sort_row = body[sort_start:body.index("</div>", sort_start)]
+    assert 'id="sort-select"' in sort_row
+    assert 'for="sort-select"' in sort_row
+    assert 'class="rail-heading-row"' not in body
+
+
+def test_sidebars_share_one_header(authed):
+    body = authed.get(RENDERER_PATH).get_data(as_text=True)
+    manager = body[body.index('id="folder-manager"'):]
+    manager = manager[:manager.index("</aside>")]
+    files = body[body.index('id="tool-rail"'):]
+    files = files[:files.index("</aside>")]
+
+    for aside, title, close_label, first_child in (
+        (manager, '<h2 class="sidebar-title">Folder manager</h2>',
+         "Close the folder manager", 'class="folder-add"'),
+        (files, '<h2 id="rail-heading" class="sidebar-title">Files</h2>',
+         "Close the file list", 'class="rail-filter-row"'),
+    ):
+        assert aside.count('class="sidebar-header"') == 1
+        assert aside.index("<header") < aside.index(first_child)
+        assert title in aside
+        assert aside.count('class="sidebar-close"') == 1
+        assert f'aria-label="{close_label}"' in aside
+        assert f'title="{close_label}"' in aside
+        start = aside.rindex("<button", 0, aside.index('class="sidebar-close"'))
+        button = aside[start:aside.index("</button>", start)]
+        assert 'type="button"' in button
+        assert "<svg" in button
+        assert "aria-expanded" not in button
+        assert 'aria-hidden="true"' in button
+
+    assert '<h3 class="rail-heading">Saved folders</h3>' in manager
+    assert '<h2 class="rail-heading">' not in manager
+    css = authed.get("/static/css/app.css").get_data(as_text=True)
+    assert css.count(".sidebar-header {") == 1
+    assert ".sidebar-close" in css
+    assert ".rail-heading-row" not in css
 
 
 def test_manager_toggle_ships_the_open_state(authed):

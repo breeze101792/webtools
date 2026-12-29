@@ -483,6 +483,26 @@ body[data-active-rail="none"] #rail-resizer {
   display: none;
 }
 
+/* shared sidebar header: one rule set for both asides */
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex: 0 0 auto;
+}
+
+.sidebar-title {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  color: var(--text);
+}
+
 .rail-scrim {
   display: none;
 }
@@ -507,15 +527,9 @@ body[data-active-rail="none"] #rail-resizer {
   width: 100%;
 }
 
-.rail-heading-row {
+.rail-sort-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.rail-heading-row .rail-heading {
-  padding-right: 0;
+  justify-content: flex-end;
 }
 
 .sort-select {
@@ -1145,7 +1159,8 @@ body.dragging .app-grid {
 
 .folder-edit,
 .folder-remove,
-.folder-reload {
+.folder-reload,
+.sidebar-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1161,7 +1176,8 @@ body.dragging .app-grid {
 
 .folder-edit:hover,
 .folder-remove:hover,
-.folder-reload:hover {
+.folder-reload:hover,
+.sidebar-close:hover {
   background: var(--row-hover);
   color: var(--text);
 }
