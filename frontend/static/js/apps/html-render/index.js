@@ -10,9 +10,15 @@ const ACTIVE_RAIL_KEY = "webtools:active-rail";
 const DEFAULT_ACTIVE_RAIL = "manager";
 const LEGACY_RAIL_KEYS = ["webtools:manager-hidden", "webtools:rail-hidden"];
 const RAIL_WIDTH_KEY = "webtools:rail-width";
+const NARROW_QUERY = "(max-width: 760px)";
+const NARROW_INERT_SELECTOR = ".pane";
+const NARROW_SCRIM_SELECTOR = "#rail-scrim";
+const ACCOUNT_MENU_SELECTOR = "[data-user-menu] .menu";
 const SORT_STORAGE_KEY = "webtools:file-sort";
 const WIDTH_STEP = 16;
 const REMOVED_FOLDER_NOTICE = "Folder removed. Choose another folder to list its files.";
+const SINGLE_CLICK_DETAIL = 1;
+const NARROW_TAP_GUARD_MS = 350;
 const MOVE_FAILED_MESSAGE = "Could not save the tab order. Try again.";
 const TABS_MIME = "application/x-webtools-tabs";
 const TEXT_MIME = "text/plain";
@@ -62,10 +68,17 @@ const rails = createRails({
   width: { step: WIDTH_STEP },
   storage: { active: ACTIVE_RAIL_KEY, width: RAIL_WIDTH_KEY },
   default: DEFAULT_ACTIVE_RAIL,
+  narrow: {
+    query: NARROW_QUERY,
+    inert: NARROW_INERT_SELECTOR,
+    scrim: NARROW_SCRIM_SELECTOR,
+  },
 });
 
 let scanSeq = 0;
+let tileTogglePath = null;
 let draggedTabPath = null;
+let narrowTileTapAt = 0;
 
 // One-shot migration of the retired pair of rail flags. The read and the key
 // names are app history, so they stay here; rails.js only knows the new key.
@@ -688,6 +701,10 @@ async function selectTool(rel, options = {}) {
     set({ active: index });
   }
   if (state.selected === rel && state.toolUrl) {
+    if (persist && rails.isNarrow()) {
+      rails.open("none");
+      el("tool-frame").focus();
+    }
     return;
   }
 
@@ -708,6 +725,10 @@ async function selectTool(rel, options = {}) {
     return;
   }
   set({ toolUrl: url });
+  if (persist && rails.isNarrow()) {
+    rails.open("none");
+    el("tool-frame").focus();
+  }
   if (persist) {
     await client.saveSettings({ last_tool: rel }).catch(() => {});
   }
@@ -1035,6 +1056,7 @@ function wireEvents() {
       return;
     }
     event.preventDefault();
+    event.stopPropagation();
     cancelEdit(form.closest(".folder-item").dataset.path);
   });
 
@@ -1052,7 +1074,22 @@ function wireEvents() {
       return;
     }
     const path = tile.dataset.path;
+    if (rails.isNarrow()) {
+      if (event.detail > SINGLE_CLICK_DETAIL) {
+        return;
+      }
+      if (
+        event.detail === SINGLE_CLICK_DETAIL
+        && Date.now() - narrowTileTapAt < NARROW_TAP_GUARD_MS
+      ) {
+        return;
+      }
+      if (event.detail === SINGLE_CLICK_DETAIL) {
+        narrowTileTapAt = Date.now();
+      }
+    }
     if (path !== state.root) {
+      tileTogglePath = null;
       tile.focus();
       const result = await openTab(path);
       if (result.ok) {
@@ -1061,9 +1098,34 @@ function wireEvents() {
       return;
     }
     if (document.body.dataset.activeRail === "files") {
+      if (rails.isNarrow()) {
+        tileTogglePath = null;
+        rails.open("none");
+        return;
+      }
+      tileTogglePath = event.detail === SINGLE_CLICK_DETAIL ? path : tileTogglePath;
       return;
     }
+    tileTogglePath = null;
     rails.open("files");
+  });
+
+  el("edge-tabs").addEventListener("dblclick", (event) => {
+    if (draggedTabPath !== null || rails.isNarrow()) {
+      return;
+    }
+    const tile = event.target.closest(".edge-tab");
+    if (!tile) {
+      return;
+    }
+    const armed = tileTogglePath === tile.dataset.path;
+    tileTogglePath = null;
+    if (!armed || tile.dataset.path !== state.root) {
+      return;
+    }
+    if (document.body.dataset.activeRail === "files") {
+      rails.open("none");
+    }
   });
 
   el("edge-tabs").addEventListener("dragstart", (event) => {
@@ -1173,7 +1235,9 @@ function wireEvents() {
   });
 
   el("filter-input").addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && event.target.value !== "") {
+      event.preventDefault();
+      event.stopPropagation();
       clearFilter({ active: 0 });
     }
     if (event.key === "Enter") {
@@ -1260,6 +1324,36 @@ function wireEvents() {
     if (state.toolUrl) {
       frame.src = `${state.toolUrl}?reload=${Date.now()}`;
     }
+  });
+
+  el("rail-scrim").addEventListener("click", () => {
+    if (document.body.dataset.activeRail === "none") {
+      return;
+    }
+    rails.open("none");
+    el("manager-toggle").focus();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") {
+      return;
+    }
+    if (!rails.isNarrow() || document.body.dataset.activeRail === "none") {
+      return;
+    }
+    if (event.defaultPrevented || draggedTabPath !== null) {
+      return;
+    }
+    if (document.querySelector("dialog[open]")) {
+      return;
+    }
+    const accountMenu = document.querySelector(ACCOUNT_MENU_SELECTOR);
+    if (accountMenu && !accountMenu.hidden) {
+      return;
+    }
+    event.preventDefault();
+    rails.open("none");
+    el("manager-toggle").focus();
   });
 
   document.addEventListener("keydown", (event) => {

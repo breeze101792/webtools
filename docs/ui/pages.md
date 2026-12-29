@@ -265,17 +265,24 @@ manager row or an edge tile, or the add form, or `/`.
   the accessibility tree. The choice is stored as `webtools:active-rail`; a
   missing or invalid value means `manager`, and the old
   `webtools:manager-hidden` / `webtools:rail-hidden` pair is migrated once and
-  deleted (the file-only old state maps to `files`).
+  deleted (the file-only old state maps to `files`). Below 760px the open
+  sidebar is an overlay drawer of `min(360px, calc(100vw - var(--handle-w)))`
+  under the strip, over a `--scrim` button (`Close the sidebar`), and the pane
+  keeps the full height; a stored choice boots closed, choosing a file closes
+  the drawer without writing storage, and tapping the active tile closes an open
+  file drawer. Spec: `docs/ui/html-render-rail.md` §Responsive, decision 27.
 - Edge-strip folder tabs: the **one rendering of `state.tabs`** — there is no
   horizontal tab strip in the pane — stacked below the separator in stored `tabs`
   order (appended on open, reordered by drag or `Alt+↑`/`↓`),
   always visible in every rail state. One `div.edge-tab-wrap` slot (36×28) per
   folder holding two native buttons: a 28×28 `button.edge-tab` and a 16×16
   `button.edge-tab-close`. The tile shows the uppercased first letter of the
-  nickname by default, or the saved folder's built-in icon from the sixteen-id
+  nickname by default, or the saved folder's built-in icon from the thirty-two-id
   allowlist `code`, `chip`, `book`, `chart`, `doc`, `image`, `folder`, `star`,
-  `terminal`, `gear`, `waveform`, `bug`, `home`, `clock`, `wrench`, `database`
-  (18px `.edge-icon` stroke glyphs); `draggable="true"`,
+  `terminal`, `gear`, `waveform`, `bug`, `home`, `clock`, `wrench`, `database`,
+  `calendar`, `camera`, `cloud`, `flask`, `globe`, `key`, `layers`, `link`,
+  `lock`, `mail`, `music`, `puzzle`, `rocket`, `search`, `shield`, `video`
+  (22px `.edge-icon` stroke glyphs); `draggable="true"`,
   `aria-label="Show {name}"`, `title` = the
   nickname, `aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete"`,
   `aria-current="true"` and
@@ -285,8 +292,9 @@ manager row or an edge tile, or the add form, or `/`.
   opens it — rescan, clear the filter and selection, save
   `{ root, tabs, last_tool: null }` — and switches the rail to `files`, keeping
   focus on the tile. Clicking the active tile while `files` is shown does
-  nothing (no rescan, no filter clear, no close); while `manager` or `none` is
-  shown it switches to `files` without a rescan. The close badge (a `--surface`
+  nothing (no rescan, no filter clear, no close; below 760px a tap closes the
+  open file drawer); while `manager` or `none` is shown it switches to
+  `files` without a rescan. The close badge (a `--surface`
   disc with a 1px `--border` and a `Close {name}` label) sits at the slot's
   top-right corner and is shown only while the slot is hovered or holds focus; it
   overlaps the tile's right 8px and overhangs into the slot. `Backspace` or
@@ -352,6 +360,8 @@ manager row or an edge tile, or the add form, or `/`.
   `aria-disabled` while a scan runs.
 - Opening a folder: the add form, a manager row, a tile click, or the restore —
   each appends the folder's entry to `tabs` if absent and makes it active.
+  A click on the already-shown folder's tile does nothing; double-clicking that
+  tile closes the file rail.
   Choosing a folder never reorders the saved list. Adding a folder or clicking a
   manager row opens it, saves, switches to the file rail, and focuses its tile.
   Editing the open folder's path moves its tile with it; a nickname or icon edit
@@ -362,12 +372,13 @@ manager row or an edge tile, or the add form, or `/`.
 - Pane: sandboxed iframe, no `allow-same-origin`. The pane holds only the header
   and the iframe; there is no tab strip in it, at any width or in full screen.
 - Full spec: `docs/ui/html-render-rail.md`; mockup:
-  `docs/ui/html-render-rail.html` (18 frames: first-visit manager, manager row
+  `docs/ui/html-render-rail.html` (19 frames: first-visit manager, manager row
   hover and focus, click row → file rail, file rail at 180px, active-tile click
   no-op, no folders, no folder open, close badge, close badge focus, icon
-  picker, dark theme, two 360px strip frames, icon picker at 280px, icon picker
-  dark, reorder drag with the insertion marker, that in dark, and the 360px row
-  with a horizontal marker).
+  picker, dark theme, two 360px drawer frames, icon picker at 280px, icon
+  picker dark, reorder drag with the insertion marker, that in dark, the 360px
+  row with a horizontal marker, and the 360px pane with the drawer closed after
+  choosing a file).
 
 States: first visit (manager default), no saved folders, restoring, folder being
 edited, inline path and nickname errors, icon field on the letter default or on
@@ -475,12 +486,17 @@ redirect.
 ## Responsive
 
 - The renderer shows one sidebar at every width: the folder manager, the file
-  rail, or neither. Below 760px it becomes one column — strip, the open sidebar,
-  pane. Both sidebars take the same stacked flex rules; the resizer is hidden,
-  the open sidebar is full width and capped at 45% of the height, and closing it
-  leaves the strip and a full-height pane. The first visit opens the folder
-  manager at every width; the stored choice (`webtools:active-rail`) wins
-  afterwards. The open-folder tiles are in the edge strip at every width: a 56px
+  rail, or neither. Below 760px the open sidebar is an overlay drawer under the
+  56px strip — `min(360px, calc(100vw - var(--handle-w)))` wide, with the shared
+  `--shadow`, a `--scrim` button (`#rail-scrim`, `Close the sidebar`) over the
+  pane to its right, and the pane `inert` behind it. Neither `.sidebar` nor
+  `#rail-scrim` is shown until `data-active-rail` names a rail; the resizer is
+  hidden. The pane keeps the full height in every state. The first visit (no
+  stored value) opens the folder manager at every width; above 760px the stored
+  choice (`webtools:active-rail`) wins afterwards, while a narrow load with a
+  stored choice boots the drawer closed and narrow interactions never write the
+  key; choosing a file closes the drawer on probe success and focuses the tool
+  iframe. The open-folder tiles are in the edge strip at every width: a 56px
   row with the manager toggle, the separator, and a sideways-scrolling slot row,
   with the tile's close badge still shown on hover or focus. The pane holds no
   tab strip. A reorder works in the row too: the insertion bar turns vertical

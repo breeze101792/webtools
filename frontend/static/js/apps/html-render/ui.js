@@ -68,6 +68,78 @@ const FOLDER_ICONS = Object.freeze({
     "M3 4.5v7c0 1 2.2 1.8 5 1.8s5-.8 5-1.8v-7",
     "M3 8c0 1 2.2 1.8 5 1.8s5-.8 5-1.8",
   ],
+  calendar: [
+    "M3 5h10v8H3z",
+    "M5.5 3v2M10.5 3v2",
+    "M3 7.5h10",
+  ],
+  camera: [
+    "M2.5 6h11v7h-11z",
+    "M5.5 6 6.5 4.5h3L10.5 6",
+    "M10 9.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0",
+  ],
+  cloud: [
+    "M11.4 12.7H6.6a3.9 3.9 0 1 1 3.8-5h1a2.5 2.5 0 1 1 0 5z",
+  ],
+  flask: [
+    "M6.5 3h3",
+    "M7 3v3.2L3.6 12a1.2 1.2 0 0 0 1 1.4h6.8a1.2 1.2 0 0 0 1-1.4L9 6.2V3",
+    "M4.9 9.8h6.2",
+  ],
+  globe: [
+    "M8 2.5a5.5 5.5 0 1 1 0 11a5.5 5.5 0 1 1 0-11",
+    "M8 2.5c-2.2 2-2.2 9 0 11M8 2.5c2.2 2 2.2 9 0 11",
+    "M2.5 8h11",
+  ],
+  key: [
+    "M7.4 8a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0",
+    "M7.4 8H13.5",
+    "M10.5 8v2.2M13 8v2.2",
+  ],
+  layers: [
+    "M8 2.8 13.2 5.45 8 8.1 2.8 5.45z",
+    "M2.8 8.1 8 10.75 13.2 8.1",
+    "M2.8 10.75 8 13.4 13.2 10.75",
+  ],
+  link: [
+    "M6.2 10.4H5.3a2.9 2.9 0 0 1 0-5.8h0.9",
+    "M9.6 4.6h1a2.9 2.9 0 1 1 0 5.8H9.6",
+    "M5.6 7.5h4.7",
+  ],
+  lock: [
+    "M3.5 7h9v6h-9z",
+    "M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7",
+    "M8 9.6v1.8",
+  ],
+  mail: [
+    "M2.5 4.5h11v7.5h-11z",
+    "M2.5 5 8 8.8 13.5 5",
+  ],
+  music: [
+    "M7 12V4l6-1.4v8",
+    "M7 12a1.5 1.5 0 1 1-3 0a1.5 1.5 0 1 1 3 0",
+    "M13 10.6a1.5 1.5 0 1 1-3 0a1.5 1.5 0 1 1 3 0",
+  ],
+  puzzle: [
+    "M3.5 6.2h2.6a1.5 1.5 0 0 1 3 0h1.4v1.9a1.5 1.5 0 0 1 0 3v1.4h-7z",
+  ],
+  rocket: [
+    "M8 2.6c1.5 1.5 2.3 3.6 2.3 5.9v2.6H5.7V8.5c0-2.3.8-4.4 2.3-5.9z",
+    "M9.2 7.2a1.2 1.2 0 1 1-2.4 0a1.2 1.2 0 1 1 2.4 0",
+    "M5.7 9.3 3.4 12.5h2.3z",
+    "M10.3 9.3 12.6 12.5h-2.3z",
+  ],
+  search: [
+    "M9.7 7a2.7 2.7 0 1 1-5.4 0a2.7 2.7 0 1 1 5.4 0",
+    "M9.1 9.1 13 13",
+  ],
+  shield: [
+    "M8 2.7c1.4.9 2.9 1.6 5 1.9v4.2c0 2.4-1.9 3.8-5 4.5-3.1-.7-5-2.1-5-4.5V4.6c2.1-.3 3.6-1 5-1.9z",
+  ],
+  video: [
+    "M2.5 5.5h7.5v6h-7.5z",
+    "M10 8.5 13.5 6v5z",
+  ],
 });
 const FOLDER_ICON_LABELS = Object.freeze({
   code: "Code",
@@ -86,6 +158,22 @@ const FOLDER_ICON_LABELS = Object.freeze({
   clock: "Clock",
   wrench: "Wrench",
   database: "Database",
+  calendar: "Calendar",
+  camera: "Camera",
+  cloud: "Cloud",
+  flask: "Flask",
+  globe: "Globe",
+  key: "Key",
+  layers: "Layers",
+  link: "Link",
+  lock: "Lock",
+  mail: "Mail",
+  music: "Music",
+  puzzle: "Puzzle",
+  rocket: "Rocket",
+  search: "Search",
+  shield: "Shield",
+  video: "Video",
 });
 export const FOLDER_ICON_IDS = Object.freeze(Object.keys(FOLDER_ICONS));
 
@@ -582,6 +670,10 @@ function renderRail(current) {
   const items = visibleTools(current);
   const skeletonRows = Number(list.dataset.skeletonRows || 0);
   const showSkeleton = current.scanning && current.tools.length === 0;
+  const focusedRow = document.activeElement
+    && document.activeElement.classList.contains("tool-row")
+    ? document.activeElement.dataset.rel
+    : null;
 
   list.replaceChildren();
 
@@ -635,6 +727,14 @@ function renderRail(current) {
     ? `Showing the first ${current.tools.length} files.`
     : "";
   footer.hidden = !current.truncated;
+
+  if (focusedRow && !list.contains(document.activeElement)) {
+    const match = Array.from(list.querySelectorAll(".tool-row"))
+      .find((row) => row.dataset.rel === focusedRow);
+    if (match) {
+      match.focus();
+    }
+  }
 }
 
 function renderPane(current) {

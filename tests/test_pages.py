@@ -168,6 +168,29 @@ def test_renderer_has_one_shared_resizer(authed):
     assert body.index('id="rail-resizer"') < body.index('class="pane"')
 
 
+def test_renderer_has_a_narrow_drawer_scrim(authed):
+    body = authed.get(RENDERER_PATH).get_data(as_text=True)
+
+    assert body.count('id="rail-scrim"') == 1
+    assert re.search(
+        r'<button[^>]*type="button"[^>]*id="rail-scrim"', body
+    ) is not None
+    assert 'class="rail-scrim"' in body
+    assert 'aria-label="Close the sidebar"' in body
+    assert 'title="Close the sidebar"' in body
+    assert body.index('id="rail-resizer"') < body.index('id="rail-scrim"')
+    assert body.index('id="rail-scrim"') < body.index('class="pane"')
+
+
+def test_css_has_the_scrim_token_and_narrow_drawer(authed):
+    css = authed.get("/static/css/app.css").get_data(as_text=True)
+
+    assert "--scrim: rgba(16, 20, 28, 0.42);" in css
+    assert "--scrim: rgba(0, 0, 0, 0.55);" in css
+    assert ".rail-scrim" in css
+    assert "--drawer-w: min(360px, calc(100vw - var(--handle-w)));" in css
+
+
 def test_manager_toggle_is_outside_the_header(authed):
     body = authed.get(RENDERER_PATH).get_data(as_text=True)
     header = body[body.index("<header"):body.index("</header>")]

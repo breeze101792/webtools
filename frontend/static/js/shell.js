@@ -91,7 +91,8 @@ if (userMenu) {
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && !menu.hidden) {
+      event.preventDefault();
       setOpen(false);
     }
   });

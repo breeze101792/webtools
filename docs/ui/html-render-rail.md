@@ -1,13 +1,15 @@
 # HTML Render — folder manager, folder tabs, file browser
 
-Reference mockup: `docs/ui/html-render-rail.html` (18 frames: 1 first-visit
+Reference mockup: `docs/ui/html-render-rail.html` (19 frames: 1 first-visit
 manager, 2 manager row hover and focus, 3 click a row → file rail, 4 file rail
 at 180px, 5 active-tile click no-op, 6 no folders and add error, 7 file rail
 with no folder open, 8 neither rail with the close badge, 9 close badge focus,
 10 icon picker at 180px with overflow, 11 dark theme, 12–13 the 360px strip
-row, 14 icon picker at 280px with a checked icon and its focus ring, 15 icon
-picker in the dark theme at 180px, 16 reorder drag with the insertion marker,
-17 the same in the dark theme, 18 the 360px row with a horizontal marker).
+row with the manager and file drawer over the pane, 14 icon picker at 280px
+with a checked icon and its focus ring, 15 icon picker in the dark theme at
+180px, 16 reorder drag with the insertion marker, 17 the same in the dark
+theme, 18 the 360px row with a horizontal marker, 19 the 360px pane with the
+drawer closed after choosing a file).
 The Folder manager row, File rail, Edge strip, Edge strip folder tab, and
 Folder icon picker examples in `docs/ui/components.md` describe this markup.
 Tokens are in `docs/ui/tokens.md`; the one token value change is `--handle-w`:
@@ -31,10 +33,11 @@ Two rails with one job each, and **only one of them on screen at a time**:
   one: the row's name/path area is a native button that opens that folder as a
   workspace and switches to the file rail. The pencil edits, the trash deletes;
   neither opens the folder.
-- **File rail** — the filter with its reload control beside it, the sort
-  control, `Files (n)`, and the file list. No folder selector, no add form, no
-  folder rows, no edit or delete controls. The open folder is chosen outside the
-  rail and is shown by the active tile in the edge strip.
+- **File rail** — the header with the open workspace's name and the close
+  button, the filter with its reload control beside it, the sort control, and
+  the file list. No folder selector, no add form, no folder rows, no edit or
+  delete controls. The open folder is chosen outside the rail and is shown by
+  the active tile in the edge strip and the sidebar title.
 
 Plus one group in the edge strip:
 
@@ -58,31 +61,38 @@ Neither source reorders the saved list, and no control in the file rail changes
 the folder.
 
 Setup and viewing never share the screen, so both asides are the same box at the
-same width and occupy the same column. The open sidebar is one of three values —
-`manager`, `files`, or `none` — and every viewport width obeys it. There is no
-width at which both are visible. The first visit opens the **manager**, so an
-empty page has the control that adds or picks a folder in front of it.
+same width and occupy the same column above 760px. The open sidebar is one of
+three values — `manager`, `files`, or `none` — and every viewport width obeys
+it. There is no width at which both are visible. The first visit opens the
+**manager**, so an empty page has the control that adds or picks a folder in
+front of it. Below 760px the open sidebar is an **overlay drawer** over the
+pane (decision 27): it starts closed on a returning visit, closes when a file
+is chosen, and leaves the pane at full height whenever it is closed.
 
 ## Decisions
 
 1. **Two rails, one edge strip, one open at a time, one edge toggle.** The edge
    strip at the far left holds a single 24×24 toggle button — the folder manager
    — stacked above a separator and the open-folder tiles. A handle inside a rail
-   disappears with the rail, so the collapse control must live outside both
-   rails — one strip is cheaper than two strips (one column of strip on every
-   screen and one row of height on mobile, where the strip turns horizontal).
-   The file rail has **no** edge toggle: it is opened by a tile, a manager row,
-   the add form, or `/`, and closed by the manager toggle (which swaps to
-   `none` when the manager is already open) — see decisions 2, 22, and 23. The
-   strip is 56px wide since decision 18; removing the second toggle changes no
-   width.
+   disappears with the rail, so the control that reopens a closed rail must live
+   outside both rails — one strip is cheaper than two strips (one column of strip
+   on every screen and one row of height on mobile, where the strip turns
+   horizontal). Each open sidebar also carries a header close button (decision
+   28): it is a close control, never the reopen path, so the strip stays the one
+   control that survives the closed state. The file rail has **no** edge toggle:
+   it is opened by a tile, a manager row, the add form, or `/`, and closed by
+   its header close button or by the manager toggle (which swaps to `none` when
+   the manager is already open) — see decisions 2, 22, 23, and 28. The strip is
+   56px wide since decision 18; removing the second toggle changes no width.
 2. **The manager toggle opens its rail; pressing it again closes that rail.**
    The toggle is a disclosure, not a two-option switch: `aria-expanded="true"`
    means the manager is on screen, and pressing it flips that. When the file
    rail is open, pressing the manager toggle swaps the manager in (`files` →
    `manager`); when the manager is open, it leaves neither rail open (`manager` →
-   `none`) and the pane takes the whole width. `none` is reached only from the
-   manager state, because the file rail has no toggle. Rejected: a no-op while
+   `none`) and the pane takes the whole width. `none` is reached from the
+   manager state by this toggle, from either sidebar by its header close button
+   (decision 28), and, below 760px, when a file is chosen from the open
+   drawer (decision 27); the file rail has no toggle of its own. Rejected: a no-op while
    the manager is open — the pane could never reach full width, and
    `aria-expanded` would describe a control that does nothing in one of its two
    states. Rejected: treating the states as radio buttons — it removes the
@@ -98,9 +108,10 @@ empty page has the control that adds or picks a folder in front of it.
    or the manager toggle; rejected: a data-dependent default (open the manager
    only when no folders are saved) — it needs a swap after `restore()` resolves,
    so boot would flash and depend on request timing, and the manager is useful
-   with folders saved too. Rejected: a breakpoint-dependent default — the choice
-   is one value at every width. One key, `webtools:active-rail`, holds `manager`,
-   `files`, or `none`; a valid stored value wins, and missing or unrecognised
+   with folders saved too. Rejected: a breakpoint-dependent default for the
+   desktop layout — the choice is one value at every width (amended by decision
+   27 for the narrow drawer, which boots closed when a rail is stored). One key,
+   `webtools:active-rail`, holds `manager`, `files`, or `none`; a valid stored value wins, and missing or unrecognised
    falls back to `manager`, after one migration of the old pair. The legacy
    `webtools:manager-hidden` / `webtools:rail-hidden` pair is migrated once and
    then deleted; the file-only row maps explicitly to `files`, not through the
@@ -239,7 +250,7 @@ empty page has the control that adds or picks a folder in front of it.
     navigation key; the tile advertises the pair, and the reorder pair, in
     `aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete"`. Rejected: a close button always
     visible on every tile — 16px inside a 28px tile covers the right side of the
-    letter or the top-right of the 18px icon, and the strip has no room for a
+    letter or the top-right of the 22px icon, and the strip has no room for a
     second tile per folder. Rejected: a long-press or double-click to close — invisible and
     undiscoverable. Rejected: `Delete` alone — a Mac keyboard has no labelled
     Delete key. Rejected: closing only through the badge — a hover-only control
@@ -262,7 +273,7 @@ empty page has the control that adds or picks a folder in front of it.
     4px padding holds the ring on either side, and the tile column sits 4px left
     of the strip's centre because the badge zone is on its right (the manager
     toggle and the separator carry the same 8px right margin, so one centreline
-    runs through the whole strip). The tile is 28×28 with an 18px glyph and a
+    runs through the whole strip). The tile is 28×28 with an 22px glyph and a
     `--text-base` (14px) letter: 4px larger than the 24px manager toggle and the
     other icon actions, because a single letter or glyph is the tile's whole
     label. Rejected: a 24px tile — its letter and glyph are too small to read at
@@ -278,60 +289,68 @@ empty page has the control that adds or picks a folder in front of it.
     separate `edge_tabs` settings list — two lists would be two sources of
     truth. Each tile keeps `aria-current="true"` on the active one, so the
     button states what it does and the tooltip says which folder.
-20. **A folder's icon is a letter by default, or one of sixteen built-in
+20. **A folder's icon is a letter by default, or one of thirty-two built-in
     icons, set per saved folder.** The default is the first character of the
     nickname (or of the folder's base name when no nickname matches),
     uppercased, drawn as text in the 28px tile. The built-in set is a fixed
     allowlist — `code`, `chip`, `book`, `chart`, `doc`, `image`, `folder`,
     `star`, `terminal`, `gear`, `waveform`, `bug`, `home`, `clock`, `wrench`,
-    `database` — sixteen line glyphs in the app's existing 1.4px stroke style
-    (16px in the picker, 18px in the strip tile), defined once as SVG path data. The original eight keep their ids and
-    their order; the eight added ids are appended in the order shown (an
-    embedded-systems folder set: a prompt, a cog, a scope trace, a defect, a
-    home, a time, a tool, a store). The choice is stored on the saved folder:
-    `folders[].icon`, an id string from the allowlist or `null`/absent for the
-    letter. Rejected: free-text or uploaded icons — they need a store, a
-    sanitiser, and a size policy for the strip tile. Rejected: a per-path icon
-    outside the saved list — a folder deleted from the manager would leave an
-    icon nobody owns. Rejected: the original eight only — the user could not
-    find one that means `terminal`, `board notes`, or `datasheets`; rejected:
-    a larger set than sixteen — the picker already reaches five rows at the
-    180px minimum, and a 17th choice would push a sixth row onto a scroll
-    that hides most of the list. A tab whose folder is no longer saved uses
-    the letter of its base name; it never has an icon.
+    `database`, `calendar`, `camera`, `cloud`, `flask`, `globe`, `key`,
+    `layers`, `link`, `lock`, `mail`, `music`, `puzzle`, `rocket`, `search`,
+    `shield`, `video` — thirty-two line glyphs in the app's existing 1.4px
+    stroke style (16px in the picker, 22px in the strip tile), defined once as
+    SVG path data. The original eight keep their ids and their order; the next
+    eight ids are appended after them (an embedded-systems folder set: a
+    prompt, a cog, a scope trace, a defect, a home, a time, a tool, a store);
+    the sixteen ids added in decision 26 follow `database` in table order. The
+    choice is stored on the saved folder: `folders[].icon`, an id string from
+    the allowlist or `null`/absent for the letter. Rejected: free-text or
+    uploaded icons — they need a store, a sanitiser, and a size policy for the
+    strip tile. Rejected: a per-path icon outside the saved list — a folder
+    deleted from the manager would leave an icon nobody owns. Rejected: the
+    original eight only — the user could not find one that means `terminal`,
+    `board notes`, or `datasheets`; rejected: a larger set than thirty-two —
+    the picker already needs nine rows at the 180px minimum, and past the
+    three-row cap every extra tile is another scroll step. A tab whose folder
+    is no longer saved uses the letter of its base name; it never has an icon.
 21. **The icon is picked in the row editor with a radio group of glyph tiles
     and a preview tile.** The old native `<select>` listed only the option
-    names, so the user could not see what any icon looked like; with sixteen
-    choices the popup would also be a long list of words. The picker is one
-    `role="radiogroup"` box of 24×24 tiles — the letter option first, then one
-    tile per allowlisted id showing its 16px glyph — inside the 140px edit form
-    content. Native radios under their labels give a single tab stop for the
-    group, arrow-key movement that also selects, `Space`, a click target the
-    size of the tile, and the browser's checked state, so there is no custom
-    keyboard handler and no roving `tabindex`. A tile's visible content is the
-    glyph; its accessible name (an `sr-only` span inside the label) and its
-    `title` are the option name (`Letter (D)`, `Code`, …, `Database`). The
-    grid is `repeat(auto-fill, minmax(24px, 1fr))` at a 4px gap and 4px
-    padding — 4 columns at 180px, 8 at 280px, 16 at 520px — and caps at three
-    rows (`max-height: 90px`) with vertical scroll, never horizontal. The
-    letter in `Letter (D)` and the 24×24 preview tile beside the `Icon` label
-    follow the nickname/path draft live, and the preview follows the checked
-    tile: the user sees what the strip tile will say before saving. The add
-    form is unchanged: a new folder starts on the letter default. Rejected: the
-    native `<select>` — names only, which is the reported problem; rejected: a
-    `<select>` with the glyph as an option's text — options are text, and a
-    glyph alone is silent to a screen reader; rejected: a single `Icon` button
-    opening a popup grid — no room at 180px (a 220px popover over a 180px
-    sidebar covers the list it belongs to, the same reasoning as decision 9)
-    and it needs a focus trap; rejected: visible option names under each tile
-    — at 180px the picker is 130px wide inside its border and padding, so a
-    name column of about 40px leaves three columns and the 17 choices need six
-    rows, more than the three-row cap shows; rejected: a button grid with
-    roving `tabindex` — a second custom widget where native radios already
-    give the group keyboard, arrow keys, and checked state. Rejected: showing
-    the icon on the saved row — the row has 156px at the minimum width, and
-    the row button's box holds two text lines already; the edge strip is where
-    the icon is meant to be read.
+    names, so the user could not see what any icon looked like; with
+    thirty-two choices the popup would also be a long list of words. The
+    picker is one `role="radiogroup"` box of 24×24 tiles — the letter option
+    first, then one tile per allowlisted id showing its 16px glyph — inside
+    the 140px edit form content. Native radios under their labels give a
+    single tab stop for the group, arrow-key movement that also selects,
+    `Space`, a click target the size of the tile, and the browser's checked
+    state, so there is no custom keyboard handler and no roving `tabindex`. A
+    tile's visible content is the glyph; its accessible name (an `sr-only`
+    span inside the label) and its `title` are the option name
+    (`Letter (D)`, `Code`, …, `Database`, `Calendar`, …, `Video`). The grid is
+    `repeat(auto-fill, minmax(24px, 1fr))` at a 4px gap and 4px padding — 4
+    columns at 180px, 8 at 280px, 16 at 520px — and caps at three rows
+    (`max-height: 90px`) with vertical scroll, never horizontal. The letter
+    plus the thirty-two icons is 33 tiles: nine rows at 180px and five at
+    280px, both scrolled; three rows at 520px (16, 16, 1), which fit the cap
+    exactly; and in the narrow drawer at a 360px viewport (9 columns) four
+    rows, scrolled (decision 27). The letter in `Letter (D)` and
+    the 24×24 preview tile beside the `Icon` label follow the nickname/path
+    draft live, and the preview follows the checked tile: the user sees what
+    the strip tile will say before saving. The add form is unchanged: a new
+    folder starts on the letter default. Rejected: the native `<select>` —
+    names only, which is the reported problem; rejected: a `<select>` with the
+    glyph as an option's text — options are text, and a glyph alone is silent
+    to a screen reader; rejected: a single `Icon` button opening a popup grid —
+    no room at 180px (a 220px popover over a 180px sidebar covers the list it
+    belongs to, the same reasoning as decision 9) and it needs a focus trap;
+    rejected: visible option names under each tile — at 180px the picker is
+    130px wide inside its border and padding, so a name column of about 40px
+    leaves three columns and the 33 choices need eleven rows, more than the
+    three-row cap shows; rejected: a button grid with roving `tabindex` — a
+    second custom widget where native radios already give the group keyboard,
+    arrow keys, and checked state. Rejected: showing the icon on the saved
+    row — the row has 156px at the minimum width, and the row button's box
+    holds two text lines already; the edge strip is where the icon is meant to
+    be read.
 22. **A manager row click opens that folder as a workspace and switches to the
     file rail.** The row's main button runs the same open path a tile click runs
     (`openTab(path)`): append the tile if absent, make it active, rescan, write
@@ -347,20 +366,28 @@ empty page has the control that adds or picks a folder in front of it.
     rejected: keeping the manager open after a row click — the user asked for the
     folder's files, and a second press would only reveal the result.
 23. **A tile click activates the folder and shows the file rail; the active tile
-    with the file rail already open is a no-op.** Clicking a tile for a folder
+    with the file rail already open is a no-op, and a double-click on it closes
+    the file rail.** Clicking a tile for a folder
     that is not active runs `openTab(path)` and sets the rail to `files`.
     Clicking the active tile while `files` is already shown does nothing at all —
-    no rescan, no filter clear, no close. Clicking the active tile while
+    no rescan, no filter clear, no close. Double-clicking that same active tile
+    (the gesture's first click landed on the already-active tile with `files`
+    shown) toggles the file rail off (`rails.open("none")`); a double-click
+    whose first click opened or switched a folder stays open. Clicking the
+    active tile while
     `manager` or `none` is shown switches to `files` without a rescan, keeping
-    the listing, the filter, and the open file. Closing the rail is the manager
-    toggle's job, not a tile's. Rejected: re-scanning on an active tile click
+    the listing, the filter, and the open file. The double-click toggle is the
+    one shortcut a tile offers for closing the rail; the manager toggle still
+    closes it too. Rejected: re-scanning on an active tile click
     (the old rule) — one click silently dropped the open file and the filter and
     spent a request; refreshing the open folder is the reload button's job.
     Rejected: letting the active tile close the rail — a tile is not a
     disclosure, and the close badge already means "close this folder"; rejected:
     leaving the rail unchanged on any tile click — a user in the manager who
     clicks a tile expects that folder's files, not the manager still covering
-    them.
+    them. Amendment (decision 27): below 760px, tapping the active tile while
+    the file drawer is open closes the drawer on the first tap (no double-tap on
+    touch), and the double-click handler is inert there.
 24. **Tiles reorder by native HTML5 drag and drop, using the home page's
     conventions and a marker in the gap between slots.** The dragged tile is a
     native drag source: `draggable="true"` on `button.edge-tab` only, never on
@@ -413,6 +440,87 @@ empty page has the control that adds or picks a folder in front of it.
     that would change with the viewport; rejected: no write until the next open —
     the order follows the user like `tabs` already does, and a reload would
     silently discard the move.
+26. **The built-in icon allowlist expands from sixteen to thirty-two, with
+    sixteen ids appended after `database`.** A folder name usually says what
+    the folder holds, not an embedded-systems artefact, so the added set is
+    general folder types plus the engineering ones the first sixteen lacked:
+    `calendar`, `camera`, `cloud`, `flask`, `globe`, `key`, `layers`, `link`,
+    `lock`, `mail`, `music`, `puzzle`, `rocket`, `search`, `shield`, `video` —
+    schedules, captures, sync, tests and experiments, web and network, signing
+    keys, PCB layers, references, secrets, mail, audio, plugins, releases,
+    investigation, safety, and demos. The existing sixteen ids and their order
+    are unchanged, so every saved `folders[].icon` keeps its meaning; the new
+    ids are appended in table order and the picker tile order follows the same
+    table. The picker cap stays `max-height: 90px` (three rows): the letter
+    plus 32 icons is 33 tiles — nine rows at 180px and five at 280px, both of
+    which scroll; three rows (16, 16, 1) at 520px, which fit the cap exactly
+    with no scrollbar; and nine columns (four rows, scrolled) in the 304px
+    narrow drawer at a 360px viewport (decision 27). Rejected: replacing or
+    reordering an original id — an existing saved icon would change meaning;
+    rejected: a grouped or searchable picker — a second interaction model and
+    more chrome for a one-tab-stop grid; rejected: keeping sixteen — common
+    folders fell back to a letter tile while the picker had room for more.
+27. **Below 760px the sidebar is an overlay drawer over the pane, not a stacked
+    row.** The open rail is absolutely positioned inside `.layout` under the
+    56px strip, from the strip to the bottom, with width
+    `min(360px, calc(100vw - var(--handle-w)))`, the shared `--shadow`, and a
+    scrim button (`#rail-scrim`) covering the pane to its right. The pane keeps
+    the full height under the strip in every state, so the drawer never
+    compresses the document; while a drawer is open the pane is `inert` (not
+    focusable or readable behind the scrim). The drawer starts closed on load
+    when a stored rail choice exists; a first visit (no stored value) resolves
+    the default `manager`, opens the drawer, and stores `manager` as usual, so
+    the next load boots closed. **Narrow changes never write
+    `webtools:active-rail`:** opening, toggling, the scrim, `Escape`,
+    tapping the active tile, and choosing a file are all transient on narrow,
+    and the key stays the desktop choice; leaving the narrow range applies the
+    stored value. Choosing a file closes the drawer when the probe succeeds and
+    moves focus to the tool iframe; a failed probe leaves the drawer open with
+    focus on the row; the `restore()` call (`selectTool(last, { persist: false
+    })`) neither closes the drawer nor moves focus. On narrow, tapping the
+    active tile while the file drawer is open closes the drawer on the first
+    tap (`event.detail <= 1`, keyboard activation included); later taps and the double-click handler are
+    inert (the desktop keeps the no-op click plus the double-click close).
+    `createRails` gains `narrow: { query, inert, scrim }` and `isNarrow()`, plus one
+    `matchMedia` listener that closes the drawer on entering the narrow range
+    (moving focus to the manager toggle if focus was inside the drawer or
+    scrim), reapplies the resolved stored value on leaving it, and toggles the
+    `inert` attribute. Rejected: keeping the rail in the flex column — its 45%
+    cap is 288px of a 640px phone and leaves a 300px pane, while the rail is
+    navigation, not content; rejected: a full-width swap with no scrim — no
+    visible way back and the document loses all context; rejected: a bottom
+    sheet — it still eats height; rejected: booting the narrow page from the
+    stored open rail — a returning phone user lands with the drawer covering
+    the document; rejected: letting narrow interactions persist — a phone
+    dismissal would change the desktop sidebar.
+28. **Each sidebar opens with one shared header: its title and a close
+    button.** Both asides get the same first child, `header.sidebar-header`, with
+    an `h2.sidebar-title` naming the sidebar (`Folder manager`, `Files`) and a
+    24×24 icon-only `button.sidebar-close` named `Close the folder manager` /
+    `Close the file list`. One `.sidebar-header` rule set serves both asides, so
+    the two tops cannot drift apart; the header is the one place inside a rail
+    that carries a close control. The files title is the existing
+    `#rail-heading` element, moved into the header and keeping its id so the
+    list's `aria-labelledby` keeps working: it shows the open workspace's name
+    — the same label as its edge tile, the folder's nickname or the base name
+    of its path — and `Files` when no folder is open. The count suffix is
+    dropped from the title; the truncated-list footer still reports the limit.
+    The sort select leaves the old heading row for its own
+    `.rail-sort-row` directly under the filter row. Closing from the header is
+    `data-active-rail="none"` — persisted on desktop, never written on narrow —
+    and moves focus to `#manager-toggle`, the same target as the scrim and
+    `Escape`. The edge strip is unchanged and remains the reopen control for
+    both sidebars; the header close is not a toggle and has no
+    `aria-expanded`. Rejected: a close control only in the narrow drawer — two
+    different ways to close, and the desktop has the same need at 180px; rejected:
+    a separate title element per sidebar with different classes — the header,
+    title, and button are one component (decision 11); rejected: keeping the
+    sort select in the title row — at 180px the inner width is 156px and the
+    workspace name + the 24px close + the select (up to 50% = 78px) + gaps do
+    not fit, so either the title or the select clips; rejected: using the
+    existing edge-strip toggle as the only close — it sits outside the sidebar,
+    at the far edge of the screen, while the title row is already the natural
+    place to close what is open.
 
 ## Layout
 
@@ -424,8 +532,11 @@ main.layout  — 4 tracks; the open sidebar is one track, the shared resizer the
 │  └─ div#edge-tabs.edge-tabs        role="group", .edge-tab-wrap × n, scrolls
 │     └─ div.edge-tab-wrap           36×28: button.edge-tab 28×28 + button.edge-tab-close 16×16
 ├─ aside.sidebar.folder-manager      180–520px, default 280 ┐ only in `manager`
+│  └─ header.sidebar-header          shared: title + close button (decision 28)
 ├─ aside.sidebar.rail                180–520px, default 280 ┤ only in `files`
+│  └─ header.sidebar-header          shared: title + close button (decision 28)
 ├─ div#rail-resizer.rail-resizer       6px                 ┘ hidden in `none`
+├─ button#rail-scrim.rail-scrim       narrow only: closes the drawer over the pane
 └─ section.pane                      rest                  always present
    ├─ div#pane-header.pane-header    hidden when no file is selected
    └─ div.pane-body                  iframe or empty
@@ -458,6 +569,9 @@ body[data-active-rail="files"] .folder-manager { display: none; }
 body[data-active-rail="none"] .folder-manager,
 body[data-active-rail="none"] .rail,
 body[data-active-rail="none"] #rail-resizer { display: none; }
+
+/* the scrim exists only in the narrow media block (Responsive) */
+.rail-scrim { display: none; }
 ```
 
 - Markup: `class="sidebar folder-manager"` and `class="sidebar rail"`. The
@@ -501,16 +615,19 @@ At 1280px the split is the same in both states: 56 + 280 + 6 + **938px pane**. A
 
 ```text
 ┌───┬──────────────────────────────┬───────────────────────────────────────────┐
-│ ▣ │ [Filter files…           ⟳ ] │ adc/scope.html  [Full screen] [Copy] [New…]│
-│ ─ │ FILES (12)          [Name ▾] │                                           │
-│ D │ scope.html (adc)             │            sandboxed iframe               │
-│ F │ index.html                   │                                           │
-│ ◆ │ panel.html (ui)              │                                           │
+│ ▣ │ Design tools              × │ adc/scope.html  [Full screen] [Copy] [New…]│
+│ ─ │ [Filter files…           ⟳ ] │                                           │
+│ D │                     [Name ▾] │            sandboxed iframe               │
+│ F │ scope.html (adc)             │                                           │
+│ ◆ │ index.html                   │                                           │
+│   │ panel.html (ui)              │                                           │
 └───┴──────────────────────────────┴───────────────────────────────────────────┘
   ▣ folder-manager toggle (dimmed)    ─ separator
   D active tile (accent fill)   F inactive   ◆ inactive, built-in icon
   A tile's close × badge shows only while the tile is hovered or focused.
-  ⟳ is the reload icon button at the right end of the filter row.
+  The sidebar header row: title left, × close button right (Sidebar header).
+  ⟳ is the reload icon button at the right end of the filter row; the sort
+  select sits on its own row under it, right-aligned.
 ```
 
 `manager` — the folder manager open, the file rail absent (the first-visit
@@ -518,17 +635,19 @@ default):
 
 ```text
 ┌───┬──────────────────────────────┬───────────────────────────────────────────┐
-│ ▣ │ [/mnt/projects/webapp      ] │ adc/scope.html  [Full screen] [Copy] [New…]│
-│ ─ │ Nickname (optional)          │                                           │
-│ D │ [Design tools  ] [ Add ]     │            sandboxed iframe               │
-│ F │ SAVED FOLDERS                │                                           │
-│ ◆ │ ┃Design tools         ✎ ⌫    │                                           │
+│ ▣ │ Folder manager             × │ adc/scope.html  [Full screen] [Copy] [New…]│
+│ ─ │ [/mnt/projects/webapp      ] │                                           │
+│ D │ Nickname (optional)          │            sandboxed iframe               │
+│ F │ [Design tools  ] [ Add ]     │                                           │
+│ ◆ │ SAVED FOLDERS                │                                           │
+│   │ ┃Design tools         ✎ ⌫    │                                           │
 │   │ │/mnt/…/docs/design          │                                           │
 │   │  Firmware             ✎ ⌫    │                                           │
 └───┴──────────────────────────────┴───────────────────────────────────────────┘
   ▣ folder-manager toggle (open)      ─ separator
   The row's name/path box is a button that opens the folder and switches to the
   file rail; the edge tiles stay in the strip in every rail state.
+  The header row is shared with the file rail: title left, × close right.
 ```
 
 ## Widths and resizing
@@ -566,11 +685,11 @@ Inner widths, with 12px sidebar padding — the same in both sidebars:
 | 280px (default) | 256px | 238px | ~181px | ~49px |
 | 520px (max) | 496px | 478px | ~421px | ~49px |
 
-| Sidebar | Inner | Filter row | Filter input | Heading row | List row text |
-| --- | --- | --- | --- | --- | --- |
-| 180px (min) | 156px | 156px | ~124px | 156px | 156px |
-| 280px (default) | 256px | 256px | ~224px | 256px | 256px |
-| 520px (max) | 496px | 496px | ~464px | 496px | 496px |
+| Sidebar | Inner | Header | Header title | Filter row | Filter input | Sort row | List row text |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 180px (min) | 156px | 156px | 124px | 156px | ~124px | 156px | 156px |
+| 280px (default) | 256px | 256px | 224px | 256px | ~224px | 256px | 256px |
+| 520px (max) | 496px | 496px | 464px | 496px | ~464px | 496px | 496px |
 
 - At 180px the add group's nickname input is ~81px: `Nickname (optional)` never
   wraps because its label spans both columns, and Add keeps its label because the
@@ -579,9 +698,13 @@ Inner widths, with 12px sidebar padding — the same in both sidebars:
 - At 180px the filter row is 156px: the filter input keeps ~124px (its
   `Filter files…` placeholder fits) and the 24px reload button sits 8px to its
   right. The row is the filter's height (36px), so the 24px button adds nothing.
-- The heading row keeps its old fit: `Files (12)` (~65px) plus the gap and the
-  sort select capped at 50% (78px) is 151px of 156px. There is no room for the
-  reload button there; that is why it sits in the filter row (decision 12).
+- The header row is the same in both sidebars: inner width minus the 24px close
+  button and the 8px gap leaves the title its column (124px at 180px).
+  `Folder manager` needs ~100px and `Design tools` ~75px, so neither truncates
+  at the 180px floor; a longer nickname or path base ellipsises on one line.
+- The sort row is its own row, full inner width, with the select capped at 50%
+  (78px at 180px) and right-aligned. There is no room for the reload button
+  there; that is why it sits in the filter row (decision 12).
 - The manager row's open button is the `minmax(0, 1fr)` column: 156 − 4 (gap) −
   52 (two 24px actions + 4px gap) = 100px at 180px, so the name and path inside
   still ellipsise on one line each.
@@ -619,6 +742,7 @@ Inner widths, with 12px sidebar padding — the same in both sidebars:
 .edge-toggle[aria-expanded="false"] .edge-icon { opacity: 0.55; }
 .edge-icon { width: 16px; height: 16px; fill: none; stroke: currentColor;
   stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.edge-toggle .edge-icon { width: 20px; height: 20px; }
 .edge-sep { flex: 0 0 auto; width: 20px; height: 1px;
   margin-right: var(--space-2); background: var(--border); }
 .edge-sep[hidden] { display: none; }
@@ -626,7 +750,12 @@ Inner widths, with 12px sidebar padding — the same in both sidebars:
 
 - The strip holds one toggle, `#manager-toggle`, and there is **no**
   `#rail-toggle`: the file rail is opened by choosing a folder (edge tile, manager
-  row, add form, `/`) and closed by this toggle via `manager` → `none`.
+  row, add form, `/`) and closed by its header close button (Sidebar header) or
+  by this toggle via `files` → `manager`.
+- The strip is the one collapse control that survives a closed rail: it is how a
+  closed sidebar comes back. Each open sidebar also carries a header close
+  button (`button.sidebar-close`, Sidebar header, decision 28) that sets `none`
+  from either rail; it is not a toggle and never reopens.
 - The template ships the default state in its attributes: manager
   `aria-expanded="true"` with `Hide the folder manager`. That matches the
   stylesheet default (`manager`), so the page is correct before the module runs.
@@ -735,7 +864,7 @@ top-right corner that shows while the slot is hovered or holds focus.
 
 .edge-tab { flex: 0 0 auto; width: 28px; height: 28px;
   font-size: var(--text-base); color: var(--text-muted); }
-.edge-tab .edge-icon { width: 18px; height: 18px; }
+.edge-tab .edge-icon { width: 22px; height: 22px; }
 .edge-tab:hover { background: var(--row-hover); color: var(--text); }
 .edge-tab.is-active { background: var(--accent); color: var(--accent-fg); }
 
@@ -782,7 +911,7 @@ body.dragging .edge-tab { cursor: grabbing; }
 - The letter is the first character of the entry's label — the nickname, or
   `baseName(path)` when the folder is no longer saved — uppercased with
   `Array.from(label)[0]` and `toUpperCase()`. An id from the icon allowlist
-  (see Folder icon) replaces the letter with an 18px `.edge-icon` SVG (the
+  (see Folder icon) replaces the letter with an 22px `.edge-icon` SVG (the
   `.edge-tab .edge-icon` rule; the `width="16"` attribute the render writes is
   overridden by it). The SVG is `aria-hidden` and `focusable="false"`; the
   button's `aria-label` is the name.
@@ -818,7 +947,7 @@ body.dragging .edge-tab { cursor: grabbing; }
   hidden it never takes a click meant for the tile; once the slot is hovered or
   focused it is the top layer and its 16×16 box (the visible disc is the hit
   target) closes that folder. The badge covers the tile's top-right 8×16: the
-  centred letter (14px) is untouched; an 18px icon glyph loses its top-right
+  centred letter (14px) is untouched; an 22px icon glyph loses its top-right
   3×11 while the badge is shown.
 - The × glyph is the shared two-path cross (`M4.5 4.5l7 7`, `M11.5 4.5l-7 7`) in
   the 16-unit viewBox at 10px, with `stroke-width: 1.8` so it stays legible at
@@ -1046,7 +1175,9 @@ other rule hides or shows a rail.
 
 - The manager toggle is the only toggle: it carries `aria-expanded="true"` only
   in `manager`, and its icon dims in `files` and `none` (the
-  `[aria-expanded="false"]` rule).
+  `[aria-expanded="false"]` rule). The sidebar header's close button (Sidebar
+  header) is not a toggle and carries no `aria-expanded`; it sets `none` from
+  either open rail.
 - A closed rail is `display: none`. It is not in the layout, not in the tab
   order, and not in the accessibility tree. The one resizer is hidden with both
   in `none` and stays beside whichever aside is open in the other two states.
@@ -1064,6 +1195,7 @@ const rails = createRails({
       name: "manager",
       panel: "#folder-manager",
       toggle: "#manager-toggle",
+      close: ".sidebar-close",
       showTitle: "Show the folder manager",
       hideTitle: "Hide the folder manager",
     },
@@ -1071,6 +1203,7 @@ const rails = createRails({
       name: "files",
       panel: "#tool-rail",
       toggle: null,
+      close: ".sidebar-close",
       showTitle: "Show the file list",
       hideTitle: "Hide the file list",
     },
@@ -1086,23 +1219,64 @@ const rails = createRails({
 - `rails.js` already reads a missing toggle as `null` (`document.querySelector`
   returns null for the absent `#rail-toggle`) and skips it in `apply()` and in
   the click-binding loop, so the files entry contributes no button and no
-  handler. Its name still makes `"files"` a valid state. No change to `rails.js`
-  is needed; do not add a hidden toggle element to satisfy the config.
+  handler. Its name still makes `"files"` a valid state. Do not add a hidden
+  toggle element to satisfy the config. (The narrow drawer change later adds
+  the `narrow` option to `rails.js`; see Narrow overlay drawer below.)
+- `close` is the shared sidebar-header close button (decision 28). The
+  controller resolves it inside the rail's panel (`panel.querySelector(close)`)
+  and wires its click to `apply(NONE, true)` then `focusFirstToggle()`. The
+  files entry has a `close` even though its `toggle` is null: closing is a
+  separate control from toggling, and both entries name the same
+  `.sidebar-close` class.
 - The manager toggle handler stays the controller's: `active === "manager" ?
-  "none" : "manager"`. That gives all three transitions: `files` → `manager`
-  (swap), `manager` → `none` (close), `none` → `manager` (open).
+  "none" : "manager"`. That gives the toggle's three transitions: `files` →
+  `manager` (swap), `manager` → `none` (close), `none` → `manager` (open). The
+  two header close buttons and the narrow scrim add `manager` → `none` and
+  `files` → `none`.
 - Who calls `rails.open`: the manager toggle (via `rails.js`, persisted), the
   add form on success (`"files"`), a manager row click on success (`"files"`), a
-  tile click (`"files"`), and `/` (`"files"`). Every one persists. `boot` calls
-  `rails.init()` once, which resolves the stored value and writes it back.
+  tile click (`"files"`), and `/` (`"files"`). Who closes: the manager toggle
+  (`manager` → `none`), the header close button of the open rail
+  (`"none"`, persisted on desktop), the narrow scrim and `Escape` (`"none"`,
+  narrow only). Every desktop call persists. `boot` calls `rails.init()` once,
+  which resolves the stored value and writes it back.
 - No focus call in `rails.open`. The pressed toggle keeps focus because it never
   leaves the layout; opening a rail does not move focus into it. The exceptions
-  are the paths whose trigger is hidden in the same step — add, manager row, and
-  a tile that also switches the rail keeps focus on the tile — see Folder
-  manager and Open-folder tabs.
+  are the paths whose trigger is hidden in the same step — add, manager row, a
+  tile that also switches the rail keeps focus on the tile, and a header close
+  button (hidden with the aside) moves focus to `#manager-toggle` — see Folder
+  manager, Sidebar header, and Open-folder tabs.
 - Nothing else in the app sets this attribute: not `renderAll`, not a
   breakpoint listener. `boot` calls `rails.init()` once, and that and the
   explicit `rails.open(...)` calls above are the only writers.
+- **Narrow (≤760px): the same attribute drives an overlay drawer.** The CSS
+  media block turns the open rail into an absolutely positioned panel under the
+  strip with a scrim; there is no second state attribute and no second storage
+  key. The controller is the only writer, with these narrow-only rules:
+  - On narrow, `apply()` changes the body attribute and the toggle state but
+    **never writes `webtools:active-rail`**. Opening, toggling, the scrim,
+    `Escape`, tapping the active tile, and choosing a file leave the key as the
+    desktop choice. The only narrow write is `init()` repairing a
+    missing/invalid value to the resolved default (the first-visit write, which
+    also opens `manager`).
+  - On `init()`, if a valid stored value exists and the viewport is narrow, the
+    drawer is applied as `none` (no write). A first visit (no/invalid stored
+    value) applies `config.default` (`manager`), opens the drawer, and writes
+    `manager`; the next load then boots closed.
+  - A `matchMedia("(max-width: 760px)")` change listener: entering narrow
+    applies `none` without writing, and moves focus to the manager toggle if
+    focus was inside the open drawer or the scrim; leaving narrow applies the
+    resolved stored value without writing. Both directions keep the pane's
+    `inert` flag in sync (set whenever a narrow drawer is open, removed
+    otherwise).
+- `createRails` gains two optional pieces for this app, both inert when
+  `narrow` is not configured: config
+  `narrow: { query: "(max-width: 760px)", inert: ".pane", scrim:
+  "#rail-scrim" }` and returned
+  `isNarrow()` (the media query's current `matches`). `inert` names the element
+  the controller toggles `inert` on while a narrow drawer is open. No
+  `{ persist }` option on `open()`: persistence is a width rule, not a
+  per-call one.
 
 ### Storage
 
@@ -1126,6 +1300,12 @@ const LEGACY_RAIL_KEYS = ["webtools:manager-hidden", "webtools:rail-hidden"];
   (`"manager"`) for anything else, applies it with `{ persist: false }`, and
   writes the resolved value back. The app supplies the key names and the default
   in the `createRails` config.
+- Narrow boot exception (decision 27): when the viewport matches the narrow
+  query and the stored value is valid, `rails.init()` applies `none` and leaves
+  the key untouched; a missing or invalid value still resolves to `manager`,
+  opens the drawer, and writes `manager`. The stored value is the desktop
+  choice and is what a resize above 760px applies. On narrow, no interaction
+  writes this key.
 - Legacy values are migrated once by the app before `rails.init()`, then
   deleted. The old pair of booleans has four combinations and each maps to
   exactly one value:
@@ -1192,13 +1372,116 @@ function migrateLegacyRails() {
   blocked `localStorage` must not stop the toggle from working for this page.
 - The stored value is never derived from the viewport. Resizing writes nothing.
 
+## Sidebar header
+
+Both asides open with the same shared header (decision 28). It is the first
+child of `.sidebar` in the template and the first stop inside the open sidebar
+in the tab order.
+
+```html
+<header class="sidebar-header">
+  <h2 class="sidebar-title">Folder manager</h2>
+  <button type="button" class="sidebar-close"
+          aria-label="Close the folder manager" title="Close the folder manager">
+    <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
+         aria-hidden="true" focusable="false">
+      <path d="M4.5 4.5l7 7"></path>
+      <path d="M11.5 4.5l-7 7"></path>
+    </svg>
+  </button>
+</header>
+```
+
+The file rail ships the same block with a different title and name:
+
+```html
+<header class="sidebar-header">
+  <h2 id="rail-heading" class="sidebar-title">Files</h2>
+  <button type="button" class="sidebar-close"
+          aria-label="Close the file list" title="Close the file list">
+    <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
+         aria-hidden="true" focusable="false">
+      <path d="M4.5 4.5l7 7"></path>
+      <path d="M11.5 4.5l-7 7"></path>
+    </svg>
+  </button>
+</header>
+```
+
+```css
+/* shared header: one rule set for both sidebars */
+.sidebar-header { display: flex; align-items: center;
+  justify-content: space-between; gap: var(--space-2); flex: 0 0 auto; }
+.sidebar-title { margin: 0; min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--text-base); font-weight: var(--weight-medium);
+  color: var(--text); }
+/* .sidebar-close joins the shared 24×24 icon-action selector with
+   .folder-edit, .folder-remove, .folder-reload (app.css): same box, hover,
+   and focus ring */
+```
+
+- The header is one component. Both asides use the same `.sidebar-header`,
+  `.sidebar-title`, and `.sidebar-close` rules and the same 24px icon-action
+  box; no property is declared per sidebar. Padding and the 8px row gap come
+  from `.sidebar`, so the header sits on the same 12px content edge as the
+  manager form and the file list.
+- The title is the visible name of what is open: `Folder manager` in the
+  manager, and in the file rail the **open workspace's name** — the folder's
+  nickname, or `baseName(path)` when it has none, the same label its edge tile
+  carries (`tabLabel` in `ui.js`) — falling back to `Files` when no folder is
+  open. The count suffix (`Files (12)`) is gone; the truncated list still says
+  `Showing the first n files.` in `#rail-footer`. The file rail's `h2` keeps
+  the id `rail-heading`, so `#tool-list`'s
+  `aria-labelledby="rail-heading"` keeps naming the listbox from it. The
+  manager's saved-list heading drops to `h3.rail-heading` (`Saved folders`):
+  one `h2` per sidebar.
+- The manager's `aside` keeps `aria-label="Folder manager"` and the file rail's
+  keeps `aria-label="Files"`. The aside's accessible name is the stable
+  landmark name; the `h2` is the visible title inside it and changes as folders
+  open and close, which is exactly why the aside does not use
+  `aria-labelledby` on it — a landmark name must not move under the user.
+- The close button is the shared X glyph: two paths, 14px, `--text-muted` at
+  rest, `--row-hover` + `--text` on hover, the shared 2px `--focus-ring` ring
+  with 2px offset on focus. It is 24×24 — the same box as the strip toggle,
+  pencil, trash, and reload — at the right end of the header.
+- It is a **close** control, not a toggle: no `aria-expanded`, no `aria-controls`,
+  and it never reopens. The edge strip stays the reopen path (the manager
+  toggle or a tile). The close button ships in the markup for both sidebars
+  because only the open sidebar's header is in the tab order and the
+  accessibility tree (the closed aside is `display: none`).
+- Behaviour: click (or `Enter`/`Space`) calls `close` on the rail controller.
+  `rails.js` gains a `close` selector per rail in the config (resolved inside
+  that rail's panel); its handler runs `apply("none", true)` and then focuses
+  `#manager-toggle` (`focusFirstToggle()`), the same target as the narrow scrim
+  and `Escape`. On narrow, `apply` does not write `webtools:active-rail`, so the
+  close is transient like every other narrow dismissal. On desktop the close
+  persists `none`.
+- The edge strip toggle state follows automatically through `apply`: closing
+  the manager sets `aria-expanded="false"` and `Show the folder manager`;
+  closing the file rail leaves it `aria-expanded="false"`.
+- Focus table: click `Close the folder manager` → `#manager-toggle`, active rail
+  `none`; click `Close the file list` → `#manager-toggle`, active rail `none`.
+  On narrow the drawer closes and the same focus target applies.
+- States:
+
+| State | Header |
+| --- | --- |
+| Open sidebar | Shown at the top of the aside; title left, close button right. |
+| Closed sidebar | `display: none` with the aside: not in the layout, tab order, or accessibility tree. |
+| Manager, 180px | Inner 156px: close 24px + 8px gap leaves 124px for `Folder manager` (~100px), which fits on one line; longer titles ellipsise. |
+| File rail, 180px | Same 124px; `Design tools` (~75px) fits; a long nickname or path base ellipsises on one line, with the full name available as the active tile's `title`. |
+| Narrow drawer | Same header inside the drawer; the close button sits at the drawer's top-right, above the filter row. |
+| Dark theme | Existing tokens only: `--text`, `--text-muted`, `--row-hover`, `--focus-ring`. |
+
 ## Folder manager
 
 ```
 aside#folder-manager.sidebar.folder-manager  aria-label="Folder manager"
+├─ header.sidebar-header    h2.sidebar-title "Folder manager" + button.sidebar-close
 ├─ form.folder-add          path, nickname + Add, one error line
 └─ section.saved
-   ├─ h2.rail-heading       "Saved folders"
+   ├─ h3.rail-heading       "Saved folders"
    ├─ ul#folder-list.folder-list   li.folder-item × n
    └─ p#folder-empty.rail-empty
 ```
@@ -1211,12 +1494,17 @@ aside#folder-manager.sidebar.folder-manager  aria-label="Folder manager"
 
 - `.folder-manager` alone adds no properties: the shared `.sidebar` class owns
   the box, so the two sidebars cannot drift apart in padding, gap, or border.
+  The header is the shared `.sidebar-header` block above; the manager adds no
+  header rule of its own.
+- `Saved folders` is an `h3`: the sidebar title (`Folder manager`) is the
+  manager's one `h2`.
 - The saved list fills the rail instead of capping at 45%: with the add group
   above it and nothing below, the list is the manager's whole body. Fifty
   folders scroll; the add group stays pinned above the scroll container.
 - The bottom hairline under `.saved` is removed — there is no section below it.
 - The heading reads `Saved folders`, not `Folders`: the file rail's heading is
-  `Files`, and the two headings must not read as the same thing.
+  `Files`, and the two headings must not read as the same thing. It is an `h3`
+  under the sidebar's `h2` title (`Folder manager`).
 
 ### Add group
 
@@ -1443,7 +1731,7 @@ picker (decision 21).
         </span>
         <span class="sr-only">Code</span>
       </label>
-      <!-- 15 more label.icon-option: one per allowlist id in Folder icon table order -->
+      <!-- 31 more label.icon-option: one per allowlist id in Folder icon table order -->
     </div>
     <p class="folder-edit-error" id="folder-edit-error" role="alert" hidden></p>
     <div class="folder-edit-actions">
@@ -1503,7 +1791,7 @@ picker (decision 21).
   (native radio group). Clicking a tile checks it.
 - `aria-invalid="true"` and `aria-describedby="folder-edit-error"` are set on
   the offending input when the message appears, and removed when it clears. The
-  icon picker has no error state: its value is always one of the sixteen
+  icon picker has no error state: its value is always one of the thirty-two
   allowlisted ids or the empty letter value.
 - The nickname may be left empty; the saved name becomes the folder's base name
   (`folderName(path)`), the same rule the backend applies. The input's
@@ -1518,11 +1806,12 @@ picker (decision 21).
   `aria-labelledby`). Under it sits `div.folder-icon-picker`, a bordered field
   box (`--bg`, 1px `--border`, `--radius-sm`) that fills the form width.
 - The picker holds one `label.icon-option` per choice: the letter option first
-  (`value=""`), then the sixteen ids in the allowlist order of the Folder icon
-  table. Each label wraps a native `<input class="icon-option-input"
+  (`value=""`), then the thirty-two ids in the allowlist order of the Folder
+  icon table. Each label wraps a native `<input class="icon-option-input"
   type="radio" name="icon">`, the visible tile `<span class="icon-option-glyph">`
   and an `sr-only` span with the option name (`Letter (D)`, `Code`, …,
-  `Database`); the label's `title` is the same words. The input is absolutely
+  `Database`, `Calendar`, …, `Video`); the label's `title` is the same words.
+  The input is absolutely
   positioned over the 24px tile with `opacity: 0`, so the label's whole box is
   the hit target and the glyph never intercepts the click. One radio per
   choice, the same `name`, so the group is one tab stop with native arrow
@@ -1536,20 +1825,23 @@ picker (decision 21).
   fill the row.
 - The picker grid is `repeat(auto-fill, minmax(24px, 1fr))` with
   `grid-auto-rows: 24px`, a 4px gap, and 4px padding: 4 columns at 180px (cell
-  ~29.5px), 8 at 280px, 16 at 520px, 11 at the 360px stacked width. The 4px
+  ~29.5px), 8 at 280px, 16 at 520px, 9 in the 304px narrow drawer at a 360px
+  viewport (7 at 320px). The 4px
   gap and 4px padding hold the focus ring and the `scroll-padding` keeps it
   clear of the scrollport.
 - `max-height: 90px` is three rows of tiles plus their gaps, padding, and
   border (`3×24 + 2×4 + 2×4 + 2×1`). Overflow is `overflow-y: auto;
   overflow-x: hidden; scrollbar-width: thin`, never horizontal: the grid's
   `minmax(24px, 1fr)` shrinks to fit the widest row inside the box even when a
-  thin scrollbar appears. At 180px the 17 choices need five rows, so the picker
-  scrolls and a sliver of the fourth row shows under the third; at 280px the
-  three rows fit the 90px box exactly and there is no scrollbar.
+  thin scrollbar appears. The letter plus the thirty-two icons is 33 tiles: at
+  180px they need nine rows and at 280px five, so the picker scrolls and a
+  sliver of the fourth row shows under the third; at 520px they fill three
+  rows (16, 16, 1), so the 90px box fits them exactly and there is no
+  scrollbar; the narrow drawer scrolls at 360px (9 columns, four rows).
 - The glyph is the visible content; the option name is the `sr-only` text and
   the `title` tooltip. Visible names under each tile are rejected: at 180px the
   picker's content box is 130px, a ~40px name column leaves three columns, and
-  17 options would need six rows.
+  33 options would need eleven rows.
 - Checked: solid `--accent` fill with an `--accent-fg` letter or glyph — the
   same fill the chosen folder gets on its edge-strip tile — declared after the
   hover rule so the fill holds under the pointer. Unchecked hover:
@@ -1585,7 +1877,9 @@ and chosen with the picker above.
 settings : folders: [{ path, name, icon }]   icon: allowlist id | null | absent
 allowlist: ["code", "chip", "book", "chart", "doc", "image", "folder", "star",
             "terminal", "gear", "waveform", "bug", "home", "clock", "wrench",
-            "database"]
+            "database", "calendar", "camera", "cloud", "flask", "globe", "key",
+            "layers", "link", "lock", "mail", "music", "puzzle", "rocket",
+            "search", "shield", "video"]
 default  : letter = Array.from(label)[0].toUpperCase()
 label    : folders.find((f) => f.path === tab)?.name ?? baseName(tab)
 ```
@@ -1608,27 +1902,55 @@ label    : folders.find((f) => f.path === tab)?.name ?? baseName(tab)
 | `clock` | `Clock` | `M8 3a5 5 0 1 1 0 10a5 5 0 1 1 0-10` · `M8 5.2V8l2 1.2` |
 | `wrench` | `Wrench` | `M13.3 3.9 12.4 4.8 11.2 3.6 12.1 2.7A2.8 2.8 0 1 0 13.3 3.9z` · `M8.8 7.2 3 13` |
 | `database` | `Database` | `M3 4.5a5 1.8 0 1 1 10 0a5 1.8 0 1 1-10 0` · `M3 4.5v7c0 1 2.2 1.8 5 1.8s5-.8 5-1.8v-7` · `M3 8c0 1 2.2 1.8 5 1.8s5-.8 5-1.8` |
+| `calendar` | `Calendar` | `M3 5h10v8H3z` · `M5.5 3v2M10.5 3v2` · `M3 7.5h10` |
+| `camera` | `Camera` | `M2.5 6h11v7h-11z` · `M5.5 6 6.5 4.5h3L10.5 6` · `M10 9.5a2 2 0 1 1-4 0a2 2 0 1 1 4 0` |
+| `cloud` | `Cloud` | `M11.4 12.7H6.6a3.9 3.9 0 1 1 3.8-5h1a2.5 2.5 0 1 1 0 5z` |
+| `flask` | `Flask` | `M6.5 3h3` · `M7 3v3.2L3.6 12a1.2 1.2 0 0 0 1 1.4h6.8a1.2 1.2 0 0 0 1-1.4L9 6.2V3` · `M4.9 9.8h6.2` |
+| `globe` | `Globe` | `M8 2.5a5.5 5.5 0 1 1 0 11a5.5 5.5 0 1 1 0-11` · `M8 2.5c-2.2 2-2.2 9 0 11M8 2.5c2.2 2 2.2 9 0 11` · `M2.5 8h11` |
+| `key` | `Key` | `M7.4 8a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0` · `M7.4 8H13.5` · `M10.5 8v2.2M13 8v2.2` |
+| `layers` | `Layers` | `M8 2.8 13.2 5.45 8 8.1 2.8 5.45z` · `M2.8 8.1 8 10.75 13.2 8.1` · `M2.8 10.75 8 13.4 13.2 10.75` |
+| `link` | `Link` | `M6.2 10.4H5.3a2.9 2.9 0 0 1 0-5.8h0.9` · `M9.6 4.6h1a2.9 2.9 0 1 1 0 5.8H9.6` · `M5.6 7.5h4.7` |
+| `lock` | `Lock` | `M3.5 7h9v6h-9z` · `M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7` · `M8 9.6v1.8` |
+| `mail` | `Mail` | `M2.5 4.5h11v7.5h-11z` · `M2.5 5 8 8.8 13.5 5` |
+| `music` | `Music` | `M7 12V4l6-1.4v8` · `M7 12a1.5 1.5 0 1 1-3 0a1.5 1.5 0 1 1 3 0` · `M13 10.6a1.5 1.5 0 1 1-3 0a1.5 1.5 0 1 1 3 0` |
+| `puzzle` | `Puzzle` | `M3.5 6.2h2.6a1.5 1.5 0 0 1 3 0h1.4v1.9a1.5 1.5 0 0 1 0 3v1.4h-7z` |
+| `rocket` | `Rocket` | `M8 2.6c1.5 1.5 2.3 3.6 2.3 5.9v2.6H5.7V8.5c0-2.3.8-4.4 2.3-5.9z` · `M9.2 7.2a1.2 1.2 0 1 1-2.4 0a1.2 1.2 0 1 1 2.4 0` · `M5.7 9.3 3.4 12.5h2.3z` · `M10.3 9.3 12.6 12.5h-2.3z` |
+| `search` | `Search` | `M9.7 7a2.7 2.7 0 1 1-5.4 0a2.7 2.7 0 1 1 5.4 0` · `M9.1 9.1 13 13` |
+| `shield` | `Shield` | `M8 2.7c1.4.9 2.9 1.6 5 1.9v4.2c0 2.4-1.9 3.8-5 4.5-3.1-.7-5-2.1-5-4.5V4.6c2.1-.3 3.6-1 5-1.9z` |
+| `video` | `Video` | `M2.5 5.5h7.5v6h-7.5z` · `M10 8.5 13.5 6v5z` |
 
 The table order is the allowlist order: the picker's tile order, the backend's
 validation list, and `FOLDER_ICONS` insertion order are the same sequence.
 
-- The sixteen ids are the backend's validation allowlist as well as the
+- The thirty-two ids are the backend's validation allowlist as well as the
   frontend's: an unknown id is rejected on write and normalised to `null` (the
   letter default) on read. The backend keeps the id list as one constant in
   `backend/config.py`; the glyph table lives beside the existing `PENCIL_PATHS`
   and `TRASH_PATHS` tables in `ui.js`.
-- The set is the original eight in their original order, then the eight added
-  ids. The added eight answer embedded-systems folders the first eight could
-  not label: `terminal` for a shell or log, `gear` for build or config,
-  `waveform` for a scope or signal capture, `bug` for a defect, `home` for the
-  project root, `clock` for timing or schedules, `wrench` for tools and
-  scripts, `database` for a data or log store.
+- The set is the original eight in their original order, then the eight that
+  followed them, then the sixteen added in decision 26 — each batch appended
+  after the previous one (the second eight after `star`, the third sixteen
+  after `database`), so no earlier id moved. The second batch
+  answers embedded-systems folders the first eight could not label: `terminal`
+  for a shell or log, `gear` for build or config, `waveform` for a scope or
+  signal capture, `bug` for a defect, `home` for the project root, `clock` for
+  timing or schedules, `wrench` for tools and scripts, `database` for a data or
+  log store. The third batch covers the general folder types and the
+  engineering ones the first sixteen lacked: `calendar` for schedules,
+  `camera` for captures and photos, `cloud` for sync or backups, `flask` for
+  tests and experiments, `globe` for web or network, `key` for signing keys,
+  `layers` for PCB layers and stacks, `link` for references, `lock` for
+  secrets, `mail` for mail or drafts, `music` for audio, `puzzle` for plugins
+  or modules, `rocket` for releases, `search` for investigation, `shield` for
+  safety and security, `video` for demos or recordings.
 - Every glyph is drawn as `<path>` elements inside the shared `.edge-icon`
   (`16×16`, `fill: none`, `stroke: currentColor`, `stroke-width: 1.4`, round
   caps and joins) — the same stroke style as the strip's manager toggle, so a
-  tile with a `chip` icon and the toggle above it read as one family. The new
-  eight stay inside a 2.2px inset of the viewBox, the same optical size as the
-  original eight.
+  tile with a `chip` icon and the toggle above it read as one family. The
+  second eight stay inside a 2.2px inset of the viewBox, the same optical size
+  as the original eight; the sixteen added ids keep the same optical size, with
+  a 2–2.5px inset on every side (the cloud's right bump is the closest, 2.1px
+  from the edge), and stay legible at 16px and 22px.
 - Glyphs live in one JS table (`FOLDER_ICONS`), keyed by id, value an array of
   path `d` strings. `icon(paths)` in `ui.js` already builds exactly this SVG;
   pass it the table entry. No inline SVG in the row, no `innerHTML`.
@@ -1646,9 +1968,10 @@ validation list, and `FOLDER_ICONS` insertion order are the same sequence.
 
 ```
 aside#tool-rail.sidebar.rail  aria-label="Files"
+├─ header.sidebar-header    h2#rail-heading.sidebar-title "{workspace name}" + button.sidebar-close
 ├─ div.rail-filter-row      input#filter-input.filter + button#reload-files.folder-reload
-├─ div.rail-heading-row     "Files (n)" + select#sort-select
-├─ ul#tool-list.tool-list   role="listbox"
+├─ div.rail-sort-row        label.sr-only + select#sort-select
+├─ ul#tool-list.tool-list   role="listbox" aria-labelledby="rail-heading"
 ├─ p#rail-empty.rail-empty
 └─ p#rail-footer.rail-footer
 ```
@@ -1657,16 +1980,24 @@ aside#tool-rail.sidebar.rail  aria-label="Files"
 /* box geometry comes from .sidebar — only the rail's own children here */
 .rail-filter-row { display: flex; align-items: center; gap: var(--space-2); }
 .rail-filter-row .filter { flex: 1 1 auto; min-width: 0; width: auto; }
+.rail-sort-row { display: flex; justify-content: flex-end; }
 .tool-list { flex: 1 1 auto; min-height: 0; overflow-y: auto;
   list-style: none; margin: 0; padding: 0; }
 .tool-list:empty { display: none; }
 ```
 
 - `.rail` alone adds no properties: the shared `.sidebar` class owns the box.
+  The header is the shared `.sidebar-header` block (Sidebar header); the rail
+  adds no header rule of its own.
 - `.tool-list:empty { display: none }` is new: without it the empty list keeps
   its `flex: 1 1 auto` share and `#rail-empty` is pushed to the bottom of the
   rail. With it, the message sits directly under the sort row, where it reads as
   a result, not a footer.
+- The sort select sits in `.rail-sort-row` directly under the filter row,
+  right-aligned: its right edge lines up with the reload button's, and the
+  `.rail-heading-row` (heading + select on one line) is gone because the heading
+  moved into the shared sidebar header (decision 28). The select keeps
+  `max-width: 50%` and its visually hidden `Sort files` label.
 - The rail no longer contains a folder selector, a folder path line, an add
   form, folder rows, or any edit/delete control. If a control here touches
   `folders` or changes `root`, it is in the wrong rail.
@@ -1675,11 +2006,23 @@ aside#tool-rail.sidebar.rail  aria-label="Files"
 ## File rail head
 
 There is no folder selector in the file rail (decision 7). The rail opens with
-the filter row — the filter input and the reload button — then the `Files (n)`
-heading row with the sort select. The folder is chosen outside the rail: an edge
-tile, a manager row, or the add form.
+the shared sidebar header — the open workspace's name (or `Files` when none is
+open) and its close button — then the filter row (the filter input and the
+reload button), then the sort row with the sort select. The folder is chosen
+outside the rail: an edge tile, a manager row, or the add form.
 
 ```html
+<header class="sidebar-header">
+  <h2 id="rail-heading" class="sidebar-title">Design tools</h2>
+  <button type="button" class="sidebar-close"
+          aria-label="Close the file list" title="Close the file list">
+    <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
+         aria-hidden="true" focusable="false">
+      <path d="M4.5 4.5l7 7"></path>
+      <path d="M11.5 4.5l-7 7"></path>
+    </svg>
+  </button>
+</header>
 <div class="rail-filter-row">
   <input id="filter-input" class="filter" type="search"
          aria-label="Filter files" placeholder="Filter files…" autocomplete="off">
@@ -1692,8 +2035,7 @@ tile, a manager row, or the add form.
     </svg>
   </button>
 </div>
-<div class="rail-heading-row">
-  <h2 id="rail-heading" class="rail-heading">Files (12)</h2>
+<div class="rail-sort-row">
   <label class="sr-only" for="sort-select">Sort files</label>
   <select id="sort-select" class="sort-select">
     <option value="name">Name</option>
@@ -1706,6 +2048,7 @@ tile, a manager row, or the add form.
 ```css
 .rail-filter-row { display: flex; align-items: center; gap: var(--space-2); }
 .rail-filter-row .filter { flex: 1 1 auto; min-width: 0; width: auto; }
+.rail-sort-row { display: flex; justify-content: flex-end; }
 .folder-reload[aria-disabled="true"] { opacity: 0.5; cursor: default; }
 .folder-reload:disabled:hover,
 .folder-reload[aria-disabled="true"]:hover { background: transparent;
@@ -1721,11 +2064,12 @@ tile, a manager row, or the add form.
 - The reload button is 24×24, the same box as the pencil, trash, and strip
   toggle, and sits at the right end of the filter row, 8px from the input. The
   filter keeps ~124px at 180px — its placeholder fits — and the row's height is
-  the filter's 36px, so the button adds no row. The heading row stays `Files
-  (n)` plus the sort select (see Widths for why the button is not there).
-- Tab order follows DOM order: `#filter-input` → `#reload-files` →
-  `#sort-select` → `#tool-list`. Visual order and reading order agree, and no
-  positive `tabindex` is used.
+  the filter's 36px, so the button adds no row. The title lives in the sidebar
+  header; the sort select has its own `.rail-sort-row` below the filter row
+  (see Widths for why the button is not there).
+- Tab order follows DOM order: `.sidebar-close` → `#filter-input` →
+  `#reload-files` → `#sort-select` → `#tool-list`. Visual order and reading
+  order agree, and no positive `tabindex` is used.
 - The input keeps its `aria-label="Filter files"` (no visible label), its
   `placeholder="Filter files…"`, and its Escape-clears and Enter-opens-first
   behaviour. `/` still opens the file rail (`rails.open("files")`) and focuses
@@ -1800,7 +2144,7 @@ icon-action rule in the Saved folder row; only the dim state is its own.
   itself failed: there is no field to attach it to, so it goes to the status
   line.
 - `filter` and `sort` are left alone. The reload refreshes the listing under the
-  view the user chose, so the filtered rows, the heading count, and the truncation
+  view the user chose, so the filtered rows and the truncation
   state all recompute from the new `tools` through the normal render pass. It is
   not a fresh `scan()`: no state is reset that the user did not ask to reset.
 - The keyboard cursor stays on its index in the filtered list, clamped to the
@@ -1824,11 +2168,10 @@ icon-action rule in the Saved folder row; only the dim state is its own.
 
 ## File sorting
 
-The `Files` heading row holds the sort control on the right:
+The sort row holds the sort control on the right, directly under the filter row:
 
 ```html
-<div class="rail-heading-row">
-  <h2 id="rail-heading" class="rail-heading">Files (12)</h2>
+<div class="rail-sort-row">
   <label class="sr-only" for="sort-select">Sort files</label>
   <select id="sort-select" class="sort-select">
     <option value="name">Name</option>
@@ -1843,9 +2186,11 @@ The `Files` heading row holds the sort control on the right:
 - `Newest` sorts by modification time, newest first, with the relative path as
   the tie-break.
 - `Path` sorts by the full relative path, so files group by directory.
-- The control lives in the heading row instead of a new rail row: at 180px
-  `FILES (12)` needs about 60px and the select is capped at 50% of the row, so
-  both stay on one line without wrapping.
+- The control has its own row since the sidebar title moved into the shared
+  header with the close button: at 180px the header inner width is 156px and the
+  workspace name + the 24px close + the select (capped at 50%, 78px) + gaps
+  would not fit on one line. The select stays capped at 50% of its row and is
+  right-aligned, so it lines up with the reload button above it.
 - Changing the sort keeps the filter and the open folder, resets the keyboard
   cursor to the first row, and redraws the list. The selected file stays
   selected.
@@ -1897,6 +2242,8 @@ iconId   : folders.find((f) => f.path === tab)?.icon ?? null
 | Manager row click, folder already open | `{ root, tabs, last_tool: null }` (same open path) |
 | Tile click, folder not active | `{ root, tabs, last_tool: null }` |
 | Active tile click, `files` already open | none (no-op) |
+| Double-click on the active tile, `files` shown | none; closes the rail (`none`) |
+| Double-click on a tile whose first click opened it | none (stays open on `files`) |
 | Active tile click, `manager` or `none` open | none (rail switch only) |
 | Close an inactive tile | `{ tabs }` |
 | Close the active tile, another entry remains | `{ root, tabs, last_tool: null }` |
@@ -1925,6 +2272,11 @@ update and the same settings write:
 - **Restore** — `tabs` comes from settings; the open folder is the active tile.
 - **A tile click** — the clicked path is already in `tabs`, so the list does not
   change; the tile becomes active (and the rail switches to `files`).
+- **A double-click on the active tile while `files` is shown** closes the file
+  rail (`rails.open("none")`); the first click of the gesture must have landed
+  on the already-active tile with `files` shown (checked through `event.detail`
+  on the click). Any other double-click is a no-op — the first click already
+  opened or switched the folder, so it stays open.
 
 ### Switching by clicking a tile
 
@@ -2189,6 +2541,7 @@ focusTabAt(index):
 | Delete while its row is editing | Not possible — the trash is absent while the form is open. |
 | Switch to the file rail | `data-active-rail="files"`. The manager, its controls, and an open edit draft all leave the screen but not the state. The single resizer stays and now drives the file rail. The edge tiles are in the strip and are untouched. |
 | Switch to the manager | `data-active-rail="manager"`. The file rail and its controls leave the screen; a scan already in flight still finishes and fills the hidden list. The resizer now drives the manager. The edge tiles are in the strip and are untouched. |
+| Click the manager's header close button (`Close the folder manager`) | `data-active-rail="none"` (persisted on desktop, never written on narrow); focus moves to `#manager-toggle`; `state.editing` and the draft are kept for the return. |
 
 - Deleting the open folder must clear the pane too: `renderPane` already hides
   the header and iframe when `selected` or `toolUrl` is null, so clearing
@@ -2207,11 +2560,13 @@ DOM order, which is also the tab order. Only the open sidebar's controls are in 
 ```text
 #manager-toggle → #edge-tabs (tile 1 → close 1 → tile 2 → close 2 → …;
                               no stops when the group is hidden)
-  state `manager` → #folder-input → #folder-name-input → #scan-button
+  state `manager` → .sidebar-close (Close the folder manager)
+                    → #folder-input → #folder-name-input → #scan-button
                     → row 1 open → row 1 pencil → row 1 trash → row 2 open → … → #rail-resizer
                     (an open edit row: path → nickname → icon picker (one stop: the
                      checked radio) → Save → Cancel)
-  state `files`   → #filter-input → #reload-files → #sort-select
+  state `files`   → .sidebar-close (Close the file list)
+                    → #filter-input → #reload-files → #sort-select
                     → #tool-list (roving) → #rail-resizer
   state `none`    → (nothing between the edge tiles and the pane)
 → pane header buttons
@@ -2225,11 +2580,14 @@ tile reaches `#manager-toggle` in one step.
   are outside the tab order and outside the accessibility tree. `Tab` never
   enters a sidebar the user cannot see.
 - The edge strip is the first focusable group inside `main`: the manager toggle,
-  then the edge tiles, then the open sidebar. A keyboard user opens the manager
+  then the edge tiles, then the open sidebar, whose first stop is its header
+  close button. A keyboard user opens the manager
   from any state with `Shift+Tab` to `#manager-toggle` and a press (it opens from
   `files` and `none`, and closes from `manager`). The file rail is reached from a
   tile, from a manager row, from Add, or with `/`. No shortcut key is added for
-  the manager; the strip is one stop away from either rail's first control.
+  the manager; the strip is one stop away from either rail's first control. The
+  header close button closes the open rail; it never reopens it — the strip does
+  that.
 - `#rail-resizer` is the last stop in either sidebar, in both states, because it
   follows both asides in the DOM. `Tab` reaches it right after the manager's list
   and right after the file rail's footer.
@@ -2250,6 +2608,7 @@ tile reaches `#manager-toggle` in one step.
 | Press reload | the button keeps focus (it is `aria-disabled`, not disabled while scanning) and the list refreshes under it |
 | Reload fails | the button keeps focus; the status line reports and the old rows stay |
 | Press the manager toggle, either direction | the toggle keeps focus, including when the press closes the manager (`none`) or swaps `files` → `manager` |
+| Press either sidebar's close button (`Close the folder manager` / `Close the file list`) | the rail closes to `none` (persisted on desktop, not on narrow); the button is hidden with the aside, so focus moves to `#manager-toggle` |
 | Switch to the file rail some other way (add, row open) | the target rail's active tile, named above |
 | Activate an inactive tile (click, `Enter`, or `Space`) | that tile keeps focus; the rebuild re-focuses the matching `.edge-tab[data-path]`; the rail switches to `files` |
 | Click the active tile while `files` is shown | no change; the tile keeps focus |
@@ -2317,7 +2676,11 @@ Move tile      : Alt+↑/↓ on the tile, or a drag drop — moveTab(path, to);
   check inside the group; `Space` checks the focused tile. No arrow key is
   bound by the form, so the browser's radio behaviour is the one the user
   gets, and the picker adds no `Enter` handler.
-- No `Escape` handler on either rail: Escape belongs to the open form only.
+- No `Escape` handler on either rail on desktop: Escape belongs to the open
+  form only. On narrow, the drawer-level `Escape` is the exception (decision
+  27): it closes the drawer only when the press was not consumed by the edit
+  form (which cancels), the non-empty filter (which clears), an open tile drag,
+  the command palette's `<dialog open>`, or the shell account menu.
 - `/` still focuses `#filter-input` from anywhere outside a text field. With
   the file rail closed (`manager` or `none`), `/` opens it first
   (`rails.open("files")`) and then focuses the filter; without that the
@@ -2414,9 +2777,24 @@ clears all three and hides the line. Path errors are checked in this order:
   absent. `folders`, the add form's two inputs, and an open edit row are all
   left alone: the add form keeps whatever draft it holds, so opening a folder
   never destroys a draft in the manager. Then `rails.open("files")`; a row click
-  also focuses the active tile. See Open-folder tabs.
+  also focuses the active tile. See Open-folder tabs. On narrow this opens the
+  file drawer over the pane and leaves it open; the user picks a file there and
+  the drawer then closes as above. Opening a folder from the add form or a tile
+  behaves the same.
 - **Active tile click, `files` shown:** nothing is written. **Active tile click,
-  `manager`/`none` shown:** `rails.open("files")` only; nothing is written.
+  `manager`/`none` shown:** `rails.open("files")` only; nothing is written. On
+  narrow, tapping the active tile while the file drawer is open closes the
+  drawer (`rails.open("none")`, no storage write because narrow never writes
+  the key) on the first tap (`event.detail <= 1`, keyboard activation included); later taps and the
+  double-click handler do nothing (decision 27).
+- **Choosing a file on narrow:** the drawer closes with `rails.open("none")`
+  (no storage write on narrow) when the probe succeeds, then focus moves to
+  `#tool-frame`; it also applies when the file was already selected (close and
+  focus at once, no probe). If the probe fails the drawer stays open, the row
+  keeps focus, and the status line shows the error; a stale probe (token or
+  selection changed) leaves the drawer and focus alone. The `restore()` call
+  (`selectTool(last, { persist: false })`) never closes the drawer or moves
+  focus.
 - **Tile click on a folder no longer saved:** nothing is written; the status line
   reports `That folder is no longer saved.`
 - **Close a tile:** write `{ tabs }`, or `{ root, tabs, last_tool: null }` when
@@ -2441,7 +2819,7 @@ Manager:
 
 | State | What renders |
 | --- | --- |
-| First visit (default) | `body[data-active-rail="manager"]` with no stored choice: the manager is open, `#manager-toggle` is `aria-expanded="true"` and titled `Hide the folder manager`, the file rail is `display: none`. |
+| First visit (default) | `body[data-active-rail="manager"]` with no stored choice: the manager is open, `#manager-toggle` is `aria-expanded="true"` and titled `Hide the folder manager`, the file rail is `display: none`. The manager header reads `Folder manager` with its close button at the right. |
 | No saved folders | `p.rail-empty` under the `Saved folders` heading: `No saved folders yet. Add one above.` The add group is unchanged and focused normally. |
 | Restoring settings | Add inputs and button `disabled`; the list is empty until settings arrive. |
 | Row hover | A non-current `.folder-open` button takes `--row-hover`; the current row keeps its `--row-selected` tint and 2px bar; neither uses the accent fill; the pencil and trash keep their own hover. |
@@ -2458,18 +2836,20 @@ Rail:
 
 | State | What renders |
 | --- | --- |
-| No selector | The rail head is the filter row (filter + reload) then the `Files (n)` heading row with the sort select; there is no `#folder-select`, no path line, no `Folder` label. |
-| No saved folders | Heading `Files`; `p.rail-empty`: `No folders saved yet. Add one in the folder manager.` Reload `disabled`. |
-| Restoring settings | Skeleton rows while the saved folder is re-scanned; reload `disabled`. |
-| Folders exist, none open | Heading `Files`; empty: `Open a folder from the folder manager or the open-folder tiles.` Reload `disabled`. |
+| No selector | The rail head is the shared sidebar header (workspace name or `Files` + close button), then the filter row (filter + reload), then the sort row with the sort select; there is no `#folder-select`, no path line, no `Folder` label. |
+| Workspace open | Header title is the open folder's name — its nickname, or `baseName(path)` when it has none (the tile's label) — and follows a folder switch, a rename, or a path edit. |
+| No saved folders | Title `Files`; `p.rail-empty`: `No folders saved yet. Add one in the folder manager.` Reload `disabled`. |
+| Restoring settings | Skeleton rows while the saved folder is re-scanned; reload `disabled`. The title shows the restored workspace's name as soon as `root` is set. |
+| Folders exist, none open | Title `Files`; empty: `Open a folder from the folder manager or the open-folder tiles.` Reload `disabled`. |
 | Scanning | Skeleton rows (`current.scanning && current.tools.length === 0`); a scan finishes normally while the rail is closed and fills it for the next visit. |
-| Reloading the list | Reload is `aria-disabled` and dimmed; rows already on screen stay. The heading count, the truncation state, the footer, and the cursor update when the response lands; the filter and the sort are unchanged. |
+| Reloading the list | Reload is `aria-disabled` and dimmed; rows already on screen stay. The filtered rows, the truncation state, the footer, and the cursor update when the response lands; the filter, the sort, and the title are unchanged. |
 | No folder open, or restoring | Reload `disabled` and dimmed: there is nothing to re-scan. |
 | No HTML files | `No .html files in this folder.` |
 | No match | `No files match "scope".` |
-| Truncated | Heading `Files (n+)`, footer `Showing the first n files.` |
-| 180px sidebar | Filter row 156px: filter ~124px, 24px reload button at the right; heading row 156px with the sort select capped at 50%. |
+| Truncated | Footer `Showing the first n files.`; the header title is unchanged (the workspace name, no count). |
+| 180px sidebar | Header row 156px: the workspace name up to 124px, ellipsised, with the 24px close button at the right; filter row 156px: filter ~124px, 24px reload button at the right; sort row 156px with the select capped at 50% at the right. |
 | Rail closed (`manager` or `none`) | `display: none`: gone from the layout, the tab order, and the accessibility tree. The manager toggle is expanded in `manager` and dimmed in `none`. |
+| Header close pressed | `data-active-rail="none"`; focus moves to `#manager-toggle`; the rail, its header, and its contents leave the screen. |
 
 Edge strip (tiles and close badge):
 
@@ -2485,14 +2865,14 @@ Edge strip (tiles and close badge):
 | Close badge with keyboard focus | Shown by `:focus-within`; the shared 2px `--focus-ring` outline with 2px offset on a 4px `--surface` halo, so the ring sits on `--surface` even over the active fill; total extent 4px, never clipped. |
 | Tile with focus | Shared 2px ring with 2px offset drawn outside the tile on `--surface`, unchanged on the active fill; inside the slot's 4px left margin, the group's 4px padding, `scroll-padding: var(--space-1)`, and the strip's 4px side padding; not clipped. |
 | Letter tile | The uppercased first character of the label, 14px at weight 550. No icon id. |
-| Icon tile | The 18px `.edge-icon` glyph for the folder's allowlisted `icon` id, `aria-hidden`; same tile geometry, `currentColor` so it turns `--accent-fg` on the active fill. |
+| Icon tile | The 22px `.edge-icon` glyph for the folder's allowlisted `icon` id, `aria-hidden`; same tile geometry, `currentColor` so it turns `--accent-fg` on the active fill. |
 | `Backspace`/`Delete` on the focused tile | Closes that entry exactly as its badge does; focus moves down (next tile), else up, else `#manager-toggle`. |
 | Close badge / shortcut moved focus | After a close the tile now at the closed index (the next tile down) is focused and its badge is shown by `:focus-within`; when the list got shorter, the tile above; when none remains, `#manager-toggle` and the group is hidden. |
 | Tabs exist, no active tab | `root` is null with `tabs` non-empty (the open folder was deleted in the manager, or failed to restore): every tile is inactive, none carries `aria-current`, the group is still shown, and the pane header and iframe are hidden. |
 | Folder fails to scan | Tile keeps its position and active state; the status line reports once; no error mark, no disabled state. |
 | Saved folder removed elsewhere | The tile is gone on the next settings read (tabs are kept within `folders`); the open folder's own delete drops it immediately. |
 | Duplicate nicknames | Two tiles can read the same nickname; each tile's `aria-label` and `title` is its own name, and each close badge is named `Close {name}` for that nickname. The manager rows show the full path under each name to tell them apart. |
-| Active tile clicked, `files` shown | No-op: the tile keeps focus and its accent fill; the listing, filter, selection, and status are untouched; no request and no settings write. |
+| Active tile clicked, `files` shown | No-op on desktop: the tile keeps focus and its accent fill; the listing, filter, selection, and status are untouched; no request and no settings write. On narrow, the first tap (`event.detail <= 1`, keyboard activation included) closes the open file drawer; later taps do nothing. |
 | Active tile clicked, `manager` or `none` shown | The rail switches to `files` (`data-active-rail="files"`); no rescan; the active tile keeps its fill and focus. |
 | Inactive tile clicked | `openTab` rescans, clears the filter and selection, saves, and switches the rail to `files`; the tile keeps focus and becomes the active tile. |
 | Tile being dragged | The dragged `.edge-tab-wrap` takes `.drag-source` (`opacity: 0.5`) and keeps its 36×28 slot, so no other tile moves; `body.dragging` sets the grabbing cursor; the browser draws its own drag image; the close badge does not appear from the drag and never starts one. |
@@ -2515,12 +2895,28 @@ Manager edit form, icon field:
 | Tile focus | The checked tile — focus and check move together in the radio group — carries the shared 2px `--focus-ring` outline with 2px offset, drawn outside the 24px tile inside the grid gap and the picker padding. |
 | Nickname or path typed | The letter tile's glyph, its sr-only name and its `title` update live (`Letter ({letter})`), and so does the preview tile when the letter radio is checked; a checked icon tile and its preview are unaffected. |
 | Nickname cleared | The letter falls back to the base name of the path draft. |
-| 180px | 4 columns; 17 tiles need 5 rows, the 90px cap shows three and scrolls vertically; a sliver of the fourth row shows. No horizontal scroll. |
-| 280px | 8 columns; three rows (8, 8, 1) fit the 90px cap exactly — no scrollbar. |
-| 520px | 16 columns; two rows (16, 1), 62px tall. |
-| 360px (stacked sidebar) | The sidebar is full width: 11 columns, two rows, no scroll. |
+| 180px | 4 columns; 33 tiles need 9 rows, the 90px cap shows three and scrolls vertically; a sliver of the fourth row shows. No horizontal scroll. |
+| 280px | 8 columns; 5 rows (8, 8, 8, 8, 1); the 90px cap shows three and scrolls vertically; a sliver of the fourth row shows. |
+| 520px | 16 columns; three rows (16, 16, 1) fit the 90px cap exactly — no scrollbar. |
+| 360px viewport (narrow drawer) | The drawer is 304px wide (viewport minus the 56px strip): inner 279px, picker 9 columns, four rows (9, 9, 9, 6); the 90px cap shows three and scrolls vertically. At 320px the drawer is 264px and the picker is 7 columns. |
 | Dark theme | Tokens only: checked tile `--accent` with `--accent-fg` (7.5:1), unchecked `--text-muted` on `--bg` inside the picker box. |
 | Option name | Never visible text: the sr-only span and `title` carry it (`Letter (D)`, `Code`, …). |
+
+Narrow drawer (≤760px, decision 27):
+
+| State | What renders |
+| --- | --- |
+| Boot, stored rail choice exists | `data-active-rail="none"`: strip + pane at full height; no drawer, no scrim. The stored choice is untouched and returns above 760px. |
+| First visit (no stored value) | The manager drawer is open over the pane with the scrim to its right, as the desktop default; `manager` is stored. |
+| Drawer open (`manager` or `files`) | The sidebar is an absolute panel from the strip to the bottom, `width: min(360px, calc(100vw - 56px))`, `--surface`, 1px `--border` right edge, `--shadow`, above the scrim; the scrim (`--scrim`) covers the remaining pane area; the pane keeps its full height behind and carries `inert` (not focusable or exposed behind the scrim). |
+| Scrim pressed | The drawer closes (`none`, no storage write on narrow); `inert` is removed from the pane; focus moves to `#manager-toggle`. |
+| Header close pressed | Same as the scrim: the drawer closes (`none`, no storage write on narrow), `inert` is removed, focus moves to `#manager-toggle`. The close button sits at the top-right of the drawer, above the add group or filter row. |
+| `Escape` | Closes the drawer (`none`, no storage write) and focuses `#manager-toggle` **only** when the press reaches the document unconsumed and no modal/menu owns it: the open edit form cancels the edit and the non-empty filter clears itself first (both `preventDefault()` + `stopPropagation()`, leaving the drawer open); an active tile drag, a `<dialog open>` (command palette), or the shell account menu suppresses the drawer close. The add form has no `Escape`: the drawer closes and its draft is kept for the return. |
+| File chosen from the list | The drawer stays open while the probe runs; when it succeeds the drawer closes (`none`, no write), the pane takes focus on `#tool-frame` (visible focus ring on the frame), and the file renders at full height. Already-selected file: closes and focuses at once. |
+| File choice fails | The drawer stays open and focus stays on the row; the status line shows the error. A stale probe leaves both alone. |
+| Resize to narrow while a drawer is open | The drawer closes to `none`; `inert` is removed; if focus was inside the drawer or scrim it moves to `#manager-toggle`; storage is unchanged. Resize back above 760px: the resolved stored rail reopens as the column sidebar, `inert` is never left on the pane, and focus is not moved. |
+| Many files, manager rows, edit form | The same internals scroll inside the drawer; the add form stays pinned above the saved list, the file list scrolls in `files`. |
+| Drawer open on a 760px viewport | Drawer 360px, scrim the rest; everything else identical to 360px. |
 
 Both rails closed (`none`): the strip and the pane only. The manager toggle is
 dimmed and titled `Show the folder manager`. This is the reading state — full
@@ -2529,7 +2925,8 @@ away from the file rail.
 
 Restoring: `rails.init()` applies the stored rail before settings arrive and
 never changes it afterwards. `restore()`, `renderAll`, and a failed request update the
-contents of whichever rail is open; none of them opens or closes a rail.
+contents of whichever rail is open; none of them opens or closes a rail. On
+narrow the boot rule above applies instead (closed when a choice is stored).
 
 An open row edit when the manager is switched away: the form, its draft, and
 `state.editing` are untouched and the row still shows the editor when the
@@ -2538,13 +2935,15 @@ has focus.
 
 ## Responsive
 
-The one-rail rule holds at every width, so the media query below only changes
-the axis: grid columns become a flex column. There is no exclusivity rule inside
-it and no breakpoint-dependent default.
+The one-rail rule holds at every width. Above 760px the open rail is a column
+track; at ≤760px it is an **overlay drawer** over the pane (decision 27). The
+media block changes the axis and the sidebar's role; the pane keeps the full
+height under the strip in every state.
 
 ```css
 @media (max-width: 760px) {
-  .layout { display: flex; flex-direction: column; }
+  .layout { display: flex; flex-direction: column; position: relative;
+    --drawer-w: min(360px, calc(100vw - var(--handle-w))); }
   .edge-strip { flex: 0 0 var(--handle-w); flex-direction: row;
     justify-content: flex-start; gap: var(--space-2); width: auto;
     padding: 0 var(--space-2); border-right: 0;
@@ -2552,50 +2951,91 @@ it and no breakpoint-dependent default.
   .edge-toggle, .edge-sep { margin-right: 0; }
   .edge-sep { width: 1px; height: 20px; }
   .edge-tabs { flex: 1 1 auto; min-width: 0; width: auto; flex-direction: row;
-    align-items: center; gap: var(--space-2); padding: 0 4px;
+    align-items: center; align-self: stretch; gap: var(--space-2); padding: 0 4px;
     overflow-x: auto; overflow-y: hidden; scroll-padding: 0 var(--space-1); }
   .edge-tab-wrap.drop-before::before,
   .edge-tab-wrap.drop-after::after { top: 0; bottom: auto; width: 2px;
     height: 28px; }
   .edge-tab-wrap.drop-before::before { left: -4px; }
   .edge-tab-wrap.drop-after::after { left: auto; right: -4px; }
-  .sidebar { flex: 0 1 auto; max-height: 45%; min-height: 200px;
-    border-right: 0; border-bottom: 1px solid var(--border); }
+  /* closed by default, including the pre-JS first paint */
+  .sidebar { display: none; position: absolute; top: var(--handle-w); bottom: 0;
+    left: 0; width: var(--drawer-w); min-height: 0; max-height: none;
+    border-right: 1px solid var(--border); border-bottom: 0;
+    box-shadow: var(--shadow); z-index: 3; }
+  body[data-active-rail="manager"] .folder-manager,
+  body[data-active-rail="files"] .rail { display: flex; }
+  .rail-scrim { position: absolute; top: var(--handle-w); bottom: 0;
+    left: var(--drawer-w); right: 0; padding: 0; border: 0; border-radius: 0;
+    background: var(--scrim); z-index: 2; cursor: pointer; }
+  body[data-active-rail="manager"] .rail-scrim,
+  body[data-active-rail="files"] .rail-scrim { display: block; }
   #rail-resizer { display: none; }
   .pane { flex: 1 1 auto; }
+  .pane-header { flex-wrap: wrap; gap: var(--space-2); }
+  .pane-path { flex: 1 1 100%; }
+  .pane-actions { flex: 1 1 100%; flex-wrap: wrap; }
+  .tool-frame:focus-visible { outline: 2px solid var(--focus-ring);
+    outline-offset: -2px; }
 }
 ```
 
-- Order stays manager, rail, pane — the same order, now top to bottom. The strip
-  is a 56px horizontal row (`var(--handle-w)`): the manager toggle at the left,
-  the separator as a vertical 1×20 hairline, then the slot row, which takes the
-  remaining width and scrolls sideways. The toggle and the separator never
-  scroll away. The `margin-right: 8px` the toggle and separator carry in the
-  column is reset to 0 in the row — in a row `gap: var(--space-2)` already
-  separates them, and the margin would push the group off. A 28px tile in a 56px
-  row has about 13px above and below, so its focus ring and the badge's 4px halo are
-  never clipped vertically; the horizontal scroll container carries 4px side
-  padding and `scroll-padding: 0 var(--space-1)` for the same reason. The slot
-  stays 36×28, so a shown badge overhangs its tile's right edge into the 8px gap
-  between slots and never covers the next tile.
+- The strip is still a 56px horizontal row (`var(--handle-w)`): the manager
+  toggle at the left, the separator as a vertical 1×20 hairline, then the slot
+  row, which takes the remaining width and scrolls sideways. The toggle and the
+  separator never scroll away. The `margin-right: 8px` the toggle and separator
+  carry in the column is reset to 0 in the row — in a row `gap: var(--space-2)`
+  already separates them, and the margin would push the group off. A 28px tile
+  in a 56px row has about 13px above and below, so its focus ring and the
+  badge's 4px halo are never clipped vertically; the horizontal scroll container
+  carries 4px side padding and `scroll-padding: 0 var(--space-1)` for the same
+  reason. `.edge-tabs` also gets `align-self: stretch` in the row: the strip's
+  `align-items: center` otherwise shrinks the group to the 28px tile height, so
+  `overflow-y: hidden` clips the 4px focus ring and badge halo above and below;
+  stretched, the 56px row gives them room. The slot stays 36×28, so a shown
+  badge overhangs its tile's right edge into the 8px gap between slots and
+  never covers the next tile.
+- The existing narrow pane-header rules stay in this block unchanged: the
+  header wraps, `.pane-path` takes its own full row, and `.pane-actions` wraps
+  on the next row. Do not drop them when replacing the block.
 - One rule for both sidebars, `.sidebar`, because they are the same box: same
-  flex basis, same 45% cap, same 200px floor, same hairline. Do not split the
-  selector again — a manager-only rule is what the unified framework removes.
-- Flex, not grid, for the same reason as before: the sidebar that is `display: none`
-  takes no space, in the column as in the grid, so no state needs an extra rule.
-- **Closing the open sidebar on a phone** leaves the strip and the pane: the pane
-  takes the full column, which is the whole point of the third state. The
-  manager toggle stays at the top and brings the manager back; a tile brings the
-  file rail back.
-- No JS listens for a width change any more. Exclusivity is a property of the
-  state, not of the viewport, so `NARROW_LAYOUT_QUERY`, `narrowLayout`, and its
-  `change` handler are deleted. A `manager` state survives a resize to a phone
-  unchanged.
-- The width is ignored on the stack: the open sidebar is full width and the
-  resizer is hidden, so a stored `--rail-w` only matters again above 760px.
-- At 360 × 640 with either sidebar open the split is the same: 56px strip, a
-  sidebar capped at 288px with its list scrolling, and a pane of about 300px.
-  With neither open the pane gets the whole 596px.
+  absolute frame under the strip, same `--drawer-w` width, same right hairline,
+  same `--shadow`, same `z-index: 3`, same closed-by-default `display: none`.
+  Do not split the selector again — a manager-only rule is what the unified
+  framework removes.
+- `.sidebar { display: none }` in this block also covers the pre-JS first paint:
+  with no `data-active-rail` on `<body>` neither drawer is shown, so the narrow
+  page never flashes the manager over the pane before `rails.init()` runs. The
+  two `body[data-active-rail=…]` rules are the only ways a drawer shows.
+- `--drawer-w` is a block-local variable, not a token: `min(360px, calc(100vw -
+  var(--handle-w)))`. At a 360px viewport the drawer is 304px and the scrim is
+  the remaining 56px; at 320px it is 264px and 56px; at 700px it is 360px and
+  340px. The sidebar's internal padding, gap, and children are unchanged from
+  the desktop column, so the manager's add group pins above a scrolling saved
+  list and the file rail's list scrolls as before.
+- The scrim (`#rail-scrim`) is a native button covering only the pane area to
+  the right of the drawer, from the strip to the bottom, with `--scrim` and
+  `z-index: 2`. It is shown only while a rail is open, is not in the tab order
+  while hidden, and is reachable by pointer and keyboard (`Close the sidebar`);
+  `Escape`, the manager toggle, and the drawer's own header close button
+  (Sidebar header) do the same thing. No focus trap: the drawer is
+  a non-modal panel, the strip stays reachable, and `Tab` moves from the strip
+  into the drawer (its header close button first), then the scrim, then the
+  pane.
+- **Closing the open drawer on a phone** leaves the strip and the full-height
+  pane. The manager toggle stays at the top and brings the manager back; a tile
+  brings the file rail back; choosing a file closes the drawer. The pane is
+  never compressed: at 360 × 640 the pane is 532px tall (640 − 52 app bar − 56
+  strip) with or without a drawer open, instead of a 300px pane under a 288px
+  sidebar.
+- One JS `matchMedia("(max-width: 760px)")` query in `rails.js` mirrors this
+  block (same 760px breakpoint, one query, passed in the `createRails` config as
+  `narrow.query`). It is the only width listener: on entering the narrow range
+  the controller applies `none` without writing storage; on leaving it applies
+  the stored value without writing storage. It is not used for the drop axis —
+  that still comes from the group's computed `flex-direction` (decision 24).
+- The width is ignored on the drawer: the width is `--drawer-w`, the resizer is
+  hidden, and a stored `--rail-w` only matters again above 760px.
 - The slot row scrolls horizontally at this width and never wraps; with many
   folders the toggles and the separator stay at the left while the slots move
   under them. The tiles are the same 28×28 on the phone; the 56px row is also
@@ -2615,17 +3055,23 @@ it and no breakpoint-dependent default.
   `Alt+↑`/`Alt+↓` move a tile in the row too — the horizontal pair is not bound
   at any width (decision 25). Native drag on a phone has no touch path: touch
   drag is unsupported, as on the home page.
-- The icon picker needs no media rule: `.sidebar` takes the full width on the
-  stack, so the grid's `auto-fill` columns grow to 11 at 360px and the 17 tiles
-  take two rows. The 24px tiles, the 4px gap, the 4px padding, and the 90px cap
-  are the same at every width; only the column count changes (4 at 180px, 8 at
-  280px, 16 at 520px).
+- The icon picker needs no media rule: the drawer's own width gives the same
+  `auto-fill` grid at a narrower box. At a 360px viewport (drawer 304px, sidebar
+  inner 279px, form inner 263px, picker content 253px) it is 9 columns and the
+  33 tiles take four rows (9, 9, 9, 6), which scroll inside the 90px cap; at
+  320px (drawer 264px, inner 239px, picker content 213px) it is 7 columns. The 24px tiles,
+  the 4px gap, the 4px padding, and the 90px cap are the same at every width;
+  only the column count changes (4 at 180px, 8 at 280px, 16 at 520px).
 
 ## Microcopy
 
 | Where | Text |
 | --- | --- |
 | Manager toggle name | `Toggle the folder manager` |
+| Sidebar titles | `Folder manager` (manager); the open workspace's name — nickname or path base, the edge tile's label — or `Files` when none is open (file rail) — the header's `h2` |
+| Manager header close name and title | `Close the folder manager` (both `aria-label` and `title`) |
+| File rail header close name and title | `Close the file list` (both `aria-label` and `title`) |
+| Drawer scrim name (narrow only) | `Close the sidebar` (its title is the same) |
 | Manager toggle title | `Hide the folder manager` / `Show the folder manager` |
 | Sidebar resizer name | `Resize the sidebar` (one label for both sidebars) |
 | Manager heading | `Saved folders` |
@@ -2665,7 +3111,7 @@ it and no breakpoint-dependent default.
 | Closing the last tile | no message |
 | Icon field label | `Icon` (names the radio group through `aria-labelledby`) |
 | Icon field, letter option | `Letter ({letter})` — `{letter}` follows the nickname/path draft; its sr-only text and `title` |
-| Icon option names | `Code`, `Chip`, `Book`, `Chart`, `Doc`, `Image`, `Folder`, `Star`, `Terminal`, `Gear`, `Waveform`, `Bug`, `Home`, `Clock`, `Wrench`, `Database` — each the sr-only text and the `title` of its tile |
+| Icon option names | `Code`, `Chip`, `Book`, `Chart`, `Doc`, `Image`, `Folder`, `Star`, `Terminal`, `Gear`, `Waveform`, `Bug`, `Home`, `Clock`, `Wrench`, `Database`, `Calendar`, `Camera`, `Cloud`, `Flask`, `Globe`, `Key`, `Layers`, `Link`, `Lock`, `Mail`, `Music`, `Puzzle`, `Rocket`, `Search`, `Shield`, `Video` — each the sr-only text and the `title` of its tile |
 | Icon option glyph | the 16px `.edge-icon` SVG, `aria-hidden`; no visible name under a tile |
 
 ## Accessibility
@@ -2675,7 +3121,17 @@ it and no breakpoint-dependent default.
   both carrying `.sidebar`, but only the open one is in the accessibility tree:
   the closed one is `display: none`. A landmark jump therefore lands in the
   sidebar the user can see, and the manager toggle's `aria-expanded` states
-  whether the manager is open.
+  whether the manager is open. Each aside opens with the shared
+  `header.sidebar-header` (decision 28): an `h2` with the visible title
+  (`Folder manager`; `Files`, kept in `#rail-heading` with the count) and one
+  icon-only `button.sidebar-close` named `Close the folder manager` /
+  `Close the file list` (title the same). The aside keeps `aria-label`; the
+  file heading is not the aside's accessible name because its text changes with
+  the open workspace. `#tool-list`'s `aria-labelledby="rail-heading"` names the
+  listbox after that same visible title (the workspace name, or `Files`). The close button is a close control — no `aria-expanded`, no
+  `aria-controls` — and is the first stop inside the open sidebar. Pressing it
+  closes the sidebar (`none`) and moves focus to `#manager-toggle`, the same
+  target as the scrim and `Escape`.
 - The strip holds one disclosure button, the manager toggle — not a listbox or a
   radiogroup. It carries `aria-controls="folder-manager"` and `aria-expanded`
   that match the visible state exactly (`true` only in `manager`).
@@ -2703,6 +3159,22 @@ it and no breakpoint-dependent default.
   label names the region, not the content, so it stays true when the open
   sidebar changes. In `none` it is `display: none` and leaves the tab order with
   both sidebars.
+- Narrow drawer (decision 27): the drawer is the same labelled `<aside>`, so the
+  landmark list is unchanged. No `role="dialog"`, no `aria-modal`, no focus
+  trap. While a narrow drawer is open the pane (its header and iframe, fully
+  covered by the scrim) is `inert`, so `Tab` and screen readers cannot reach
+  controls hidden behind it; `inert` is removed when the drawer closes and is
+  never present on desktop. The scrim is a native button named
+  `Close the sidebar` (title same), shown only while a rail is open, and is
+  reachable by pointer and keyboard; `Escape`, the manager toggle, and the
+  drawer's header close button are the keyboard equivalents. `Escape` closes the drawer only when unconsumed and no
+  modal/menu owns it: the edit form cancels, the non-empty filter clears, an
+  active tile drag, `<dialog open>`, and the shell account menu all suppress
+  it. Choosing a file closes the drawer on probe success and moves focus to
+  `#tool-frame` (a visible `:focus-visible` ring on the frame); a failed probe
+  leaves the drawer open and focus on the row. The scrim, `Escape`, and a
+  resize-close move focus to `#manager-toggle`; the `restore()` path moves no
+  focus.
 - Errors are `role="alert"`, tied to the field with `aria-describedby`, and the
   field carries `aria-invalid="true"` until the value changes.
 - Clearing the selection on delete is announced: the status line is
@@ -2714,8 +3186,10 @@ it and no breakpoint-dependent default.
   only inside it.
 - Contrast: `--danger` and `--text-muted` on `--surface` and `--surface-2` meet
   4.5:1 in both themes; no new pairs are introduced.
-- All rail text is `--text-sm` (12.5px). The row is 42px tall and each action is
-  24×24 with a 4px gap, so the hit areas are larger than the glyphs.
+- Rail body text is `--text-sm` (12.5px); the shared sidebar header title is the
+  one exception at `--text-base` (14px), so it reads as the sidebar's name. The
+  row is 42px tall and each action is 24×24 with a 4px gap, so the hit areas
+  are larger than the glyphs.
 - Each rail is keyboard-operable end to end: open a folder (manager row or edge
   tile), add, edit, delete, reload, filter, sort, move in the file list, close a
   tile, and reorder the tiles (`Alt+↑`/`↓`), with `Tab` alone (and the listed
@@ -2795,7 +3269,7 @@ it and no breakpoint-dependent default.
   fill. The group's 4px padding and `scroll-padding: var(--space-1)` keep both
   rings inside the scroll container.
 - The tile is 28×28 — 4px larger than the 24px manager toggle and icon actions;
-  its letter and glyph are 14px/18px. The 56px strip track — 1px hairline,
+  its letter and glyph are 14px/22px. The 56px strip track — 1px hairline,
   ≤11px scrollbar, 4px padding each side, 36px slot — gives the tile 4px of
   focus-ring clearance on the left, 4px of vertical padding inside the scroll
   group, 8px of badge overhang with 4px of ring room on the right, and
@@ -2816,9 +3290,9 @@ it and no breakpoint-dependent default.
   `div.folder-icon-picker[role="radiogroup"]` through `aria-labelledby`. Each
   choice is a `<label class="icon-option">` wrapping a native
   `<input type="radio" name="icon">`; the label's `sr-only` span holds the
-  option name (`Letter (D)`, `Code`, …, `Database`), which is the radio's
-  accessible name, and the same words are the label's `title` tooltip. The
-  glyph (letter or 16px `.edge-icon` SVG) is `aria-hidden` and
+  option name (`Letter (D)`, `Code`, …, `Database`, `Calendar`, …, `Video`),
+  which is the radio's accessible name, and the same words are the label's
+  `title` tooltip. The glyph (letter or 16px `.edge-icon` SVG) is `aria-hidden` and
   `focusable="false"`: a tile shows the picture, the sr-only text says the
   name. Native radios give one tab stop for the group, arrow keys that move
   and check together, `Space` to check, and the browser's checked state — no
@@ -2847,8 +3321,9 @@ it and no breakpoint-dependent default.
 This is the change from the current tree (file-list toggle, selector in the
 rail, static manager rows): remove the selector and the file-list toggle, make
 the manager rows open, and make tile and row clicks switch to the file rail.
-`frontend/static/js/rails.js` needs **no** change; it already skips a rail whose
-toggle is absent. Files that change, in this order:
+`frontend/static/js/rails.js` needs **no** change for *that* change; it already
+skips a rail whose toggle is absent (the narrow drawer change at the end of
+this section does extend it). Files that change, in this order:
 
 1. `docs/ui/tokens.md` — the one token value change is `--handle-w` (52px →
    56px). Its description is one 24px manager toggle, the separator, and the
@@ -2863,7 +3338,8 @@ toggle is absent. Files that change, in this order:
      label, `#folder-select`, `#folder-picker-path`). Replace it with
      `<div class="rail-filter-row">` holding `#filter-input` and the existing
      `#reload-files` button (same id, class, `aria-label`, `title`, two-path SVG,
-     and `disabled` at first paint). The `.rail-heading-row` is unchanged.
+     and `disabled` at first paint). The `.rail-heading-row` is unchanged here
+     (later replaced by the sidebar header and `.rail-sort-row`, decision 28).
    - `#folder-manager` is unchanged in the template; the row markup is built by
      `ui.js`.
 3. `frontend/static/css/app.css` —
@@ -2999,7 +3475,7 @@ The invariants to keep:
    share one centreline; the shared tile rule is `.edge-tab`,
    `.folder-icon-preview`, and `.icon-option-glyph` (24px, `--text-sm`), and
    `.edge-tab` then sets
-   28×28, `--text-base`, with `.edge-tab .edge-icon` at 18px;
+   28×28, `--text-base`, with `.edge-tab .edge-icon` at 22px;
    `.edge-tab.is-active` is solid `--accent` + `--accent-fg` after `:hover`; the
    close badge is a 16px `--surface` disc revealed by `opacity` and
    `pointer-events` only (never added to the `.folder-edit, .folder-remove,
@@ -3049,23 +3525,29 @@ Hard rules:
 - `renderPane` controls only `#pane-header` and `#tool-frame`; the tiles live in
   `.edge-strip`, which `renderPane` does not touch.
 
-### Visual icon picker and sixteen icons
+### Visual icon picker and thirty-two icons
 
 This is the change from the current tree, where the edit form has a native
-`<select>` of nine names and the allowlist has eight ids.
+`<select>` of nine names and the allowlist has eight ids. The picker and the
+allowlist end at thirty-two ids (decisions 20, 21, and 26); the counts below
+are for that set — the letter plus 32 icons is 33 tiles.
 
-1. `backend/config.py` — `FOLDER_ICONS` grows to the sixteen ids in Folder
+1. `backend/config.py` — `FOLDER_ICONS` grows to the thirty-two ids in Folder
    icon table order (`code`, `chip`, `book`, `chart`, `doc`, `image`,
    `folder`, `star`, `terminal`, `gear`, `waveform`, `bug`, `home`, `clock`,
-   `wrench`, `database`). Validation is unchanged: an id in the tuple is
-   stored, anything else is rejected on write and normalised to `null` on
+   `wrench`, `database`, `calendar`, `camera`, `cloud`, `flask`, `globe`,
+   `key`, `layers`, `link`, `lock`, `mail`, `music`, `puzzle`, `rocket`,
+   `search`, `shield`, `video`). Validation is unchanged: an id in the tuple
+   is stored, anything else is rejected on write and normalised to `null` on
    read (`_folder_icon` in `backend/apps/html_render/blueprint.py`). No other
-   backend change.
+   backend change. The sixteen ids from decision 26 are appended after
+   `database`; the existing sixteen keep their positions.
 2. `frontend/static/js/apps/html-render/ui.js` —
-   - `FOLDER_ICONS` and `FOLDER_ICON_LABELS` gain the eight new ids with the
-     paths and names in the Folder icon table, appended after the existing
-     eight in that order. `FOLDER_ICON_IDS` is `Object.keys(FOLDER_ICONS)`, so
-     the tile order follows the table without a second list.
+   - `FOLDER_ICONS` and `FOLDER_ICON_LABELS` gain the new ids with the paths
+     and names in the Folder icon table, appended in table order after the
+     existing eight (the embedded-systems eight, then the sixteen of decision
+     26 after `database`). `FOLDER_ICON_IDS` is `Object.keys(FOLDER_ICONS)`,
+     so the tile order follows the table without a second list.
    - `folderEdit`: delete the `<select>`, the letter `<option>`, the
      `.folder-icon-field` wrapper, and `iconLabel.htmlFor`; nothing reads
      `#folder-edit-icon` any more. Build instead: `div.folder-icon-head`
@@ -3106,17 +3588,28 @@ This is the change from the current tree, where the edit form has a native
 4. `frontend/templates/apps/html_render.html` — no change: the edit form is
    built by `folderEdit()` in `ui.js`, and the add form has no icon field.
 5. Tests — edit-form markup: a `role="radiogroup"` picker named
-   `folder-edit-icon-label`; 17 `label.icon-option`, letter `value=""` first,
-   then the sixteen ids in allowlist order; exactly one `checked` radio; no
+   `folder-edit-icon-label`; 33 `label.icon-option`, letter `value=""` first,
+   then the thirty-two ids in allowlist order; exactly one `checked` radio; no
    `<select>` and no `#folder-edit-icon` in the form; each option has an
    `sr-only` name and a matching `title`; the glyph SVG is `aria-hidden`.
    Behaviour: choosing a tile updates the preview; typing a nickname updates
    the letter tile, its name, and its title; Save writes the id or `null` and
-   only `{ folders }` when the path is unchanged. Backend: the sixteen ids are
-   accepted, an unknown id is rejected on write and reads back as `null`.
+   only `{ folders }` when the path is unchanged. Backend: the thirty-two ids
+   are accepted, an unknown id is rejected on write and reads back as `null`.
 6. Docs — this file, `docs/ui/components.md` (Folder icon picker),
    `docs/ui/pages.md` (per-folder icon bullet), and `docs/ui/tokens.md`'s
    `--accent` fill rule naming the picker's checked tile.
+
+Expanding from sixteen to thirty-two (decision 26) is additive in the tree:
+append the sixteen ids after `database` in `backend/config.py` and in both
+`FOLDER_ICONS` and `FOLDER_ICON_LABELS` in `ui.js`, with the paths and labels
+from the Folder icon table. No CSS, template, picker markup, or endpoint
+change: the grid, the 24px tiles, the 90px cap, and the radio group already
+handle 33 tiles. The picker scrolls at 180px (nine rows) and 280px (five rows)
+and fits its three-row cap at 520px (16, 16, 1); the narrow drawer at 360px
+(9 columns) scrolls (decision 27). The
+test count moves from 17 to 33 options and the allowed-id list gains the same
+sixteen ids.
 
 Hard rules:
 
@@ -3132,8 +3625,9 @@ Hard rules:
   after `:hover`; no border, tint, or ring as a second checked cue.
 - No native `<select>`, popup, dialog, or popover for the icon, and no
   free-text icon id.
-- The allowlist is one list, sixteen ids, shared by the backend constant and
-  `FOLDER_ICONS` insertion order; do not reorder the original eight.
+- The allowlist is one list, thirty-two ids, shared by the backend constant
+  and `FOLDER_ICONS` insertion order; do not reorder the original eight or the
+  sixteen ids from before decision 26, and append new ids only at the end.
 
 ### Reordering the open-folder tiles
 
@@ -3233,6 +3727,259 @@ Hard rules:
 - No pointer-event drag implementation, no drag handle button, no touch drag,
   no `Alt+←`/`→` pair, no roving `tabindex`, no unmodified arrow-key movement.
 
+### Narrow overlay drawer (decision 27)
+
+This replaces the stacked narrow sidebar (the sidebar sat above the pane at
+≤760px and took up to 45% of the height). Files that change, in this order:
+
+1. `docs/ui/tokens.md` — add `--scrim` to the Color table (light
+   `rgba(16, 20, 28, 0.42)`, dark `rgba(0, 0, 0, 0.55)`, use: narrow drawer
+   scrim). `--shadow` is reused for the drawer edge. No other token change.
+2. `frontend/templates/apps/html_render.html` — add one element inside
+   `<main class="layout">` after `#rail-resizer` and before `.pane`:
+   `<button type="button" id="rail-scrim" class="rail-scrim" aria-label="Close
+   the sidebar" title="Close the sidebar"></button>`. No other markup change.
+3. `frontend/static/css/app.css`:
+   - Base rules: add `--scrim` to `:root` and both dark blocks; add
+     `.rail-scrim { display: none; }` outside the media block (desktop never
+     shows it).
+   - In the existing `@media (max-width: 760px)` block, replace the `.layout`,
+     `.sidebar`, `#rail-resizer`, and `.pane` rules with those in Responsive
+     above, add `.rail-scrim` after `.sidebar`, add `align-self: stretch` to
+     the existing `.edge-tabs` rule, and **keep** the `.pane-header`,
+     `.pane-path`, `.pane-actions` rules plus the new `.tool-frame:focus-visible`
+     rule. Keep the strip, toggle/sep, tabs, and drop-marker rules; do not keep
+     the old `flex: 0 1 auto; flex-basis: 45%; min-height: 200px` sidebar rule,
+     and do not add a manager-only sidebar rule: both asides are `.sidebar`.
+   - The sidebar rules must come after the base `body[data-active-rail=…]`
+     rules in source order, or the base `.sidebar`/`.rail` display rules win on
+     narrow; the media block already sits after them.
+   - Add `.rail-scrim`'s media rule after `.sidebar`; no focus-ring override —
+     the shared `button:focus-visible` ring applies.
+4. `frontend/static/js/rails.js` — extend the controller:
+   - Config gains optional `narrow: { query, inert, scrim }`. When present, create one
+     `window.matchMedia(query)` and `isNarrow()` returns its `matches`; keep
+     the `inert` element (`document.querySelector(inert)`) and toggle its
+     `inert` property whenever a narrow drawer is open (`active !== NONE`), and
+     clear it on desktop or closed.
+   - **Persistence rule:** on narrow, `apply()` never calls
+     `set(storage.active, …)`; on desktop it writes when asked, as today.
+     `open(name)` and toggle clicks go through the same rule, so narrow
+     interactions are always transient.
+   - `init()`: resolve `stored`/`resolved` as today; if `isNarrow()` and
+     `stored` is a valid rail name, `apply(NONE, false)` (no write); otherwise
+     `apply(resolved, false)` then `set(storage.active, resolved)` (today's
+     repair/first-visit write, also on narrow: first visit opens `manager` and
+     stores it). Wire toggles unchanged (they call `open`). Register one
+     `change` listener on the media query:
+     - `event.matches` (entering narrow): capture `document.activeElement`
+       before `apply(NONE, false)`; if it was inside a rail panel or the scrim
+       (`narrow.scrim`), focus the first rail's toggle (`#manager-toggle`).
+     - leaving narrow: read and resolve the stored value, `apply(value, false)`
+       (no write), clear `inert`, move no focus.
+   - Returns `{ init, open, active, isNarrow }`. Apps without `narrow` keep
+     today's behaviour exactly (`isNarrow()` returns false; no listener; no
+     `inert`).
+5. `frontend/static/js/apps/html-render/index.js`:
+   - `createRails` config gains
+     `narrow: { query: NARROW_QUERY, inert: ".pane", scrim: "#rail-scrim" }` with
+     `NARROW_QUERY = "(max-width: 760px)"` as a named constant beside the other
+     module constants. This is the one JS copy of the breakpoint; it must stay
+     equal to the CSS block's `max-width`.
+   - `selectTool(rel, options)`: only user selections (`options.persist !==
+     false`) auto-dismiss. The `restore()` call passes `{ persist: false }` and
+     must never close the drawer or move focus. `renderRail` in `ui.js` keeps
+     focus on the focused `.tool-row[data-rel]` across its rebuild (the same
+     pattern as `renderTabs`), so a failed probe leaves focus on the row rather
+     than on `<body>`.
+     - Already selected (`state.selected === rel && state.toolUrl`): if
+       `rails.isNarrow()`, `rails.open("none")`, then
+       `el("tool-frame").focus()`, and return.
+     - Otherwise probe first; on success, after `set({ toolUrl })`, if
+       `rails.isNarrow()` `rails.open("none")` and `el("tool-frame").focus()`.
+       On probe failure keep the drawer open and focus unchanged. Stale branches
+       return without touching the drawer or focus.
+   - `#edge-tabs` click handler: on narrow, first guard all tile clicks — ignore
+     `event.detail > SINGLE_CLICK_DETAIL`, and for `detail === 1` ignore a click
+     within `NARROW_TAP_GUARD_MS` (350ms) of the previous accepted tile click
+     (`Date.now() - narrowTileTapAt < NARROW_TAP_GUARD_MS`), recording the new
+     timestamp. That stops a double-tap/double-click from closing and then
+     reopening (or opening and then closing) the drawer when `detail` stays 1
+     on touch. Then: if `rails.isNarrow()` and `path === state.root` and the
+     active rail is `files`, `rails.open("none")`, clear `tileTogglePath`,
+     return. Otherwise keep today's inactive-tile open, no-op + double-click
+     arming. In the `dblclick` handler, return early when `rails.isNarrow()`.
+   - Add a `#rail-scrim` click handler: when the active rail is not `none`,
+     `rails.open("none")` and `el("manager-toggle").focus()`.
+   - `frontend/static/js/shell.js` account menu: its document `keydown` listener
+     runs before the page module's and closes the menu on `Escape`; make it call
+     `event.preventDefault()` when the menu was open, so the page's
+     `defaultPrevented` guard sees the press as consumed and leaves the drawer
+     open. (`docs/ui/components.md` user menu already closes on Escape.)
+   - Escape consumption: the edit-form `keydown` handler and the filter
+     `keydown` Escape-clear path must call `event.preventDefault()` **and**
+     `event.stopPropagation()` so a consumed press never reaches the document.
+   - `document` keydown: add a narrow-drawer `Escape` branch. Ignore when
+     `rails.isNarrow()` is false, when the active rail is `none`, when
+     `event.defaultPrevented`, when a tile drag is active
+     (`draggedTabPath !== null`), when `document.querySelector("dialog[open]")`
+     exists (command palette), or when the shell account menu is open. Only
+     then `preventDefault()`, `rails.open("none")`, and
+     `el("manager-toggle").focus()`.
+6. `frontend/static/js/apps/html-render/state.js` — no change. The narrow drawer
+   is the same `data-active-rail` state; nothing new in the store.
+7. Backend — no change. No API, settings, or data shape change.
+
+Tests (markup + manual browser, per `testing/test-plan.md`):
+- Markup: `#rail-scrim` is a `button` named `Close the sidebar`; no inline
+  script/style; the template still ships both asides and `#rail-resizer`.
+- Rails controller (manual, since `tests/js` only covers calculator engines):
+  narrow boot with a stored valid value applies `none` and leaves
+  `webtools:active-rail` unchanged (note `init()` still writes
+  `webtools:rail-width`); first visit (no/invalid stored value) applies and
+  stores `manager`; entering narrow applies `none`; leaving narrow applies the
+  stored value; on narrow, opening, toggling, and scrim/Escape/tile/file-pick
+  closes never write `webtools:active-rail`; desktop ≥761px behavior unchanged
+  (toggle still writes, as today).
+- Narrow browser flows at 360×640 and 760×800: with a drawer open the pane keeps
+  the full strip-to-bottom height and carries `inert`; manager and files drawers
+  both show the scrim; choosing a file closes the drawer only after the probe
+  succeeds and focuses `#tool-frame`; a failed probe leaves the drawer open and
+  focus on the row; a reload with `last_tool` (restore) opens the drawer closed
+  on a returning visit and never pulls focus; scrim click / `Escape` / manager
+  toggle close and return focus to the toggle; `Escape` in the command palette
+  or account menu does not close the drawer; a double tap on the active tile
+  does not reopen the drawer; the edit form's `Escape` cancels the edit and the
+  filter's `Escape` clears text, both leaving the drawer open; `Escape` with a
+  drawer open while focus is in the add form closes the drawer and keeps the
+  draft; resizing narrow → wide restores the stored rail and clears `inert`;
+  resizing wide → narrow closes the drawer and moves focus from the drawer or
+  scrim to the toggle; pane header still wraps at narrow.
+
+Rules that are easy to miss:
+
+- Only `rails.js` writes `data-active-rail`; the app never sets it directly and
+  never reads `window.innerWidth` itself. One query, passed in config.
+- On narrow, storage is never written by `apply()`; only `init()`'s
+  first-visit/invalid repair writes `manager`. On desktop, `apply()` writes as
+  today. Do not add a `{ persist }` option to `open()`.
+- The `restore()`-time `selectTool` (`options.persist === false`) is not a user
+  choice: no drawer close, no focus move.
+- The scrim and `Escape` close the drawer only; they never write the key on
+  narrow and never touch the pane.
+- The drawer rules are not a second sidebar system: the same two `.sidebar`
+  elements, the same `display: none` closed state, the same internals. The
+  shared sidebar header close button (decision 28) is the one close control
+  inside a sidebar on every width; do not add a second close button to the
+  drawer, a backdrop element per rail, or a class on `<body>`.
+- `#rail-scrim` sits after `#rail-resizer` in the template and is hidden by CSS
+  on desktop; it is never `display: block` without `data-active-rail` on
+  `manager`/`files`.
+- The first paint on narrow must show no drawer (`.sidebar { display: none }`
+  in the media block), before JS runs. The toggle's pre-JS `aria-expanded="true"`
+  is the desktop default and is reconciled by `rails.init()`; accepted one-frame
+  mismatch on narrow, where no drawer is painted.
+
+### Shared sidebar header (decision 28)
+
+Adds one shared header (title + close button) to the top of both asides. Files
+that change, in this order:
+
+1. `docs/ui/tokens.md` — no change. The header uses `--text`, `--text-muted`,
+   `--row-hover`, `--focus-ring`, `--text-base`, `--text-sm`, `--space-2`.
+2. `frontend/templates/apps/html_render.html`:
+   - `#folder-manager`: insert
+     `<header class="sidebar-header">` with
+     `<h2 class="sidebar-title">Folder manager</h2>` and the `.sidebar-close`
+     button (`aria-label` and `title` `Close the folder manager`, two-path X
+     SVG, 14px `.folder-icon`, `aria-hidden="true" focusable="false"`) as the
+     first child, before `<form class="folder-add">`. Change the saved-list
+     heading to `<h3 class="rail-heading">Saved folders</h3>`.
+   - `#tool-rail`: insert the same header first, with
+     `<h2 id="rail-heading" class="sidebar-title">Files</h2>` (keep the id) and
+     a `.sidebar-close` named `Close the file list`. Replace the
+     `.rail-heading-row` block with
+     `<div class="rail-sort-row">` holding the same sr-only label and select.
+     Keep `#tool-list` `aria-labelledby="rail-heading"`.
+   - Keep both asides' `aria-label` unchanged.
+3. `frontend/static/css/app.css`:
+   - Add `.sidebar-header` and `.sidebar-title` (Sidebar header above) after
+     `.sidebar`.
+   - Add `.sidebar-close` to the shared icon-action selector list
+     (`.folder-edit, .folder-remove, .folder-reload`); its hover rule joins
+     that list too. Do not add `:disabled` or dim rules — the close is never
+     disabled.
+   - Delete `.rail-heading-row` and `.rail-heading-row .rail-heading`. Keep
+     `.rail-heading` for the manager's `Saved folders` heading.
+   - Add `.rail-sort-row { display: flex; justify-content: flex-end; }` beside
+     `.rail-filter-row`. Keep `.sort-select` and its `max-width: 50%`.
+4. `frontend/static/js/rails.js`:
+   - The rail config gains `close` (a selector, resolved within that rail's
+     panel: `panel.querySelector(rail.close)`). Bind the close handler
+     separately from the toggle bindings, so a rail with `toggle: null` still
+     binds its close button: when a close element exists,
+     `close.addEventListener("click", () => { apply(NONE, true); focusFirstToggle(); })`.
+     `apply` already skips the storage write on narrow and sets the toggle's
+     `aria-expanded`/title; `focusFirstToggle()` focuses `#manager-toggle`.
+   - Do not change `open()`, the toggle wiring, or the narrow scrim/Escape
+     behaviour. A rail entry with `toggle: null` still binds its close button.
+5. `frontend/static/js/apps/html-render/index.js`:
+   - Add `close: ".sidebar-close"` to both rail entries in the `createRails`
+     config. No other change: the `#rail-scrim` click handler and the narrow
+     `Escape` handler stay as they are.
+6. `frontend/static/js/apps/html-render/ui.js`:
+   - `renderRail` sets `#rail-heading` to the open workspace's name instead of
+     the count: `heading.textContent = current.root ? tabLabel(current, current.root) : "Files";`
+     (`tabLabel` is already in `ui.js`: the folder's nickname, else
+     `baseName(path)`). Delete the `Files (n)` / `Files (n+)` branches; the
+     `rail-footer` truncation message stays. No code references
+     `.rail-heading-row`.
+7. Backend — no change.
+
+Tests (`tests/test_pages.py` markup assertions; behaviour is browser-only, see
+`testing/test-plan.md`):
+- Both asides contain one `header.sidebar-header` as their first child with an
+  `h2.sidebar-title`; the manager title is `Folder manager`; the file rail title
+  is `h2#rail-heading` with `Files` at first paint (the pre-JS fallback); the
+  manager saved heading is an `h3`.
+- Browser check: with a folder open the file rail title shows that workspace's
+  nickname (or path base when unnamed), and follows folder switches, renames,
+  and path edits; with no folder open it reads `Files`.
+- Each header holds one `button.sidebar-close` with `type="button"`, an SVG,
+  and `aria-label`/`title` `Close the folder manager` / `Close the file list`;
+  neither close button has `aria-expanded`.
+- The file rail has no `.rail-heading-row`; the sort select sits inside
+  `.rail-sort-row`; update `test_file_list_has_a_reload_control`, whose slice
+  currently ends at `class="rail-heading-row"`, to end at
+  `class="rail-sort-row"`.
+- The shared stylesheet has one `.sidebar-header` rule; `.sidebar-close` is in
+  the shared icon-action selector; `.rail-heading-row` is gone.
+
+Rules that are easy to miss:
+
+- One header component: both asides use the same classes and the same 24px
+  icon-action box. Do not style `.folder-manager .sidebar-header` or
+  `.rail .sidebar-header`.
+- Close is `none` from either rail, never `manager` from the file rail: the
+  strip toggle is the only control that swaps rails. On narrow, close never
+  writes `webtools:active-rail`.
+- Focus after close is `#manager-toggle` in every case (desktop and narrow):
+  the clicked button is hidden with its aside, so leaving focus there would drop
+  it to `<body>`.
+- Keep `id="rail-heading"` on the file title; `#tool-list` names itself from it
+  and `renderRail` writes the workspace name into it. Derive the name with
+  `tabLabel(current, current.root)` so the title and the edge tile always read
+  the same label and update together (rename, path edit, folder switch,
+  restore); do not read `folders` a second way. No count suffix in the title.
+  Do not use the title as the aside's accessible name.
+- The template ships `Files` as the file title (the no-workspace fallback, and
+  the pre-JS first paint); `renderRail` replaces it with the workspace name on
+  the first render.
+- The icon is two paths (`M4.5 4.5l7 7`, `M11.5 4.5l-7 7`) in the same
+  16×16 viewBox and `.folder-icon` stroke as the edge-tab close badge; it is
+  `aria-hidden` because the button's name carries the meaning. Do not add a
+  text `Close` label.
+
 ## Avoid
 
 - No state where both sidebars are visible. No `grid-template-columns` list that
@@ -3240,15 +3987,19 @@ Hard rules:
 - No second width token, no second resizer element, and no second width key:
   `--rail-w`, `#rail-resizer`, and `webtools:rail-width` are the only ones.
 - No per-sidebar split of the 760px rules: both asides are `.sidebar` and take
-  the same stacked flex rules.
+  the same drawer rules.
+- No sidebar stacked above the pane at ≤760px: the drawer overlays the pane and
+  the pane keeps the full height.
 - No second storage key for rail visibility, and no read of the legacy pair after
   the migration has run.
 - No file-list toggle in the edge strip and no `#rail-toggle`; the file rail is
   opened by choosing a folder (tile, row, Add, `/`). No no-op manager toggle:
   pressing it while the manager is open closes it (`none`), and while the file
   rail is open it swaps to the manager.
-- No breakpoint-dependent default and no JS width listener. The default is
-  `manager` at every width.
+- No breakpoint-dependent default for the desktop layout: the stored choice and
+  the `manager` default are one value above 760px. One `matchMedia` query for
+  the narrow drawer lives in `rails.js`; no other width listener and no second
+  storage key. The narrow boot close is not a stored value.
 - No popover, dialog, or context menu for editing. One interaction model only.
 - No new colour, radius, shadow, or spacing token; no accent on `Add`.
 - No `maxlength` on the nickname inputs, and no silent truncation.
@@ -3260,7 +4011,15 @@ Hard rules:
 - Do not make the manager row a static text block or nest the pencil/trash
   inside the row's open button. The row's name/path box is the button; the two
   actions are siblings. The pencil and trash never open the folder.
-- Do not put a collapse button inside a rail; it disappears with the rail.
+- No collapse control inside a rail other than the shared header close button:
+  the edge strip stays the one reopen control, and neither sidebar gets a second
+  close button or a footer collapse button.
+- No per-sidebar header, title, or close-button rule: one `.sidebar-header`,
+  one `.sidebar-title`, one `.sidebar-close`, shared by both asides. No header
+  rule on `.folder-manager` or `.rail`; no close button with
+  `aria-expanded`; no title-only header without the close.
+- No `.rail-heading-row` (title + sort on one line): the title is in the header
+  and the sort select sits in `.rail-sort-row` right-aligned.
 - Do not put a folder selector, `#folder-select`, `#folder-picker-path`, a
   `Folder` label, or any other folder-changing control in the file rail. The
   rail holds the filter with its reload button, the sort, and the files; the
@@ -3330,7 +4089,7 @@ Hard rules:
   reports `Could not save the tab order. Try again.` in the status line.
 - No closed state, delete style, or danger colour on the close badge: closing a
   tab is not destructive, and the tile stays clickable.
-- No free-text icon name, uploaded image, or icon store: only the sixteen
+- No free-text icon name, uploaded image, or icon store: only the thirty-two
   allowlisted ids, per saved folder, or the letter default.
 - No icon field in the add form, no icon on the manager row, and no icon for a
   tile whose folder is no longer saved.

@@ -36,7 +36,8 @@ Three modes: `light`, `dark`, and `auto`.
 | `--row-hover` | `#eef1f5` | `#20252c` | hover rows |
 | `--row-selected` | `#e4ecfd` | `#25304a` | selected rows |
 | `--focus-ring` | `#2563eb66` | `#7aa2ff80` | focus outline |
-| `--shadow` | `0 10px 30px rgba(16,20,28,.10)` | `0 14px 40px rgba(0,0,0,.45)` | cards, palette |
+| `--shadow` | `0 10px 30px rgba(16,20,28,.10)` | `0 14px 40px rgba(0,0,0,.45)` | cards, palette, narrow drawer edge |
+| `--scrim` | `rgba(16,20,28,.42)` | `rgba(0,0,0,.55)` | narrow drawer scrim behind `#rail-scrim` |
 
 ## Space, radius, type, layout
 

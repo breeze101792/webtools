@@ -245,7 +245,9 @@ most recent first, up to `MAX_SAVED_FOLDERS` (50). `name` is the display
 nickname; a blank name falls back to the folder basename. `icon` is a built-in
 icon id — one of `code`, `chip`, `book`, `chart`, `doc`, `image`, `folder`,
 `star`, `terminal`, `gear`, `waveform`, `bug`, `home`, `clock`, `wrench`,
-`database` — or `null` for the letter default (first character of the nickname).
+`database`, `calendar`, `camera`, `cloud`, `flask`, `globe`, `key`, `layers`,
+`link`, `lock`, `mail`, `music`, `puzzle`, `rocket`, `search`, `shield`,
+`video` — or `null` for the letter default (first character of the nickname).
 An unknown stored `icon` reads back as `null`.
 `tabs` is the ordered
 list of open-folder tab paths, in open order, at most 50: every entry is a path

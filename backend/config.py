@@ -50,6 +50,22 @@ FOLDER_ICONS = (
     "clock",
     "wrench",
     "database",
+    "calendar",
+    "camera",
+    "cloud",
+    "flask",
+    "globe",
+    "key",
+    "layers",
+    "link",
+    "lock",
+    "mail",
+    "music",
+    "puzzle",
+    "rocket",
+    "search",
+    "shield",
+    "video",
 )
 
 PORTAL_CSP = (

@@ -272,7 +272,7 @@ widened to 52px (`docs/ui/tokens.md`), beside the two rail toggles. A 24px
 tile only fits a letter or glyph, not a nickname, and the user asked for a
 real icon to be settable in addition to the default.
 Decision: each saved folder entry gains an optional `icon` field holding a
-built-in icon id from a fixed 16-entry allowlist; null or absent means the
+built-in icon id from a fixed 32-entry allowlist; null or absent means the
 letter default — the first character of the nickname, uppercased. The icon is
 chosen in the folder manager's edit form through a visual radio-tile grid that
 shows every glyph, and validated on `PUT` against the allowlist
@@ -311,3 +311,33 @@ and the selector's options are the same saved folders the manager shows);
 tile click toggling the file rail closed (the user asked for no toggle — closing
 is the manager toggle's job); opening the file rail only on manager-row click
 (tile click must also show the folder's files, per the user).
+
+## 24. Below 760px the HTML Renderer sidebar is an overlay drawer
+
+Context: at ≤760px the open rail was stacked above the pane in a flex column,
+capped at 45% of the height with a 200px floor. On a 360×640 phone that is up
+to 288px of sidebar and about a 300px pane; the rail is navigation, so it
+should not take half the document.
+Decision: below 760px the open rail (manager or file list) is an absolutely
+positioned drawer under the 56px edge strip, `min(360px, calc(100vw -
+var(--handle-w)))` wide, with the shared `--shadow` and a `--scrim` button
+(`#rail-scrim`, `Close the sidebar`) over the remaining pane. The pane keeps
+the full height in every state, with `inert` while a drawer is open. A stored
+`webtools:active-rail` boots the drawer closed on narrow (first visit still
+opens and stores `manager`); narrow interactions never write that key; choosing
+a file closes the drawer on probe success and focuses the tool iframe; the
+scrim, `Escape` (when unconsumed and no dialog/menu owns it), the manager
+toggle, and (on narrow) a first tap on the active tile close it. `rails.js`
+gains an optional `narrow: { query, inert, scrim }` config and `isNarrow()`, with one
+`matchMedia` listener that closes the drawer on entering the narrow range
+(focus to the manager toggle if focus was inside it), reapplies the stored
+value on leaving it, and toggles `inert` on the pane.
+`docs/ui/html-render-rail.md` decision 27 and §Responsive hold the spec. No
+API, settings, or storage-key change.
+Consequence: one more colour token (`--scrim`); one `matchMedia` query in
+`rails.js`; the narrow boot no longer reopens the last open rail over the
+document. Rejected: the stacked sidebar (eats up to 45% of the height); a
+full-width swap without a scrim (no visible way back); a bottom sheet (still
+eats height); booting narrow from the stored open rail (drawer covers the
+document on load); letting narrow interactions persist (a phone dismissal
+would change the desktop sidebar).

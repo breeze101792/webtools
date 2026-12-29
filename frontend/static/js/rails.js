@@ -18,6 +18,11 @@ export function createRails(config) {
     rails.map((rail) => [rail.name, document.querySelector(rail.toggle)])
   );
   const resizer = document.querySelector(config.resizer);
+  const narrow = config.narrow || null;
+  const media = narrow ? window.matchMedia(narrow.query) : null;
+  const inertTarget = narrow && narrow.inert
+    ? document.querySelector(narrow.inert)
+    : null;
 
   let minWidth = 0;
   let maxWidth = 0;
@@ -26,6 +31,41 @@ export function createRails(config) {
   function active() {
     const name = document.body.dataset.activeRail;
     return name === NONE || names.includes(name) ? name : config.default;
+  }
+
+  function isNarrow() {
+    return Boolean(media && media.matches);
+  }
+
+  function resolvedStored() {
+    const stored = get(config.storage.active);
+    return stored === NONE || names.includes(stored) ? stored : config.default;
+  }
+
+  function focusFirstToggle() {
+    for (const rail of rails) {
+      const toggle = toggles.get(rail.name);
+      if (toggle) {
+        toggle.focus();
+        return;
+      }
+    }
+  }
+
+  function focusInRailOrScrim() {
+    const focused = document.activeElement;
+    if (!focused || focused === document.body) {
+      return false;
+    }
+    for (const panel of panels.values()) {
+      if (panel && panel.contains(focused)) {
+        return true;
+      }
+    }
+    const scrim = narrow && narrow.scrim
+      ? document.querySelector(narrow.scrim)
+      : null;
+    return Boolean(scrim && scrim.contains(focused));
   }
 
   function apply(name, persist) {
@@ -40,7 +80,10 @@ export function createRails(config) {
       toggle.setAttribute("aria-expanded", String(expanded));
       toggle.title = expanded ? rail.hideTitle : rail.showTitle;
     }
-    if (persist) {
+    if (inertTarget) {
+      inertTarget.inert = isNarrow() && open !== NONE;
+    }
+    if (persist && !isNarrow()) {
       set(config.storage.active, open);
     }
   }
@@ -110,11 +153,28 @@ export function createRails(config) {
     });
   }
 
+  function handleNarrowChange(event) {
+    if (event.matches) {
+      const hadRailFocus = focusInRailOrScrim();
+      apply(NONE, false);
+      if (hadRailFocus) {
+        focusFirstToggle();
+      }
+      return;
+    }
+    apply(resolvedStored(), false);
+  }
+
   function init() {
     const stored = get(config.storage.active);
-    const resolved = stored === NONE || names.includes(stored) ? stored : config.default;
-    apply(resolved, false);
-    set(config.storage.active, resolved);
+    const valid = stored === NONE || names.includes(stored);
+    const resolved = valid ? stored : config.default;
+    if (isNarrow() && valid) {
+      apply(NONE, false);
+    } else {
+      apply(resolved, false);
+      set(config.storage.active, resolved);
+    }
 
     for (const rail of rails) {
       const toggle = toggles.get(rail.name);
@@ -126,23 +186,26 @@ export function createRails(config) {
       });
     }
 
-    if (!resizer) {
-      return;
+    if (media) {
+      media.addEventListener("change", handleNarrowChange);
     }
-    minWidth = Number(resizer.getAttribute("aria-valuemin"));
-    maxWidth = Number(resizer.getAttribute("aria-valuemax"));
-    const fallback = Number(resizer.getAttribute("aria-valuenow"));
-    const storedWidth = Number(get(config.storage.width));
-    applyWidth(
-      Number.isFinite(storedWidth) && storedWidth >= minWidth ? storedWidth : fallback,
-      true
-    );
-    wireResizer();
+
+    if (resizer) {
+      minWidth = Number(resizer.getAttribute("aria-valuemin"));
+      maxWidth = Number(resizer.getAttribute("aria-valuemax"));
+      const fallback = Number(resizer.getAttribute("aria-valuenow"));
+      const storedWidth = Number(get(config.storage.width));
+      applyWidth(
+        Number.isFinite(storedWidth) && storedWidth >= minWidth ? storedWidth : fallback,
+        true
+      );
+      wireResizer();
+    }
   }
 
   function open(name) {
     apply(name, true);
   }
 
-  return { init, open, active };
+  return { init, open, active, isNarrow };
 }

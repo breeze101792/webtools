@@ -24,6 +24,22 @@ DOCUMENTED_FOLDER_ICONS = (
     "clock",
     "wrench",
     "database",
+    "calendar",
+    "camera",
+    "cloud",
+    "flask",
+    "globe",
+    "key",
+    "layers",
+    "link",
+    "lock",
+    "mail",
+    "music",
+    "puzzle",
+    "rocket",
+    "search",
+    "shield",
+    "video",
 )
 
 WRONG_TYPES = [
@@ -385,7 +401,7 @@ def test_put_returns_null_icon_when_not_set(authed, tool_tree, entry):
 
 
 @pytest.mark.parametrize(
-    "icon", ["rocket", "Code", "", 5, ["code"]], ids=["unknown", "case", "empty", "int", "list"]
+    "icon", ["anchor", "Code", "", 5, ["code"]], ids=["unknown", "case", "empty", "int", "list"]
 )
 def test_put_rejects_invalid_folder_icon(authed, tool_tree, icon):
     response = _put_settings(
@@ -398,7 +414,7 @@ def test_put_rejects_invalid_folder_icon(authed, tool_tree, icon):
     assert body["error"] == "Invalid folder"
 
 
-def test_folder_icons_match_the_documented_sixteen():
+def test_folder_icons_match_the_documented_thirty_two():
     assert config.FOLDER_ICONS == DOCUMENTED_FOLDER_ICONS
     assert len(config.FOLDER_ICONS) == len(set(config.FOLDER_ICONS))
 
@@ -432,7 +448,7 @@ def test_stored_unknown_icon_reads_back_as_null(authed, app, tool_tree):
                 "apps": {
                     "html-render": {
                         "folders": [
-                            {"path": str(tool_tree), "name": "tools", "icon": "rocket"},
+                            {"path": str(tool_tree), "name": "tools", "icon": "anchor"},
                             {"path": str(second), "name": "second", "icon": 5},
                         ]
                     }

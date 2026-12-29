@@ -120,25 +120,38 @@ createRails({
   rails: [
     { name: "manager", panel: "#folder-manager", toggle: "#manager-toggle",
       showTitle: "Show the folder manager", hideTitle: "Hide the folder manager" },
-    { name: "files", panel: "#tool-rail", toggle: "#rail-toggle",
+    { name: "files", panel: "#tool-rail", toggle: null,
       showTitle: "Show the file list", hideTitle: "Hide the file list" },
   ],
   resizer: "#rail-resizer",
   cssVar: "--rail-w",
   width: { step: 16 },               // min/max/fallback read from aria-valuemin/max/now
   storage: { active: "webtools:active-rail", width: "webtools:rail-width" },
-  default: "files",
+  default: "manager",
+  narrow: { query: "(max-width: 760px)", inert: ".pane", scrim: "#rail-scrim" },   // optional; HTML Render passes it
 })
 ```
 
-- Returns `{ init, open, active }`. `open(name)` writes the body attribute,
-  both toggles' `aria-expanded`/`title`, and persists; it never moves focus.
-  `active()` reads the current value. No subscribe/notify: no consumer needs
-  it.
+- Returns `{ init, open, active, isNarrow }`. `open(name)` writes the body
+  attribute and both toggles' `aria-expanded`/`title`; it persists on desktop
+  and never on narrow, and it never moves focus. `active()` reads the current
+  value. `isNarrow()` is the `matchMedia` query's current `matches` (`false`
+  when `narrow` is not configured). No subscribe/notify: no consumer needs it.
 - `init()` resolves stored value → applies → persists the resolved value
   (repairs invalid stored values) → wires toggles and the resizer → applies
   stored width. Toggle wiring is internal: the pressed toggle flips its own
   rail between open and `none`.
+- Narrow drawer (when `narrow.query` is configured): a valid stored value on a
+  narrow viewport is applied as `none` (the drawer boots closed); a
+  missing/invalid value resolves to `default`, opens the drawer, and writes it
+  (the first-visit repair). **On narrow, `apply()` never writes the active-rail
+  key**; the stored value is the desktop choice and is reapplied on leaving the
+  narrow range. One `matchMedia` `change` listener applies `none` on entering
+  the narrow range (focusing the manager toggle if focus was in the drawer or
+  scrim) and reapplies the resolved stored value on leaving it. The element
+  named by `narrow.inert` (`.pane`) gets the `inert` attribute while a narrow
+  drawer is open and loses it on close/desktop. The drawer is the same
+  `data-active-rail` state; there is no second attribute or key.
 - Width bounds come from the resizer's `aria-valuemin`/`aria-valuemax`/
   `aria-valuenow` — the template is the single source, the same pattern
   `ui.js` uses for the folder limits. The template's `aria-valuenow` must
@@ -163,9 +176,10 @@ createRails({
   input. Anything else that must clear filter text goes through
   `clearFilter()`, which owns the `set({filter:""})` + input-value pairing.
 - **First paint needs no JS.** Template attributes and CSS defaults must keep
-  describing the `files` state: manager toggle `aria-expanded="false"`,
-  `--rail-w` equal to `aria-valuenow`, hiding rules after `.sidebar` in
-  source order.
+  describing the `manager` state on desktop: manager toggle
+  `aria-expanded="true"`, `--rail-w` equal to `aria-valuenow`, hiding rules
+  after `.sidebar` in source order. On narrow the media block hides both
+  drawers until `rails.init()` sets `data-active-rail`.
 
 ## Migration (ordered)
 

@@ -236,12 +236,53 @@ native radio group. Save writes `{ folders }` with the chosen `icon` id or
 does. See `docs/ui/html-render-rail.md` for the add group, the edit form, and
 the manager/tile split.
 
+## Sidebar header
+
+Both HTML Render sidebars — the folder manager and the file rail — open with
+the same shared header: the sidebar's title on the left and a close button on
+the right.
+
+```html
+<header class="sidebar-header">
+  <h2 class="sidebar-title">Folder manager</h2>
+  <button type="button" class="sidebar-close"
+          aria-label="Close the folder manager" title="Close the folder manager">
+    <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
+         aria-hidden="true" focusable="false">…</svg>
+  </button>
+</header>
+```
+
+The file rail uses the same block with
+`<h2 id="rail-heading" class="sidebar-title">Design tools</h2>` — the open
+workspace's name (nickname or path base, the edge tile's label), or `Files`
+when no folder is open — and a close named
+`Close the file list`. One `.sidebar-header` / `.sidebar-title` /
+`.sidebar-close` rule set serves both asides: flex row, `justify-content:
+space-between`, 8px gap, title ellipsised on one line at `--text-base` /
+`--weight-medium`, close in the shared 24×24 icon-action box (the same box as
+the pencil, trash, and reload). The file title keeps `id="rail-heading"` for
+the list's `aria-labelledby`; the manager's
+`Saved folders` heading is an `h3`. The button is a close control, not a
+toggle: pressing it sets `data-active-rail` to `none` (persisted on desktop,
+never written on narrow) and focuses `#manager-toggle`, the same target as the
+scrim and `Escape`. The edge strip remains the reopen control. The manager
+title is `Folder manager`; the close buttons are named `Close the folder
+manager` and `Close the file list`. See `docs/ui/html-render-rail.md` §Sidebar
+header, decision 28.
+
 ## File rail head
 
 The file rail has no folder selector and no folder path line. It opens with the
-filter row and then the `Files (n)` heading row.
+shared sidebar header (open workspace name, or `Files` when none is open, plus
+the close button), then the filter row, then the sort row.
 
 ```html
+<header class="sidebar-header">
+  <h2 id="rail-heading" class="sidebar-title">Design tools</h2>
+  <button type="button" class="sidebar-close"
+          aria-label="Close the file list" title="Close the file list">…</button>
+</header>
 <div class="rail-filter-row">
   <input id="filter-input" class="filter" type="search"
          aria-label="Filter files" placeholder="Filter files…" autocomplete="off">
@@ -251,8 +292,7 @@ filter row and then the `Files (n)` heading row.
          aria-hidden="true" focusable="false">…</svg>
   </button>
 </div>
-<div class="rail-heading-row">
-  <h2 id="rail-heading" class="rail-heading">Files (12)</h2>
+<div class="rail-sort-row">
   <label class="sr-only" for="sort-select">Sort files</label>
   <select id="sort-select" class="sort-select">…</select>
 </div>
@@ -261,16 +301,19 @@ filter row and then the `Files (n)` heading row.
 `.rail-filter-row` is a flex row with an 8px gap and centre alignment; the filter
 input is `flex: 1 1 auto; min-width: 0` and the reload button `flex: 0 0 auto`, so
 at the 180px minimum the filter keeps ~124px and the button's right edge lines
-up with the sort select below. The reload control is the same 24×24 borderless
+up with the sort select below. `.rail-sort-row` is a flex row with
+`justify-content: flex-end`; the select keeps its 50% cap. The reload control is
+the same 24×24 borderless
 icon button as the folder-row pencil and trash, with a 14px stroke arc and
 arrowhead; it takes a `--row-hover` background and `--text` on hover and the
 shared focus ring. It is `disabled` when no folder is open or while settings
 restore, and `aria-disabled="true"` while a scan runs (dimmed to 0.5) so the
 press does not move focus. It re-scans the open folder and refreshes the list,
 keeping the filter, the sort, the keyboard cursor, and the selected file when it
-is still listed; errors go to the status line. It is not put in the heading row:
-at 180px the heading (~65px), the button, the gaps, and the sort select (up to
-50% = 78px) need ~183px of the 156px row. The pane header's text `Reload` is a
+is still listed; errors go to the status line. It is not put in the header row:
+the workspace name, the 24px close button, the gaps, and the sort select (up
+to 50% = 78px) need more than the 156px inner width at 180px; the filter row
+has the slack. The pane header's text `Reload` is a
 different control — it re-requests the iframe — which is why this one is named
 `Reload the file list` rather than `Reload`. No folder selector
 (`#folder-select`), path line, or `.folder-picker` block exists in the rail.
@@ -330,7 +373,8 @@ control; there is no strip in the pane.
 8px for its top 16px, overhangs 8px into the slot). Tile: `--radius-sm`, no
 border, no shadow. The letter is the uppercased first character of the label
 (nickname, else `baseName(path)`), `--text-base` (14px) at `--weight-medium`; an
-allowlisted icon id replaces it with the 18px `.edge-icon` glyph. Inactive:
+allowlisted icon id replaces it with the 22px `.edge-icon` glyph (the manager
+toggle uses the same glyph at 20px). Inactive:
 transparent background, `--text-muted`; hover `--row-hover` + `--text` (neutral,
 never the accent fill). Active: solid `--accent` background with `--accent-fg`
 letter or glyph (`.is-active` plus `aria-current="true"`), distinct from the
@@ -379,7 +423,7 @@ status line. On success the status line shows `Moved {name} to position {n} of
 Inside the folder manager's inline edit form, below the nickname input. A
 24×24 preview tile in the shared tile geometry beside the `Icon` label,
 then a bordered radio-tile grid: the letter option first, then one 24px tile
-per built-in icon showing its 16px glyph.
+per built-in icon (32 allowlisted ids) showing its 16px glyph.
 
 ```html
 <div class="folder-icon-head">
@@ -404,7 +448,7 @@ per built-in icon showing its 16px glyph.
     <span class="sr-only">Code</span>
   </label>
   <!-- one label.icon-option per allowlist id, in Folder icon table order;
-       code is shown, the other 15 ids follow -->
+       code is shown, the other 31 ids follow -->
 </div>
 ```
 
@@ -415,15 +459,17 @@ button) and the `Icon` label, which names the radiogroup through
 `repeat(auto-fill, minmax(24px, 1fr))`, `grid-auto-rows: 24px`, 4px gap and
 padding, `--bg` fill, 1px `--border`, `--radius-sm`, capped at
 `max-height: 90px` with `overflow-y: auto; overflow-x: hidden` (three rows of
-tiles; 4 columns at 180px, 8 at 280px, 16 at 520px). Each `label.icon-option`
-wraps a native radio (`position: absolute; inset: 0; opacity: 0`) over a
-tile `.icon-option-glyph` in the shared 24px tile rule, plus an `sr-only` span
-with the option name (`Letter (D)`, `Code`, …, `Database`) that is the radio's
-accessible name; `title` is the same words. One tab stop for the group, arrow
-keys move and check, `Space` checks. Checked is a solid `--accent` fill with an
-`--accent-fg` letter or glyph (the active edge tile's fill) declared after the
-`--row-hover` + `--text` hover rule; focus is the shared 2px `--focus-ring`
-outline with 2px offset on the tile
+tiles; 4 columns at 180px, 8 at 280px, 16 at 520px; 33 tiles — the letter plus
+32 icons — need nine rows at 180px and five at 280px, so it scrolls there, and
+fill three rows at 520px and 360px). Each `label.icon-option` wraps a native
+radio (`position: absolute; inset: 0; opacity: 0`) over a tile
+`.icon-option-glyph` in the shared 24px tile rule, plus an `sr-only` span with
+the option name (`Letter (D)`, `Code`, …, `Database`, `Calendar`, …, `Video`)
+that is the radio's accessible name; `title` is the same words. One tab stop
+for the group, arrow keys move and check, `Space` checks. Checked is a solid
+`--accent` fill with an `--accent-fg` letter or glyph (the active edge tile's
+fill) declared after the `--row-hover` + `--text` hover rule; focus is the
+shared 2px `--focus-ring` outline with 2px offset on the tile
 (`.icon-option-input:focus-visible + .icon-option-glyph`). The `{letter}` in
 the letter tile, its sr-only name and title, and the preview tile follow the
 nickname/path draft live; an empty value is the letter default, saved as
@@ -474,15 +520,19 @@ The `#logout-button` lives here, not in the app header.
 ```
 
 56px column (`--handle-w`), `--surface`, hairline right border. Top: one 24×24
-borderless icon button, the folder manager toggle. Below it a 20×1 `--border`
+borderless icon button with a 20px icon, the folder manager toggle. Below it a 20×1 `--border`
 separator and then the open-folder tiles (see Edge strip folder tab), a vertical
 group that scrolls inside the strip when there are many folders. The separator
 and the group ship `hidden` and empty; they are shown whenever at least one tab
 exists. Below 760px the strip turns into a 56px horizontal row: toggle,
 vertical separator, then a sideways-scrolling slot row (`margin-right: 0` on the
-toggle and separator in the row). The control lives outside both rails so it
-survives closing them. There is no `#rail-toggle`: the file rail has no edge
-toggle.
+toggle and separator in the row), and the open sidebar becomes an overlay
+drawer under the strip with a scrim (`#rail-scrim`, a native button named
+`Close the sidebar`, over the remaining pane; see `docs/ui/html-render-rail.md`
+§Responsive). The control lives outside both rails so it survives closing them
+and stays the one reopen path; each open sidebar's own close button is in its
+shared header (Sidebar header). There is no `#rail-toggle`: the file rail has no
+edge toggle.
 
 56px is the narrowest width that fits a 36px tile slot (28px tile plus the 8px
 close-badge overhang) plus the 2px focus ring and its 2px offset on either side
@@ -498,14 +548,22 @@ and the manager toggle's `aria-expanded` states whether the manager is open.
 - Pressing the manager toggle opens the manager and closes the file rail;
   pressing it while the manager is open closes it and leaves `none`.
 - The file rail is opened by choosing a folder — an edge tile, a manager row,
-  the add form, or `/` — and closed only by the manager toggle (`files` →
+  the add form, or `/` — and closed by its sidebar header close button
+  (`files` → `none`; see Sidebar header) or by the manager toggle (`files` →
   `manager`).
+- Both sidebars also carry the shared header close button (`button.sidebar-close`
+  at the top-right of the open aside), which closes to `none` and focuses
+  `#manager-toggle`. It is not a toggle and never reopens; the strip remains the
+  reopen control.
 - `aria-expanded="false"` dims the icon to 55% and its title flips from `Hide …`
   to `Show …`. In `files` and `none` it is false and dims.
 - The closed rail is `display: none`, so it leaves the layout, the tab order, and
   the accessibility tree. Both asides are one `.sidebar` box at one width,
   `--rail-w`; the single `#rail-resizer` sits after both, follows whichever is
-  open, and is hidden only when neither is (`data-active-rail="none"`).
+  open, and is hidden only when neither is (`data-active-rail="none"`). Below
+  760px both asides are also the same overlay drawer, `min(360px, calc(100vw -
+  var(--handle-w)))` wide, with the shared `--shadow` and `--scrim`; the pane
+  keeps the full height under the strip.
 - The pressed toggle keeps focus, including when the press closes the manager.
 - The choice is stored in `localStorage["webtools:active-rail"]`; a missing or
   unknown value means `manager` (the old `webtools:manager-hidden` /

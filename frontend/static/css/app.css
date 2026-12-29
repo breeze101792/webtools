@@ -17,6 +17,7 @@
   --row-selected: #e4ecfd;
   --focus-ring: #2563eb66;
   --shadow: 0 10px 30px rgba(16, 20, 28, 0.10);
+  --scrim: rgba(16, 20, 28, 0.42);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -57,6 +58,7 @@
     --row-selected: #25304a;
     --focus-ring: #7aa2ff80;
     --shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+    --scrim: rgba(0, 0, 0, 0.55);
   }
 }
 
@@ -79,6 +81,7 @@
   --row-selected: #25304a;
   --focus-ring: #7aa2ff80;
   --shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+  --scrim: rgba(0, 0, 0, 0.55);
 }
 
 :root[data-theme="light"] {
@@ -250,6 +253,11 @@ a.ghost {
   stroke-linejoin: round;
 }
 
+.edge-toggle .edge-icon {
+  width: 20px;
+  height: 20px;
+}
+
 .edge-sep {
   flex: 0 0 auto;
   width: 20px;
@@ -319,8 +327,8 @@ a.ghost {
 }
 
 .edge-tab .edge-icon {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
 }
 
 .edge-tab:hover {
@@ -472,6 +480,10 @@ body[data-active-rail="files"] .folder-manager {
 body[data-active-rail="none"] .folder-manager,
 body[data-active-rail="none"] .rail,
 body[data-active-rail="none"] #rail-resizer {
+  display: none;
+}
+
+.rail-scrim {
   display: none;
 }
 
@@ -692,6 +704,8 @@ body[data-active-rail="none"] #rail-resizer {
   .layout {
     display: flex;
     flex-direction: column;
+    position: relative;
+    --drawer-w: min(360px, calc(100vw - var(--handle-w)));
   }
 
   .edge-strip {
@@ -721,6 +735,7 @@ body[data-active-rail="none"] #rail-resizer {
     width: auto;
     flex-direction: row;
     align-items: center;
+    align-self: stretch;
     gap: var(--space-2);
     padding: 0 var(--space-1);
     overflow-x: auto;
@@ -745,16 +760,47 @@ body[data-active-rail="none"] #rail-resizer {
     right: -4px;
   }
 
+  /* Closed by default, including the pre-JS first paint. */
   .sidebar {
-    flex: 0 1 auto;
-    flex-basis: 45%;
-    max-height: 45%;
-    min-height: 200px;
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
+    display: none;
+    position: absolute;
+    top: var(--handle-w);
+    bottom: 0;
+    left: 0;
+    width: var(--drawer-w);
+    min-height: 0;
+    max-height: none;
+    border-right: 1px solid var(--border);
+    border-bottom: 0;
+    box-shadow: var(--shadow);
+    z-index: 3;
   }
 
-  /* Each rail spans the full width when stacked, so the grip has no place. */
+  body[data-active-rail="manager"] .folder-manager,
+  body[data-active-rail="files"] .rail {
+    display: flex;
+  }
+
+  .rail-scrim {
+    position: absolute;
+    top: var(--handle-w);
+    bottom: 0;
+    left: var(--drawer-w);
+    right: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--scrim);
+    z-index: 2;
+    cursor: pointer;
+  }
+
+  body[data-active-rail="manager"] .rail-scrim,
+  body[data-active-rail="files"] .rail-scrim {
+    display: block;
+  }
+
+  /* The drawer replaces the rail column, so the grip has no place. */
   #rail-resizer {
     display: none;
   }
@@ -775,6 +821,11 @@ body[data-active-rail="none"] #rail-resizer {
   .pane-actions {
     flex: 1 1 100%;
     flex-wrap: wrap;
+  }
+
+  .tool-frame:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
   }
 }
 

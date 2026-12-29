@@ -70,7 +70,7 @@ All app endpoints live under `/apps/html-render/`.
 - PUT stores `folders`, deduplicates them, and rejects a folder outside the
   allowed roots with 403
 - PUT stores a nickname and defaults a blank one to the folder basename
-- every id in `FOLDER_ICONS` is accepted on PUT, and the 16 ids are the ones
+- every id in `FOLDER_ICONS` is accepted on PUT, and the 32 ids are the ones
   documented in `docs/contracts/api.md`
 - PUT stores a folder `icon` from the allowlist and returns `icon: null` when
   omitted or null
@@ -401,6 +401,11 @@ Manual browser checklist:
 - the renderer page contains the edge-strip tab hooks (`#edge-tabs` group with
   `aria-label="Open folders"`, the `.edge-sep` separator) and no inline script
   or style
+- both sidebars open with one `header.sidebar-header` holding the title
+  (`h2.sidebar-title`; the file rail keeps `id="rail-heading"`) and one
+  `button.sidebar-close` named `Close the folder manager` / `Close the file
+  list`, with no `aria-expanded`; the file rail has no `.rail-heading-row` and
+  its sort select is inside `.rail-sort-row`
 - `/` and the app page redirect as specified in the API contract
 
 ### Renderer rails and open-folder tabs (manual browser)
@@ -415,20 +420,39 @@ Manual browser checklist:
 3. Clicking a non-active tile rescans that folder, clears the filter and the
    selected file, activates the tile, and opens the file rail. Clicking the
    active tile while the file rail is shown does nothing (no rescan, no clear,
-   no close); while the manager is open it only switches to the file rail. The
-   manager toggle swaps `files → manager`, closes `manager → none`, and opens
-   `none → manager`.
-4. The file rail has no folder select or path line; its filter row holds the
-   filter and the reload icon; sort, `Files (n)`, the list, and the empty state
-   remain. The manager's list does not reorder on open.
+   no close); double-clicking that active tile closes the file rail (`none`);
+   double-clicking an inactive tile leaves it open after opening it. Clicking
+   the active tile while the manager is open only switches to the file rail.
+   The manager toggle swaps `files → manager`, closes `manager → none`, and opens
+   `none → manager`. Both sidebars open with the shared header: the title
+   (`Folder manager`; the open workspace's name, or `Files` when none is open)
+   on the left and the close button
+   (`Close the folder manager` / `Close the file list`) on the right. Pressing
+   the close button closes to `none` from either rail (persisted on desktop,
+   never written on narrow) and focuses `#manager-toggle`; the edge strip still
+   reopens the manager or the file rail. The close button is the first tab stop
+   inside the open sidebar and has no `aria-expanded`.
+4. The file rail has no folder select or path line; its shared header holds the
+   open workspace's name (the nickname, else the path base — the active tile's
+   label; `Files` when no folder is open) and its close button, its filter row
+   holds the filter and the reload icon, and its sort row holds the sort select
+   right-aligned; the list and the empty state remain. Opening, renaming, or
+   re-pathing a folder updates the title with the tile label; the file count is
+   not shown in the title (the truncated footer still reports the limit). The
+   manager's saved-list heading reads
+   `Saved folders` as an `h3` under the `Folder manager` title. The manager's
+   list does not reorder on open.
 5. Close an inactive tab (badge or `Backspace`/`Delete` on the focused tile):
    nothing else changes. Close the active tab: the next tile down activates,
    else the one above. Close the last tab: `#edge-tabs` and the separator hide,
    the pane empties, and a reload restores no folder and no tabs.
 6. Reload with tabs open: the tiles and the active tab come back; the last
-   viewed file of the active folder is reopened if it still exists. A stored
-   `webtools:active-rail` of `manager`, `files`, or `none` is restored; the
-   legacy flag pair maps once as specified.
+   viewed file of the active folder is reopened if it still exists. Above
+   760px a stored `webtools:active-rail` of `manager`, `files`, or `none` is
+   restored; the legacy flag pair maps once as specified. Below 760px a stored
+   choice boots the drawer closed (`none`) without changing the stored value; a
+   first visit with no stored value opens the manager drawer and stores
+   `manager`.
 7. Remove the active folder in the manager: its tile disappears, the existing
    removed-folder notice shows, remaining tiles stay with none active. Rename a
    folder or edit its path: the tile's accessible name or row path follows.
@@ -444,20 +468,45 @@ Manual browser checklist:
    else `#manager-toggle`; a manager row is a native button named
    `Open {name}` followed in tab order by its edit and delete buttons; focus
    outline from `--focus-ring`; dark theme; no CSP violation.
-10. Edge strip: the 52px left bar shows the manager toggle and, below a
-   separator, one 32×24 slot per open tab with a 24px tile — the nickname's
+10. Edge strip: the 56px left bar shows the manager toggle and, below a
+   separator, one 36×28 slot per open tab with a 28px tile — the nickname's
    first letter by default, a built-in icon after it is set in the manager's
    edit form. The close badge appears on tile hover and `focus-within`; active
    tile is the solid accent fill with `--accent-fg`. The icon picker is a
-   visual radio grid showing all 16 glyphs (one tab stop, arrows move the
+   visual radio grid showing all 32 glyphs (one tab stop, arrows move the
    choice, selected tile in the accent fill, scrolls at 180px); the preview
    tile and `Letter (x)` label follow the nickname draft; saving persists
    `icon` and survives reload; `icon: null` shows the letter again. The tile
-   list scrolls when it overflows and at 360px the strip is a horizontal row.
-11. Selection/focus channels: hover (`--row-hover`), active (accent fill), and
+   list scrolls when it overflows and at ≤760px the strip is a horizontal row
+   whose tiles keep their full focus ring and badge halo.
+11. Narrow drawer (≤760px, at 360×640 and 760×800): with either drawer open the
+    sidebar is an overlay of `min(360px, 100vw - 56px)` under the strip, the
+    scrim covers the pane to its right, the pane keeps the full height behind it
+    and carries `inert`; the pane header still wraps (`pane-path` on its own
+    row). Tapping the scrim, pressing the drawer's header close button, pressing
+    `Escape` (with no edit form open, empty
+    filter, no drag, no dialog/menu), or pressing the manager toggle closes the
+    drawer and returns focus to `#manager-toggle`. Choosing a file keeps the
+    drawer open until the probe succeeds, then closes it without writing
+    `webtools:active-rail`, shows the pane, and focuses `#tool-frame`; a failed
+    probe leaves the drawer open with focus on the row; a reload with
+    `last_tool` (restore) does not close a first-visit manager drawer and never
+    moves focus. On narrow, opening, toggling, scrim/`Escape` closes and file
+    picks never write `webtools:active-rail`; a stored valid value boots the
+    drawer closed; a missing/invalid value opens the manager and stores
+    `manager`. Tapping the active tile while the file drawer is open closes it
+    on the first tap only (a double tap does not reopen it); double-click does
+    nothing. The edit form's `Escape` cancels the edit, the filter's `Escape`
+    clears text, and `Escape` in the command palette or account menu affects
+    only that surface — all leave the drawer open; `Escape` with focus in the
+    add form closes the drawer and keeps the draft. Resizing narrow → wide
+    applies the stored rail and clears `inert`; wide → narrow closes the drawer
+    and moves focus from the drawer/scrim to the toggle; the drawer shows no
+    pre-JS flash on reload.
+12. Selection/focus channels: hover (`--row-hover`), active (accent fill), and
    focus ring are all visibly different on both active and inactive tiles; the
    badge ring sits on its surface halo, never on the accent fill.
-12. Reorder: dragging a tile shows an insertion marker and drops it at the new
+13. Reorder: dragging a tile shows an insertion marker and drops it at the new
    slot; a click without drag still opens the folder; dropping on itself or
    outside changes nothing and writes nothing; the close badge is not
    draggable; `folders` order is unchanged; reload keeps the new order. With a
