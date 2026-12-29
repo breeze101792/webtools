@@ -3,16 +3,25 @@ import { createRails } from "../../rails.js";
 import { get as storageGet, set as storageSet, remove as storageRemove } from "../../storage.js";
 import { client, toolUrl } from "./client.js";
 import { state, set, subscribe } from "./state.js";
-import { renderAll, renderBar, renderRoots, visibleTools, el, MAX_SAVED_FOLDERS, MAX_NICKNAME_LENGTH, LIMIT_ERROR_OWNER, ADD_ERROR_OWNER, RELOAD_FILES_ID, DEFAULT_SORT, isSortMode, baseName } from "./ui.js";
+import { renderAll, renderBar, renderRoots, visibleTools, tabLabel, el, MAX_SAVED_FOLDERS, MAX_NICKNAME_LENGTH, LIMIT_ERROR_OWNER, ADD_ERROR_OWNER, RELOAD_FILES_ID, DEFAULT_SORT, isSortMode, baseName, FOLDER_ICON_IDS } from "./ui.js";
 
 const NO_TOOL_MESSAGE = "Last file is gone. Pick another.";
 const ACTIVE_RAIL_KEY = "webtools:active-rail";
-const DEFAULT_ACTIVE_RAIL = "files";
+const DEFAULT_ACTIVE_RAIL = "manager";
 const LEGACY_RAIL_KEYS = ["webtools:manager-hidden", "webtools:rail-hidden"];
 const RAIL_WIDTH_KEY = "webtools:rail-width";
 const SORT_STORAGE_KEY = "webtools:file-sort";
 const WIDTH_STEP = 16;
 const REMOVED_FOLDER_NOTICE = "Folder removed. Choose another folder to list its files.";
+const MOVE_FAILED_MESSAGE = "Could not save the tab order. Try again.";
+const TABS_MIME = "application/x-webtools-tabs";
+const TEXT_MIME = "text/plain";
+const DRAGGING_CLASS = "dragging";
+const DRAG_SOURCE_CLASS = "drag-source";
+const DROP_BEFORE_CLASS = "drop-before";
+const DROP_AFTER_CLASS = "drop-after";
+const TAB_SELECTOR = ".edge-tab";
+const TAB_WRAP_SELECTOR = ".edge-tab-wrap";
 
 const MAX_NICKNAME_MESSAGE = `Keep the nickname to ${MAX_NICKNAME_LENGTH} characters or fewer.`;
 const PATH_EMPTY_MESSAGE = "Enter a folder path.";
@@ -43,7 +52,7 @@ const rails = createRails({
     {
       name: "files",
       panel: "#tool-rail",
-      toggle: "#rail-toggle",
+      toggle: null,
       showTitle: "Show the file list",
       hideTitle: "Hide the file list",
     },
@@ -56,6 +65,7 @@ const rails = createRails({
 });
 
 let scanSeq = 0;
+let draggedTabPath = null;
 
 // One-shot migration of the retired pair of rail flags. The read and the key
 // names are app history, so they stay here; rails.js only knows the new key.
@@ -67,6 +77,9 @@ function legacyRailValue(managerHidden, railHidden) {
   }
   if (!managerOpen && !railOpen) {
     return "none";
+  }
+  if (!managerOpen && railOpen) {
+    return "files";
   }
   return DEFAULT_ACTIVE_RAIL;
 }
@@ -102,7 +115,37 @@ function nicknameLength(text) {
 function withFolder(folders, path, name) {
   const existing = folders.find((entry) => entry.path === path);
   const label = (name || "").trim() || (existing && existing.name) || baseName(path);
-  return [{ path, name: label }, ...folders.filter((entry) => entry.path !== path)];
+  const icon = existing ? existing.icon ?? null : null;
+  return [{ path, name: label, icon }, ...folders.filter((entry) => entry.path !== path)];
+}
+
+function withTab(tabs, path) {
+  return tabs.includes(path) ? tabs : [...tabs, path];
+}
+
+function normalisedFolders(folders) {
+  const list = Array.isArray(folders) ? folders : [];
+  return list.map((folder) => ({
+    ...folder,
+    icon: FOLDER_ICON_IDS.includes(folder.icon) ? folder.icon : null,
+  }));
+}
+
+function normaliseTabs(tabs, folders) {
+  if (!Array.isArray(tabs)) {
+    return [];
+  }
+  const known = new Set(folders.map((folder) => folder.path));
+  const seen = new Set();
+  const result = [];
+  for (const entry of tabs) {
+    if (typeof entry !== "string" || !entry || seen.has(entry) || !known.has(entry)) {
+      continue;
+    }
+    seen.add(entry);
+    result.push(entry);
+  }
+  return result;
 }
 
 function isTextInput(target) {
@@ -272,31 +315,22 @@ function adoptListing(listing, extra = {}) {
 }
 
 async function scan(path, name = "", options = {}) {
-  const fromSelect = options.fromSelect === true;
   const trimmed = path.trim();
   if (!trimmed) {
     return { field: "path", message: PATH_EMPTY_MESSAGE };
   }
   const nickname = name.trim();
-  if (!fromSelect && nicknameLength(nickname) > MAX_NICKNAME_LENGTH) {
+  if (nicknameLength(nickname) > MAX_NICKNAME_LENGTH) {
     return { field: "nickname", message: MAX_NICKNAME_MESSAGE };
   }
 
   const seq = (scanSeq += 1);
-  const start = { scanning: true, error: null, notice: null };
-  if (!fromSelect) {
-    start.editing = null;
-  }
-  set(start);
+  set({ scanning: true, error: null, notice: null, editing: null });
 
   try {
     const listing = await client.folder(trimmed);
     if (seq !== scanSeq) {
       return { ok: false, stale: true };
-    }
-    if (fromSelect && !state.folders.some((entry) => entry.path === listing.root)) {
-      set({ scanning: false });
-      return { ok: false, message: SAVED_FOLDER_GONE_MESSAGE };
     }
     if (options.checkDuplicate) {
       const duplicate = state.folders.find((entry) => entry.path === listing.root);
@@ -306,19 +340,31 @@ async function scan(path, name = "", options = {}) {
       }
     }
 
-    const extra = {};
-    if (!fromSelect) {
-      extra.folders = withFolder(state.folders, listing.root, name);
-      clearFieldError();
-      el("folder-input").value = listing.root;
-      el("folder-name-input").value = "";
+    const folders = withFolder(state.folders, listing.root, name);
+    const tabs = withTab(state.tabs, listing.root);
+    const settings = { root: listing.root, folders, tabs };
+    // Persist the root before adopting the listing so the tool token matches
+    // the root the server serves tools from.
+    try {
+      await client.saveSettings(settings);
+    } catch (error) {
+      if (seq !== scanSeq) {
+        return { ok: false, stale: true };
+      }
+      set({ scanning: false });
+      const field = error.message === "Invalid folder nickname" ? "nickname" : "path";
+      return { field, message: saveErrorMessage(error) };
     }
-    adoptListing(listing, extra);
+    if (seq !== scanSeq) {
+      return { ok: false, stale: true };
+    }
+    clearFieldError();
+    el("folder-input").value = listing.root;
+    el("folder-name-input").value = "";
+    // A close or reorder can land while the write is in flight: adopt the
+    // current list, not the snapshot taken before the await.
+    adoptListing(listing, { folders, tabs: withTab(state.tabs, listing.root) });
     clearFilter();
-    const settings = fromSelect
-      ? { root: listing.root }
-      : { root: listing.root, folders: extra.folders };
-    await client.saveSettings(settings).catch(() => {});
     return { ok: true };
   } catch (error) {
     if (seq !== scanSeq) {
@@ -363,6 +409,278 @@ async function reloadFiles() {
   set(patch);
 }
 
+async function openTab(path) {
+  const seq = (scanSeq += 1);
+  set({ scanning: true, error: null, notice: null });
+
+  let listing;
+  try {
+    listing = await client.folder(path);
+  } catch (error) {
+    if (seq !== scanSeq) {
+      return { ok: false, stale: true };
+    }
+    set({ scanning: false, error: folderErrorMessage(error) });
+    return { ok: false };
+  }
+
+  if (seq !== scanSeq) {
+    return { ok: false, stale: true };
+  }
+  if (!state.folders.some((folder) => folder.path === listing.root)) {
+    set({ scanning: false, error: SAVED_FOLDER_GONE_MESSAGE });
+    return { ok: false };
+  }
+
+  const tabs = withTab(state.tabs, listing.root);
+  const settings = { root: listing.root, tabs, last_tool: null };
+  // Persist the root before adopting the listing so the tool token matches the
+  // root the server serves tools from.
+  try {
+    await client.saveSettings(settings);
+  } catch (error) {
+    if (seq !== scanSeq) {
+      return { ok: false, stale: true };
+    }
+    set({ scanning: false, error: saveErrorMessage(error) });
+    return { ok: false };
+  }
+  if (seq !== scanSeq) {
+    return { ok: false, stale: true };
+  }
+
+  // A reorder can land while the write is in flight: adopt the current list,
+  // not the snapshot taken before the await.
+  const adoptedTabs = withTab(state.tabs, listing.root);
+  clearFilter({
+    root: listing.root,
+    token: listing.token,
+    tools: listing.tools,
+    truncated: listing.truncated,
+    selected: null,
+    toolUrl: null,
+    active: 0,
+    scanning: false,
+    tabs: adoptedTabs,
+  });
+  return { ok: true };
+}
+
+function edgeTab(path) {
+  return Array.from(el("edge-tabs").querySelectorAll(".edge-tab"))
+    .find((tile) => tile.dataset.path === path) || null;
+}
+
+function focusTab(path) {
+  focusVisible([edgeTab(path), el("filter-input")]);
+}
+
+async function openFromRow(path) {
+  const result = await openTab(path);
+  if (!result.ok) {
+    return;
+  }
+  rails.open("files");
+  focusTab(state.root);
+}
+
+function focusTabAt(index) {
+  const tiles = el("edge-tabs").querySelectorAll(".edge-tab");
+  const tile = tiles[index] ?? tiles[tiles.length - 1];
+  if (tile) {
+    tile.focus();
+  } else {
+    focusVisible([el("manager-toggle")]);
+  }
+}
+
+function reorderTabs(tabs, from, to) {
+  const next = [...tabs];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
+}
+
+async function moveTab(path, to) {
+  const from = state.tabs.indexOf(path);
+  if (from < 0 || to < 0 || to >= state.tabs.length || to === from) {
+    return;
+  }
+  const name = tabLabel(state, path);
+  const previous = state.tabs;
+  const next = reorderTabs(previous, from, to);
+  set({ tabs: next, error: null, notice: null });
+  const movedTile = edgeTab(path);
+  if (movedTile) {
+    movedTile.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+  try {
+    await client.saveSettings({ root: state.root, tabs: next });
+    if (state.tabs === next) {
+      set({ notice: `Moved ${name} to position ${to + 1} of ${next.length}.` });
+    }
+  } catch (error) {
+    if (state.tabs === next) {
+      set({ tabs: previous, error: MOVE_FAILED_MESSAGE });
+    } else {
+      set({ error: MOVE_FAILED_MESSAGE });
+    }
+  }
+}
+
+function hasTabPayload(event) {
+  const transfer = event.dataTransfer;
+  return Boolean(transfer && Array.from(transfer.types).includes(TABS_MIME));
+}
+
+function clearTabMarkers(group) {
+  for (const wrap of group.querySelectorAll(TAB_WRAP_SELECTOR)) {
+    wrap.classList.remove(DROP_BEFORE_CLASS, DROP_AFTER_CLASS);
+  }
+}
+
+function markTabDrop(group, index) {
+  clearTabMarkers(group);
+  const wraps = Array.from(group.querySelectorAll(TAB_WRAP_SELECTOR));
+  if (wraps.length === 0) {
+    return;
+  }
+  if (index < wraps.length) {
+    wraps[index].classList.add(DROP_BEFORE_CLASS);
+  } else {
+    wraps[wraps.length - 1].classList.add(DROP_AFTER_CLASS);
+  }
+}
+
+function tabDropIndex(group, clientX, clientY) {
+  const wraps = Array.from(group.querySelectorAll(TAB_WRAP_SELECTOR));
+  if (wraps.length === 0) {
+    return 0;
+  }
+  const horizontal = getComputedStyle(group).flexDirection === "row";
+  const point = horizontal ? clientX : clientY;
+
+  for (let index = 0; index < wraps.length; index += 1) {
+    const rect = wraps[index].getBoundingClientRect();
+    const inside =
+      clientX >= rect.left &&
+      clientX <= rect.right &&
+      clientY >= rect.top &&
+      clientY <= rect.bottom;
+    if (inside) {
+      const midpoint = horizontal
+        ? rect.left + rect.width / 2
+        : rect.top + rect.height / 2;
+      return point < midpoint ? index : index + 1;
+    }
+  }
+
+  const first = wraps[0].getBoundingClientRect();
+  const firstStart = horizontal ? first.left : first.top;
+  if (point < firstStart) {
+    return 0;
+  }
+  const last = wraps[wraps.length - 1].getBoundingClientRect();
+  const lastEnd = horizontal ? last.right : last.bottom;
+  if (point > lastEnd) {
+    return wraps.length;
+  }
+
+  let nearest = 0;
+  let distance = Infinity;
+  wraps.forEach((wrap, index) => {
+    const rect = wrap.getBoundingClientRect();
+    const dx = clientX - (rect.left + rect.width / 2);
+    const dy = clientY - (rect.top + rect.height / 2);
+    const squared = dx * dx + dy * dy;
+    if (squared < distance) {
+      distance = squared;
+      nearest = index;
+    }
+  });
+
+  const rect = wraps[nearest].getBoundingClientRect();
+  const midpoint = horizontal
+    ? rect.left + rect.width / 2
+    : rect.top + rect.height / 2;
+  return point < midpoint ? nearest : nearest + 1;
+}
+
+function cleanupTabDrag() {
+  const group = el("edge-tabs");
+  document.body.classList.remove(DRAGGING_CLASS);
+  for (const wrap of group.querySelectorAll(`.${DRAG_SOURCE_CLASS}`)) {
+    wrap.classList.remove(DRAG_SOURCE_CLASS);
+  }
+  clearTabMarkers(group);
+  draggedTabPath = null;
+}
+
+async function closeTab(path) {
+  const index = state.tabs.indexOf(path);
+  if (index < 0) {
+    return;
+  }
+  const tabs = state.tabs.filter((tab) => tab !== path);
+
+  if (path !== state.root) {
+    set({ tabs });
+    focusTabAt(index);
+    try {
+      await client.saveSettings({ tabs });
+    } catch (error) {
+      set({ error: saveErrorMessage(error) });
+    }
+    return;
+  }
+
+  scanSeq += 1;
+  const next = tabs[index] ?? tabs[index - 1] ?? null;
+  if (next) {
+    set({ tabs });
+    focusTabAt(index);
+    const result = await openTab(next);
+    if (!result.ok && !result.stale) {
+      clearFilter({
+        root: null,
+        token: null,
+        tools: [],
+        truncated: false,
+        selected: null,
+        toolUrl: null,
+        active: 0,
+        scanning: false,
+      });
+      try {
+        await client.saveSettings({ root: null, tabs, last_tool: null });
+      } catch (error) {
+        set({ error: saveErrorMessage(error) });
+      }
+    }
+    return;
+  }
+
+  clearFilter({
+    tabs: [],
+    root: null,
+    token: null,
+    tools: [],
+    truncated: false,
+    selected: null,
+    toolUrl: null,
+    active: 0,
+    scanning: false,
+    error: null,
+    notice: null,
+  });
+  focusVisible([el("manager-toggle")]);
+  try {
+    await client.saveSettings({ root: null, tabs: [] });
+  } catch (error) {
+    set({ error: saveErrorMessage(error) });
+  }
+}
+
 async function selectTool(rel, options = {}) {
   const persist = options.persist !== false;
   const index = visibleTools(state).findIndex((tool) => tool.rel === rel);
@@ -403,7 +721,8 @@ async function restore() {
     set({ error: error.message });
     return;
   }
-  set({ folders: settings.folders || [] });
+  const folders = normalisedFolders(settings.folders);
+  set({ folders, tabs: normaliseTabs(settings.tabs, folders) });
   if (!settings.root) {
     return;
   }
@@ -452,16 +771,26 @@ async function restore() {
   }
 
   const knownRoot = state.folders.some((entry) => entry.path === listing.root);
-  const folders = knownRoot ? state.folders : withFolder(state.folders, listing.root);
+  const nextFolders = knownRoot ? state.folders : withFolder(state.folders, listing.root);
+  const hadRootTab = state.tabs.includes(listing.root);
+  const tabs = withTab(state.tabs, listing.root);
   set({
     ...listingPatch(listing),
     restoring: false,
     scanning: false,
-    folders,
+    folders: nextFolders,
+    tabs,
     active: 0,
   });
+  const write = {};
   if (!knownRoot) {
-    await client.saveSettings({ folders }).catch(() => {});
+    write.folders = nextFolders;
+  }
+  if (!hadRootTab) {
+    write.tabs = tabs;
+  }
+  if (Object.keys(write).length > 0) {
+    await client.saveSettings(write).catch(() => {});
   }
 
   const last = settings.last_tool;
@@ -477,11 +806,13 @@ async function restore() {
 }
 
 async function removeFolder(path) {
+  scanSeq += 1;
   const index = state.folders.findIndex((entry) => entry.path === path);
   const folders = state.folders.filter((entry) => entry.path !== path);
+  const tabs = state.tabs.filter((tab) => tab !== path);
   const editing = state.editing;
   const openFolder = state.root === path;
-  const patch = { folders };
+  const patch = { folders, tabs, scanning: false };
   if (editing === path) {
     patch.editing = null;
   }
@@ -493,7 +824,6 @@ async function removeFolder(path) {
       truncated: false,
       selected: null,
       toolUrl: null,
-      scanning: false,
       error: null,
       notice: REMOVED_FOLDER_NOTICE,
     });
@@ -503,7 +833,7 @@ async function removeFolder(path) {
     clearFilter();
   }
   focusAfterRemove(index);
-  const settings = openFolder ? { root: null, folders } : { folders };
+  const settings = openFolder ? { root: null, folders, tabs } : { folders, tabs };
   try {
     await client.saveSettings(settings);
   } catch (error) {
@@ -514,8 +844,11 @@ async function removeFolder(path) {
 async function saveEdit(path, form) {
   const pathInput = form.querySelector(".folder-edit-path");
   const nameInput = form.querySelector('input[name="nickname"]');
+  const iconInput = form.querySelector('input[name="icon"]:checked');
   const newPath = pathInput.value.trim();
   const nickname = nameInput.value.trim();
+  const iconValue = iconInput ? iconInput.value : "";
+  const icon = FOLDER_ICON_IDS.includes(iconValue) ? iconValue : null;
   const lastField = form.dataset.lastField || "path";
 
   if (!newPath) {
@@ -567,10 +900,16 @@ async function saveEdit(path, form) {
 
   const name = nickname || baseName(resolved);
   const folders = state.folders.map((entry) =>
-    entry.path === path ? { path: resolved, name } : entry
+    entry.path === path ? { path: resolved, name, icon } : entry
   );
+  const tabs = pathChanged
+    ? state.tabs.map((tab) => (tab === path ? resolved : tab))
+    : state.tabs;
   const activePathChanged = pathChanged && state.root === path;
   const settings = { folders };
+  if (pathChanged) {
+    settings.tabs = tabs;
+  }
   if (activePathChanged) {
     settings.root = resolved;
     settings.last_tool = adopted.selected;
@@ -593,10 +932,10 @@ async function saveEdit(path, form) {
   }
 
   if (activePathChanged) {
-    set({ ...adopted, folders, editing: null, active: 0 });
+    set({ ...adopted, folders, tabs, editing: null, active: 0 });
     clearFilter();
   } else {
-    set({ folders, editing: null });
+    set({ folders, tabs, editing: null });
   }
 
   if (state.root === resolved) {
@@ -634,7 +973,7 @@ function wireEvents() {
       return;
     }
     rails.open("files");
-    focusVisible([el("folder-select"), el("rail-toggle")]);
+    focusTab(state.root);
   });
 
   for (const id of ["folder-input", "folder-name-input"]) {
@@ -658,6 +997,11 @@ function wireEvents() {
     const cancel = event.target.closest(".folder-edit-cancel");
     if (cancel) {
       cancelEdit(cancel.closest(".folder-item").dataset.path);
+      return;
+    }
+    const open = event.target.closest(".folder-open");
+    if (open) {
+      await openFromRow(open.dataset.path);
     }
   });
 
@@ -673,6 +1017,9 @@ function wireEvents() {
   el("folder-list").addEventListener("input", (event) => {
     const form = event.target.closest(".folder-edit-form");
     if (!form) {
+      return;
+    }
+    if (event.target.name !== "path" && event.target.name !== "nickname") {
       return;
     }
     form.dataset.lastField = event.target.name;
@@ -691,15 +1038,128 @@ function wireEvents() {
     cancelEdit(form.closest(".folder-item").dataset.path);
   });
 
-  el("folder-select").addEventListener("change", async (event) => {
-    const path = event.target.value;
+  el("edge-tabs").addEventListener("click", async (event) => {
+    if (draggedTabPath !== null) {
+      return;
+    }
+    const close = event.target.closest(".edge-tab-close");
+    if (close) {
+      closeTab(close.dataset.path);
+      return;
+    }
+    const tile = event.target.closest(".edge-tab");
+    if (!tile) {
+      return;
+    }
+    const path = tile.dataset.path;
+    if (path !== state.root) {
+      tile.focus();
+      const result = await openTab(path);
+      if (result.ok) {
+        rails.open("files");
+      }
+      return;
+    }
+    if (document.body.dataset.activeRail === "files") {
+      return;
+    }
+    rails.open("files");
+  });
+
+  el("edge-tabs").addEventListener("dragstart", (event) => {
+    const target = event.target;
+    const tile = target instanceof Element ? target.closest(TAB_SELECTOR) : null;
+    if (!tile || !tile.dataset.path) {
+      event.preventDefault();
+      return;
+    }
+    const transfer = event.dataTransfer;
+    if (!transfer) {
+      return;
+    }
+    const path = tile.dataset.path;
+    draggedTabPath = path;
+    transfer.effectAllowed = "move";
+    transfer.setData(TABS_MIME, JSON.stringify([path]));
+    transfer.setData(TEXT_MIME, path);
+    const wrap = tile.closest(TAB_WRAP_SELECTOR);
+    if (wrap) {
+      wrap.classList.add(DRAG_SOURCE_CLASS);
+    }
+    document.body.classList.add(DRAGGING_CLASS);
+  });
+
+  el("edge-tabs").addEventListener("dragover", (event) => {
+    if (!hasTabPayload(event)) {
+      return;
+    }
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = "move";
+    }
+    const group = el("edge-tabs");
+    markTabDrop(group, tabDropIndex(group, event.clientX, event.clientY));
+  });
+
+  el("edge-tabs").addEventListener("drop", (event) => {
+    if (!hasTabPayload(event)) {
+      return;
+    }
+    event.preventDefault();
+    const path = draggedTabPath;
+    const group = el("edge-tabs");
+    const index = tabDropIndex(group, event.clientX, event.clientY);
+    cleanupTabDrag();
     if (!path) {
       return;
     }
-    const result = await scan(path, "", { fromSelect: true });
-    if (!result.ok && !result.stale) {
-      set({ error: result.message });
+    const from = state.tabs.indexOf(path);
+    if (from < 0) {
+      return;
     }
+    const to = index > from ? index - 1 : index;
+    if (to === from) {
+      return;
+    }
+    moveTab(path, to);
+  });
+
+  el("edge-tabs").addEventListener("dragend", cleanupTabDrag);
+  window.addEventListener("dragend", cleanupTabDrag);
+
+  el("edge-tabs").addEventListener("keydown", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element) || !target.classList.contains("edge-tab")) {
+      return;
+    }
+    if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+      }
+      event.preventDefault();
+      if (event.repeat) {
+        return;
+      }
+      const path = target.dataset.path;
+      const from = state.tabs.indexOf(path);
+      if (from < 0) {
+        return;
+      }
+      const to = event.key === "ArrowUp" ? from - 1 : from + 1;
+      if (to < 0 || to >= state.tabs.length) {
+        return;
+      }
+      moveTab(path, to);
+      return;
+    }
+    if (event.key !== "Backspace" && event.key !== "Delete") {
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.repeat) {
+      return;
+    }
+    event.preventDefault();
+    closeTab(target.dataset.path);
   });
 
   el(RELOAD_FILES_ID).addEventListener("click", reloadFiles);

@@ -17,8 +17,13 @@
   --font-ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --font-mono:ui-monospace,"SF Mono","Cascadia Code",monospace;
   --text-sm:12.5px;--text-base:14px;--weight-medium:550;--bar-h:52px;
-  --handle-w:28px;--rail-grip:6px;--rail-w:280px;
+  --handle-w:56px;--rail-grip:6px;--rail-w:280px;
 }
+.frame--dark{color-scheme:dark;--bg:#101216;--surface:#171a1f;--surface-2:#1c2027;
+  --border:#272c34;--border-strong:#39404b;--text:#e6e8ec;--text-muted:#98a1ae;
+  --accent:#7aa2ff;--accent-fg:#0d1220;--accent-soft:#1d2a44;--danger:#ff7a6e;
+  --success:#6fd39a;--row-hover:#20252c;--row-selected:#25304a;
+  --focus-ring:#7aa2ff80;--shadow:0 14px 40px rgba(0,0,0,.45)}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     color-scheme:dark;
@@ -59,16 +64,62 @@ code{font-family:var(--font-mono);font-size:var(--text-sm)}
 .frame--none .layout{grid-template-columns:var(--handle-w) minmax(0,1fr)}
 .frame--narrow-rail{--rail-w:180px}
 
-/* edge strip */
+/* edge strip: one manager toggle, separator, open-folder tiles */
 .edge-strip{display:flex;flex-direction:column;align-items:center;gap:var(--space-1);
   width:var(--handle-w);padding:var(--space-2) 0;background:var(--surface);
   border-right:1px solid var(--border)}
 .edge-toggle{display:flex;align-items:center;justify-content:center;width:24px;height:24px;
-  padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text-muted)}
+  padding:0;border:0;margin-right:var(--space-2);border-radius:var(--radius-sm);
+  background:transparent;color:var(--text-muted)}
 .edge-toggle:hover{color:var(--text);background:var(--row-hover)}
 .edge-toggle[aria-expanded="false"] .edge-icon{opacity:.55}
 .edge-icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.4;
   stroke-linecap:round;stroke-linejoin:round}
+.edge-sep{flex:0 0 auto;width:20px;height:1px;margin-right:var(--space-2);
+  background:var(--border)}
+.edge-sep[hidden]{display:none}
+.edge-tabs{flex:1 1 auto;min-height:0;width:100%;box-sizing:border-box;display:flex;
+  flex-direction:column;align-items:center;gap:var(--space-1);padding:4px;
+  overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;
+  scroll-padding:var(--space-1)}
+.edge-tabs[hidden]{display:none}
+/* the slot: 28px tile on the left, 8px of close-badge overhang on the right */
+.edge-tab-wrap{position:relative;flex:0 0 auto;display:flex;width:36px;height:28px}
+/* one tile rule for the strip tabs, the icon picker options, and the edit-form preview */
+.edge-tab,.folder-icon-preview,.icon-option-glyph{display:flex;align-items:center;
+  justify-content:center;width:24px;height:24px;padding:0;border-radius:var(--radius-sm);
+  background:transparent;font-size:var(--text-sm);font-weight:var(--weight-medium);
+  line-height:1;text-transform:uppercase}
+.edge-tab{border:0;flex:0 0 auto;width:28px;height:28px;font-size:var(--text-base);
+  color:var(--text-muted)}
+.edge-tab .edge-icon{width:18px;height:18px}
+.edge-tab:hover{background:var(--row-hover);color:var(--text)}
+.edge-tab.is-active{background:var(--accent);color:var(--accent-fg)}
+/* close badge: hidden at rest, shown on the slot's hover or focus-within */
+.edge-tab-close{position:absolute;top:0;right:0;display:flex;align-items:center;
+  justify-content:center;width:16px;height:16px;padding:0;border:1px solid var(--border);
+  border-radius:50%;background:var(--surface);color:var(--text-muted);line-height:1;
+  cursor:pointer;opacity:0;pointer-events:none}
+.edge-tab-close .folder-icon{width:10px;height:10px;stroke-width:1.8}
+.edge-tab-wrap:hover .edge-tab-close,
+.edge-tab-wrap:focus-within .edge-tab-close{opacity:1;pointer-events:auto}
+.edge-tab-close:hover{background:var(--row-hover);color:var(--text)}
+.edge-tab-close:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;
+  box-shadow:0 0 0 4px var(--surface)}
+/* reorder: grab cursor, dragged slot at 50%, insertion bar in the gap */
+.edge-tab[draggable="true"]{cursor:grab}
+body.dragging .edge-tab{cursor:grabbing}
+.edge-tab-wrap.drag-source{opacity:.5}
+.edge-tab-wrap.drop-before::before,
+.edge-tab-wrap.drop-after::after{content:"";position:absolute;left:0;width:28px;
+  height:2px;border-radius:1px;background:var(--accent);pointer-events:none}
+.edge-tab-wrap.drop-before::before{top:-3px}
+.edge-tab-wrap.drop-after::after{bottom:-3px}
+.layout--narrow .edge-tab-wrap.drop-before::before,
+.layout--narrow .edge-tab-wrap.drop-after::after{top:0;bottom:auto;width:2px;
+  height:28px}
+.layout--narrow .edge-tab-wrap.drop-before::before{left:-4px}
+.layout--narrow .edge-tab-wrap.drop-after::after{left:auto;right:-4px}
 
 /* sidebars: one framework, one box, one width */
 .sidebar{display:flex;flex-direction:column;min-height:0;
@@ -96,6 +147,8 @@ button.primary{background:var(--accent);border-color:var(--accent);color:var(--a
   font-weight:var(--weight-medium)}
 button.primary:hover{background:var(--accent)}
 .filter{width:100%}
+.rail-filter-row{display:flex;align-items:center;gap:var(--space-2)}
+.rail-filter-row .filter{flex:1 1 auto;min-width:0;width:auto}
 .rail-heading{font-size:var(--text-sm);font-weight:var(--weight-medium);color:var(--text-muted);
   padding:var(--space-1) var(--space-2)}
 .rail-heading-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
@@ -118,12 +171,16 @@ button.primary:hover{background:var(--accent)}
 .folder-add-error{margin:0;color:var(--danger);font-size:var(--text-sm);overflow-wrap:anywhere}
 .folder-add input[aria-invalid="true"]{border-color:var(--danger)}
 
-/* saved folder list */
+/* saved folder list: the row's name/path box is a native button */
 .folder-manager .saved{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:var(--space-2)}
 .folder-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-1)}
 .folder-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
   gap:var(--space-1);border-radius:var(--radius-sm)}
-.folder-info{display:flex;flex-direction:column;min-width:0;padding:var(--space-1) var(--space-2)}
+.folder-info{display:flex;flex-direction:column;min-width:0;width:100%;
+  padding:var(--space-1) var(--space-2);border:0;border-radius:var(--radius-sm);
+  background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.folder-open:hover{background:var(--row-hover)}
+.folder-open:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 .folder-item.is-current .folder-info{background:var(--row-selected);border-radius:var(--radius-sm);
   box-shadow:inset 2px 0 0 var(--accent)}
 .folder-item.is-editing.is-current{box-shadow:inset 2px 0 0 var(--accent)}
@@ -132,12 +189,15 @@ button.primary:hover{background:var(--accent)}
 .folder-path{overflow:hidden;color:var(--text-muted);font-family:var(--font-mono);
   font-size:var(--text-sm);text-overflow:ellipsis;white-space:nowrap}
 .folder-actions{display:flex;flex:0 0 auto;gap:var(--space-1)}
-.folder-edit,.folder-remove,.folder-reload{display:inline-flex;align-items:center;
-  justify-content:center;width:24px;height:24px;padding:0;border:0;
+.folder-edit,.folder-remove,.folder-reload{display:inline-flex;
+  align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;
   border-radius:var(--radius-sm);background:transparent;color:var(--text-muted);
   line-height:1}
-.folder-edit:hover,.folder-remove:hover,.folder-reload:hover{background:var(--row-hover);
-  color:var(--text)}
+.folder-edit:hover,.folder-remove:hover,.folder-reload:hover{
+  background:var(--row-hover);color:var(--text)}
+.folder-reload[aria-disabled="true"]{opacity:.5;cursor:default}
+.folder-reload:disabled:hover,
+.folder-reload[aria-disabled="true"]:hover{background:transparent;color:var(--text-muted)}
 .folder-remove:hover{color:var(--danger)}
 .folder-icon{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;
   stroke-linecap:round;stroke-linejoin:round}
@@ -152,22 +212,23 @@ button.primary:hover{background:var(--accent)}
 .folder-edit-input[aria-invalid="true"]{border-color:var(--danger)}
 .folder-edit-error{margin:0;color:var(--danger);font-size:var(--text-sm);overflow-wrap:anywhere}
 .folder-edit-actions{display:flex;gap:var(--space-2);margin-top:var(--space-1)}
-
-/* folder picker */
-.folder-picker{flex:0 0 auto;display:flex;flex-direction:column;gap:var(--space-1);
-  padding:var(--space-2);background:var(--surface-2);border:1px solid var(--border);
-  border-radius:var(--radius-md)}
-.folder-picker-head{display:flex;align-items:center;justify-content:space-between;
-  gap:var(--space-2)}
-.folder-reload[aria-disabled="true"]{opacity:.5;cursor:default}
-.folder-reload:disabled:hover,
-.folder-reload[aria-disabled="true"]:hover{background:transparent;color:var(--text-muted)}
-.folder-select{width:100%;min-width:0;padding:var(--space-1) var(--space-2);
-  background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);
-  color:var(--text);font-family:inherit;font-size:var(--text-sm)}
-.folder-select:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
-.folder-picker-path{margin:0;overflow:hidden;color:var(--text-muted);font-family:var(--font-mono);
-  font-size:var(--text-sm);text-overflow:ellipsis;white-space:nowrap}
+/* icon field: the preview tile and the radio-tile grid (html-render-rail.md, Folder icon) */
+.folder-icon-head{display:flex;align-items:center;gap:var(--space-2);margin-top:var(--space-1)}
+.folder-icon-head .field-label{margin-top:0}
+.folder-icon-preview{background:var(--surface-2);color:var(--text-muted);
+  border:1px solid var(--border)}
+.folder-icon-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(24px,1fr));
+  grid-auto-rows:24px;gap:var(--space-1);padding:var(--space-1);max-height:90px;
+  overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scroll-padding:var(--space-1);
+  background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm)}
+.icon-option{position:relative;display:block;min-width:0;height:24px;cursor:pointer}
+.icon-option-input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;
+  border:0;appearance:none;background:transparent;opacity:0;cursor:pointer}
+.icon-option-glyph{width:100%;color:var(--text-muted)}
+.icon-option:hover .icon-option-glyph{background:var(--row-hover);color:var(--text)}
+.icon-option-input:checked + .icon-option-glyph{background:var(--accent);color:var(--accent-fg)}
+.icon-option-input:focus-visible + .icon-option-glyph{outline:2px solid var(--focus-ring);
+  outline-offset:2px}
 
 /* file list and pane */
 .tool-list{list-style:none;margin:0;padding:0;overflow-y:auto;min-height:0;flex:1 1 auto}
@@ -190,7 +251,8 @@ button.primary:hover{background:var(--accent)}
 /* exactly one sidebar, or none. Each frame omits the closed sidebar's markup and
    carries the single resizer after the one it shows; the app keeps both asides in
    the DOM and hides them with body[data-active-rail]. The resizer is hidden only
-   in `none`. */
+   in `none`. The frame class names the open sidebar; `frame--manager` is the
+   default (first visit) state. */
 .rail-resizer{display:none}
 .frame--manager .rail-resizer,
 .frame--files .rail-resizer{display:block}
@@ -198,139 +260,88 @@ button.primary:hover{background:var(--accent)}
 /* narrow layout: mirrors the <=760px media query in app.css. Both sidebars take
    the same stacked flex rules. Declared after the resizer rules so it wins. */
 .layout--narrow{display:flex;flex-direction:column}
-.layout--narrow .edge-strip{flex:0 0 28px;flex-direction:row;justify-content:flex-start;
-  gap:var(--space-2);width:auto;padding:0 var(--space-2);
+.layout--narrow .edge-strip{flex:0 0 var(--handle-w);flex-direction:row;
+  justify-content:flex-start;gap:var(--space-2);width:auto;padding:0 var(--space-2);
   border-right:0;border-bottom:1px solid var(--border)}
+.layout--narrow .edge-toggle,.layout--narrow .edge-sep{margin-right:0}
+.layout--narrow .edge-sep{width:1px;height:20px}
+.layout--narrow .edge-tabs{flex:1 1 auto;min-width:0;width:auto;flex-direction:row;
+  align-items:center;gap:var(--space-2);padding:0 4px;
+  overflow-x:auto;overflow-y:hidden;scroll-padding:0 var(--space-1)}
 .layout--narrow .sidebar{flex:0 1 auto;flex-basis:45%;max-height:45%;min-height:200px;
   border-right:0;border-bottom:1px solid var(--border)}
 .layout--narrow .rail-resizer{display:none}
 .layout--narrow .pane{flex:1 1 auto}
 
-/* mockup-only: shows the focus ring without a live focus */
+/* mockup-only: show the focus ring, hover, and the close badge without a live pointer */
 .demo-focus{outline:2px solid var(--focus-ring);outline-offset:2px}
+.demo-surface-ring{outline:2px solid var(--focus-ring);outline-offset:2px;
+  box-shadow:0 0 0 4px var(--surface)}
+.demo-hover .edge-tab:not(.is-active){background:var(--row-hover);color:var(--text)}
+.demo-hover .edge-tab-close{opacity:1;pointer-events:auto}
+.demo-hover .edge-tab-close.demo-close-hover{background:var(--row-hover);color:var(--text)}
+.demo-row-hover{background:var(--row-hover)}
+/* mockup-only: stands in for the browser's native drag image (a snapshot of
+   the tile) floating beside the strip while a drag is in progress */
+.demo-strip{position:relative;z-index:3}
+.demo-ghost{position:absolute;z-index:2;display:flex;align-items:center;
+  justify-content:center;width:28px;height:28px;border:1px solid var(--border);
+  border-radius:var(--radius-sm);background:var(--surface);color:var(--text-muted);
+  font-size:var(--text-base);font-weight:var(--weight-medium);text-transform:uppercase;
+  line-height:1;box-shadow:var(--shadow);opacity:.9;pointer-events:none}
+.demo-ghost .edge-icon{width:18px;height:18px}
+.demo-ghost--top{top:45px;left:48px}
+.demo-ghost--bottom{top:140px;left:48px}
+.demo-ghost--row{top:36px;left:120px}
 </style>
 </head>
 <body>
 <main class="studio">
   <header class="studio-head">
     <p class="eyebrow">Reference mockup — not shipped</p>
-    <h1 class="studio-title">HTML Renderer — folder manager, folder selector, file browser</h1>
+    <h1 class="studio-title">HTML Renderer — folder manager, folder tabs, file browser</h1>
   </header>
   <p class="studio-note">
     Static reference for <code>docs/ui/html-render-rail.md</code>. <strong>Only one sidebar is on
-    screen in every frame.</strong> The frame class names the state: <code>frame--files</code>,
-    <code>frame--manager</code>, or <code>frame--none</code>, mirroring
+    screen in every frame.</strong> The frame class names the state: <code>frame--manager</code>
+    (the first-visit default), <code>frame--files</code>, or <code>frame--none</code>, mirroring
     <code>body[data-active-rail]</code> in the app. Frames omit the closed sidebar's markup; the app
     keeps both asides in the DOM under <code>display: none</code>, so the closed one is in neither
-    the layout nor the tab order. Every other state is a class in the markup, not a script:
-    <code>is-current</code> for the open folder's accent bar, <code>is-editing</code> for an open
-    edit form, <code>aria-invalid="true"</code> plus a visible error line for validation,
-    <code>aria-expanded</code> on each strip toggle, <code>disabled</code> for the selector with no
-    folders and for the reload button with no folder open or while restoring,
-    <code>aria-disabled</code> on the reload button while a scan runs. <code>demo-focus</code>
-    stands in for the focus ring. Colours follow the OS theme.
-    Both asides carry <code>.sidebar</code> and read one width, <code>--rail-w</code>; the app keeps
-    one resizer, <code>#rail-resizer</code>, after both of them, and each frame shows that single
-    grip beside the sidebar it has open.
+    the layout nor the tab order. The edge strip has <strong>one</strong> toggle, the folder manager:
+    there is no file-list toggle, and the file rail has no folder selector — a folder is opened from
+    a manager row or an edge tile (or the add form, or <code>/</code>), and that switches the rail to
+    <code>files</code>. The manager row's name/path box is a native <code>button.folder-open</code>
+    named <code>Open {name}</code>; the pencil and trash are sibling buttons and do not open it.
+    <code>is-current</code> is the manager row's quiet open-folder marker (tint and 2px accent bar);
+    its hover (<code>demo-row-hover</code>) is <code>--row-hover</code> only, never the tile's fill.
+    The active workspace is the edge tile's <code>.is-active</code>: solid <code>--accent</code> fill
+    with <code>--accent-fg</code> letter or glyph, present in every rail state. Clicking a tile for
+    another folder opens it and switches to <code>files</code>; clicking the active tile while
+    <code>files</code> is shown is a no-op; while <code>manager</code>/<code>none</code> is shown it
+    switches to <code>files</code> without a rescan. The file rail opens with the filter row
+    (filter input + 24px reload button, named <code>Reload the file list</code>) and then the
+    <code>Files (n)</code> heading row with the sort select. <code>demo-focus</code> stands in for
+    the focus ring; <code>demo-surface-ring</code> is the close badge's focus ring on a 4px
+    <code>--surface</code> halo. <code>demo-hover</code> on an <code>.edge-tab-wrap</code> shows the
+    hovering or focused slot: the tile's hover step (inactive only) and the 16×16
+    <code>button.edge-tab-close</code> badge. Frames 10, 14, and 15 show the icon picker in the
+    edit form: a <code>role="radiogroup"</code> of native radio tiles, the letter option first
+    then one 24px tile per allowlisted id (16 ids), the checked tile a solid <code>--accent</code>
+    fill and the name carried by the sr-only span and the <code>title</code>. Colours follow the
+    OS theme (frames 11 and 15 force dark). Frames 16–18 show the tile reorder: the dragged slot
+    (<code>.drag-source</code>, opacity 0.5, slot kept), the insertion bar on the neighbour slot
+    (<code>.drop-before</code> / <code>.drop-after</code>), and <code>.demo-ghost</code>, a
+    mockup-only stand-in for the browser's native drag image. The tile carries
+    <code>draggable="true"</code>, the close badge does not, and the tile's
+    <code>aria-keyshortcuts</code> is <code>Alt+ArrowUp Alt+ArrowDown Backspace Delete</code>; the
+    same <code>Alt+↑</code>/<code>↓</code> move works at every width and is the non-drag path.
   </p>
 
   <section class="cases">
 
-    <!-- 1 · default: file rail open, manager absent -->
+    <!-- 1 · first visit: folder manager open (the default) -->
     <div class="case case--wide">
-      <div class="frame frame--a frame--files">
-        <div class="layout">
-          <div class="edge-strip">
-            <button type="button" class="edge-toggle" aria-controls="folder-manager"
-                    aria-expanded="false" aria-label="Toggle the folder manager"
-                    title="Show the folder manager">
-              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
-              </svg>
-            </button>
-            <button type="button" class="edge-toggle" aria-controls="tool-rail"
-                    aria-expanded="true" aria-label="Toggle the file list"
-                    title="Hide the file list">
-              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <path d="M3.5 1.5h5l4 4v9a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1z"/>
-                <path d="M8.5 1.5v4h4"/>
-              </svg>
-            </button>
-          </div>
-
-          <aside class="sidebar rail" id="tool-rail1" aria-label="Files">
-            <div class="folder-picker">
-              <div class="folder-picker-head">
-                <label class="field-label" for="f1-select">Folder</label>
-                <button type="button" id="f1-reload-files" class="folder-reload"
-                        aria-label="Reload the file list" title="Reload the file list">
-                  <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
-                       aria-hidden="true" focusable="false">
-                    <path d="M2.5 8A5.5 5.5 0 0 1 12.3 4.5"/>
-                    <path d="M9.6 2.4 12.4 4.4 10.4 7.2"/>
-                  </svg>
-                </button>
-              </div>
-              <select id="f1-select" class="folder-select" title="/mnt/projects/webapp/docs/design">
-                <option value="">Choose a folder…</option>
-                <option value="/mnt/projects/webapp/docs/design" selected
-                        title="/mnt/projects/webapp/docs/design">Design tools</option>
-                <option value="/mnt/projects/webapp/firmware"
-                        title="/mnt/projects/webapp/firmware">Firmware</option>
-                <option value="/mnt/projects/webapp/board/bringup"
-                        title="/mnt/projects/webapp/board/bringup">Board bring-up notes</option>
-                <option value="/mnt/projects/notebook"
-                        title="/mnt/projects/notebook">Notebook</option>
-              </select>
-              <p class="folder-picker-path" title="/mnt/projects/webapp/docs/design">/mnt/projects/webapp/docs/design</p>
-            </div>
-
-            <input class="filter" type="search" aria-label="Filter files" placeholder="Filter files…">
-            <div class="rail-heading-row">
-              <h2 class="rail-heading">Files (12)</h2>
-              <select class="sort-select" aria-label="Sort files"><option>Name</option><option>Newest</option><option>Path</option></select>
-            </div>
-            <ul class="tool-list">
-              <li class="tool-row" aria-selected="true"><span class="file-name">scope.html</span><span class="file-path"> (adc)</span></li>
-              <li class="tool-row"><span class="file-name">index.html</span></li>
-              <li class="tool-row"><span class="file-name">panel.html</span><span class="file-path"> (ui)</span></li>
-              <li class="tool-row"><span class="file-name">settings.html</span></li>
-            </ul>
-          </aside>
-
-          <div class="rail-resizer" role="separator" aria-orientation="vertical"
-               aria-label="Resize the sidebar" aria-valuemin="180" aria-valuemax="520"
-               aria-valuenow="280" tabindex="0"></div>
-
-          <section class="pane" aria-label="HTML preview">
-            <div class="pane-header">
-              <span class="pane-path">adc/scope.html</span>
-              <div class="pane-actions">
-                <button type="button" class="ghost">Full screen</button>
-                <button type="button" class="ghost">Copy path</button>
-                <a class="ghost" href="#">New tab</a>
-                <button type="button" class="ghost">Reload</button>
-              </div>
-            </div>
-            <div class="pane-body">
-              <p class="pane-placeholder">sandboxed iframe — adc/scope.html</p>
-            </div>
-          </section>
-        </div>
-      </div>
-      <p class="caption"><strong>1 · Default: the file rail, no folder manager.</strong>
-      The manager toggle ships <code>aria-expanded="false"</code>, its icon dims, and its title
-      reads <code>Show the folder manager</code>. In this 1080px frame the split is
-      28 + 280 + 6 + 766px pane, and it is identical when the manager is the open sidebar.
-      Pressing the manager toggle replaces the rail with the manager in one step;
-      pressing the rail toggle instead closes it and leaves the pane alone. The reload button on
-      the Folder row re-scans the open folder; it keeps the filter, the sort, and the keyboard
-      cursor, and never writes settings.</p>
-    </div>
-
-    <!-- 2 · manager open, rail absent, inline edit -->
-    <div class="case case--wide">
-      <div class="frame frame--b frame--manager">
+      <div class="frame frame--a frame--manager">
         <div class="layout">
           <div class="edge-strip">
             <button type="button" class="edge-toggle" aria-controls="folder-manager"
@@ -340,37 +351,62 @@ button.primary:hover{background:var(--accent)}
                 <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
               </svg>
             </button>
-            <button type="button" class="edge-toggle" aria-controls="tool-rail"
-                    aria-expanded="false" aria-label="Toggle the file list"
-                    title="Show the file list">
-              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <path d="M3.5 1.5h5l4 4v9a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1z"/>
-                <path d="M8.5 1.5v4h4"/>
-              </svg>
-            </button>
+            <div class="edge-sep" role="separator"></div>
+            <div class="edge-tabs" role="group" aria-label="Open folders">
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab is-active" draggable="true"
+                        aria-current="true" aria-label="Show Design tools"
+                        title="Design tools" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">D</button>
+                <button type="button" class="edge-tab-close" aria-label="Close Design tools"
+                        title="Close Design tools">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab" draggable="true" aria-label="Show Firmware"
+                        title="Firmware" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">
+                  <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                       aria-hidden="true" focusable="false">
+                    <path d="M5 5h6v6H5z"/>
+                    <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                  </svg>
+                </button>
+                <button type="button" class="edge-tab-close" aria-label="Close Firmware"
+                        title="Close Firmware">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
           </div>
 
-          <aside class="sidebar folder-manager" id="folder-manager2" aria-label="Folder manager">
+          <aside class="sidebar folder-manager" aria-label="Folder manager">
             <form class="folder-add" autocomplete="off" aria-label="Add a folder">
               <div class="field-path">
-                <label class="sr-only" for="f2-path">Folder path</label>
-                <input id="f2-path" name="path" type="text" value="/mnt/projects/webapp"
+                <label class="sr-only" for="f1-path">Folder path</label>
+                <input id="f1-path" name="path" type="text" value="/mnt/projects/webapp"
                        placeholder="~/projects/webapp" spellcheck="false">
               </div>
-              <label class="field-label" for="f2-name">Nickname
+              <label class="field-label" for="f1-name">Nickname
                 <span class="field-optional">(optional)</span></label>
-              <input id="f2-name" name="nickname" type="text" placeholder="e.g. Design tools">
+              <input id="f1-name" name="nickname" type="text" placeholder="e.g. Design tools">
               <button type="submit">Add</button>
             </form>
 
             <section class="saved">
               <h2 class="rail-heading">Saved folders</h2>
               <ul class="folder-list" aria-label="Saved folders">
-                <li class="folder-item is-current" data-path="/mnt/projects/webapp/docs/design">
-                  <div class="folder-info" title="/mnt/projects/webapp/docs/design">
+                <li class="folder-item is-current">
+                  <button type="button" class="folder-info folder-open"
+                          aria-label="Open Design tools" title="/mnt/projects/webapp/docs/design">
                     <span class="folder-name">Design tools</span>
                     <span class="folder-path">/mnt/projects/webapp/docs/design</span>
-                  </div>
+                  </button>
                   <div class="folder-actions">
                     <button type="button" class="folder-edit" aria-label="Edit Design tools">
                       <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
@@ -384,30 +420,32 @@ button.primary:hover{background:var(--accent)}
                     </button>
                   </div>
                 </li>
-
-                <li class="folder-item is-editing" data-path="/mnt/projects/webapp/firmware">
-                  <form class="folder-edit-form" novalidate>
-                    <label class="field-label" for="f2-epath">Folder path</label>
-                    <input class="folder-edit-input folder-edit-path demo-focus" id="f2-epath"
-                           name="path" type="text" spellcheck="false"
-                           value="/mnt/projects/webapp/firmware">
-                    <label class="field-label" for="f2-ename">Nickname
-                      <span class="field-optional">(optional)</span></label>
-                    <input class="folder-edit-input" id="f2-ename" name="nickname"
-                           type="text" value="Firmware">
-                    <p class="folder-edit-error" role="alert" hidden></p>
-                    <div class="folder-edit-actions">
-                      <button type="submit" class="primary">Save</button>
-                      <button type="button" class="ghost folder-edit-cancel">Cancel</button>
-                    </div>
-                  </form>
+                <li class="folder-item">
+                  <button type="button" class="folder-info folder-open"
+                          aria-label="Open Firmware" title="/mnt/projects/webapp/firmware">
+                    <span class="folder-name">Firmware</span>
+                    <span class="folder-path">/mnt/projects/webapp/firmware</span>
+                  </button>
+                  <div class="folder-actions">
+                    <button type="button" class="folder-edit" aria-label="Edit Firmware">
+                      <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path d="M3 13l.5-2.8 7.2-7.2 2.3 2.3-7.2 7.2z"/><path d="M9.7 3.9l2.3 2.3"/>
+                      </svg>
+                    </button>
+                    <button type="button" class="folder-remove" aria-label="Remove Firmware">
+                      <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path d="M2.5 4h11"/><path d="M6.5 4V2.5h3V4"/><path d="M4 4l.7 9.5h6.6L12 4"/>
+                      </svg>
+                    </button>
+                  </div>
                 </li>
-
-                <li class="folder-item" data-path="/mnt/projects/webapp/board/bringup">
-                  <div class="folder-info" title="/mnt/projects/webapp/board/bringup">
+                <li class="folder-item">
+                  <button type="button" class="folder-info folder-open"
+                          aria-label="Open Board bring-up notes"
+                          title="/mnt/projects/webapp/board/bringup">
                     <span class="folder-name">Board bring-up notes</span>
                     <span class="folder-path">/mnt/projects/webapp/board/bringup</span>
-                  </div>
+                  </button>
                   <div class="folder-actions">
                     <button type="button" class="folder-edit" aria-label="Edit Board bring-up notes">
                       <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
@@ -445,96 +483,16 @@ button.primary:hover{background:var(--accent)}
           </section>
         </div>
       </div>
-      <p class="caption"><strong>2 · The folder manager, file rail absent.</strong> The file rail
-      toggle carries <code>aria-expanded="false"</code> and dims. Path input focused and selected
-      on open; the trash is gone while the form is open and Save is the only accent button.
-      Switching to the file rail now would hide this form but keep the draft: coming back
-      re-renders it with the same text.</p>
+      <p class="caption"><strong>1 · First visit: the folder manager, no file rail.</strong>
+      <code>body[data-active-rail="manager"]</code> is the default when no choice is stored. The
+      manager toggle ships <code>aria-expanded="true"</code> and reads <code>Hide the folder
+      manager</code>. In this 1080px frame the split is 52 + 280 + 6 + 742px pane. The active tile
+      keeps its solid <code>--accent</code> fill in every rail state, so Design tools is visible in
+      the strip while the manager is open. Pressing the manager toggle closes the manager to
+      <code>none</code>; there is no file-list toggle to press.</p>
     </div>
 
-    <!-- 3 · file rail at its 180px minimum -->
-    <div class="case case--wide">
-      <div class="frame frame--b frame--files frame--narrow-rail">
-        <div class="layout">
-          <div class="edge-strip">
-            <button type="button" class="edge-toggle" aria-controls="folder-manager"
-                    aria-expanded="false" aria-label="Toggle the folder manager"
-                    title="Show the folder manager">
-              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
-              </svg>
-            </button>
-            <button type="button" class="edge-toggle" aria-controls="tool-rail"
-                    aria-expanded="true" aria-label="Toggle the file list"
-                    title="Hide the file list">
-              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <path d="M3.5 1.5h5l4 4v9a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1z"/>
-                <path d="M8.5 1.5v4h4"/>
-              </svg>
-            </button>
-          </div>
-
-          <aside class="sidebar rail" id="tool-rail3" aria-label="Files">
-            <div class="folder-picker">
-              <div class="folder-picker-head">
-                <label class="field-label" for="f3-select">Folder</label>
-                <button type="button" id="f3-reload-files" class="folder-reload"
-                        aria-label="Reload the file list" title="Reload the file list">
-                  <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
-                       aria-hidden="true" focusable="false">
-                    <path d="M2.5 8A5.5 5.5 0 0 1 12.3 4.5"/>
-                    <path d="M9.6 2.4 12.4 4.4 10.4 7.2"/>
-                  </svg>
-                </button>
-              </div>
-              <select id="f3-select" class="folder-select" title="/mnt/projects/webapp/docs/design">
-                <option value="">Choose a folder…</option>
-                <option value="/mnt/projects/webapp/docs/design" selected
-                        title="/mnt/projects/webapp/docs/design">Design tools</option>
-                <option value="/mnt/projects/webapp/board/bringup"
-                        title="/mnt/projects/webapp/board/bringup">Board bring-up notes</option>
-              </select>
-              <p class="folder-picker-path" title="/mnt/projects/webapp/docs/design">/mnt/projects/webapp/docs/design</p>
-            </div>
-
-            <input class="filter" type="search" aria-label="Filter files" placeholder="Filter files…">
-            <div class="rail-heading-row">
-              <h2 class="rail-heading">Files (34)</h2>
-              <select class="sort-select" aria-label="Sort files"><option>Name</option></select>
-            </div>
-            <ul class="tool-list">
-              <li class="tool-row" aria-selected="true"><span class="file-name">scope.html</span><span class="file-path"> (adc)</span></li>
-              <li class="tool-row"><span class="file-name">index.html</span></li>
-              <li class="tool-row"><span class="file-name">panel.html</span></li>
-            </ul>
-          </aside>
-
-          <div class="rail-resizer" role="separator" aria-orientation="vertical"
-               aria-label="Resize the sidebar" aria-valuemin="180" aria-valuemax="520"
-               aria-valuenow="180" tabindex="0"></div>
-
-          <section class="pane" aria-label="HTML preview">
-            <div class="pane-header">
-              <span class="pane-path">adc/scope.html</span>
-              <div class="pane-actions">
-                <button type="button" class="ghost">Full screen</button>
-                <button type="button" class="ghost">Reload</button>
-              </div>
-            </div>
-            <div class="pane-body">
-              <p class="pane-placeholder">sandboxed iframe</p>
-            </div>
-          </section>
-        </div>
-      </div>
-      <p class="caption"><strong>3 · File rail at its 180px minimum.</strong> The select is 156px;
-      a long nickname is clipped by the control, so the muted path line under it still says which
-      folder is open. The picker's head row still fits the <code>Folder</code> label and the 24px
-      reload button on one line. The sort select is capped at half the heading row. The manager is
-      closed and shares this width, so it would open at the same 180px.</p>
-    </div>
-
-    <!-- 4 · manager open, no saved folders, add error -->
+    <!-- 2 · manager row hover and focus -->
     <div class="case case--wide">
       <div class="frame frame--b frame--manager">
         <div class="layout">
@@ -546,35 +504,85 @@ button.primary:hover{background:var(--accent)}
                 <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
               </svg>
             </button>
-            <button type="button" class="edge-toggle" aria-controls="tool-rail"
-                    aria-expanded="false" aria-label="Toggle the file list"
-                    title="Show the file list">
-              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <path d="M3.5 1.5h5l4 4v9a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1z"/>
-                <path d="M8.5 1.5v4h4"/>
-              </svg>
-            </button>
+            <div class="edge-sep" role="separator" hidden></div>
+            <div class="edge-tabs" role="group" aria-label="Open folders" hidden></div>
           </div>
 
-          <aside class="sidebar folder-manager" id="folder-manager4" aria-label="Folder manager">
+          <aside class="sidebar folder-manager" aria-label="Folder manager">
             <form class="folder-add" autocomplete="off" aria-label="Add a folder">
               <div class="field-path">
-                <label class="sr-only" for="f4-path">Folder path</label>
-                <input id="f4-path" name="path" type="text" value="/etc/nginx"
-                       placeholder="~/projects/webapp" spellcheck="false"
-                       aria-invalid="true" aria-describedby="f4-error">
+                <label class="sr-only" for="f2-path">Folder path</label>
+                <input id="f2-path" name="path" type="text" placeholder="~/projects/webapp"
+                       spellcheck="false">
               </div>
-              <label class="field-label" for="f4-name">Nickname
+              <label class="field-label" for="f2-name">Nickname
                 <span class="field-optional">(optional)</span></label>
-              <input id="f4-name" name="nickname" type="text" placeholder="e.g. Design tools">
+              <input id="f2-name" name="nickname" type="text" placeholder="e.g. Design tools">
               <button type="submit">Add</button>
-              <p class="folder-add-error" id="f4-error" role="alert">
-                That path is outside the allowed roots.</p>
             </form>
 
             <section class="saved">
               <h2 class="rail-heading">Saved folders</h2>
-              <p class="rail-empty">No saved folders yet. Add one above.</p>
+              <ul class="folder-list" aria-label="Saved folders">
+                <li class="folder-item is-current">
+                  <button type="button" class="folder-info folder-open"
+                          aria-label="Open Design tools" title="/mnt/projects/webapp/docs/design">
+                    <span class="folder-name">Design tools</span>
+                    <span class="folder-path">/mnt/projects/webapp/docs/design</span>
+                  </button>
+                  <div class="folder-actions">
+                    <button type="button" class="folder-edit" aria-label="Edit Design tools">
+                      <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path d="M3 13l.5-2.8 7.2-7.2 2.3 2.3-7.2 7.2z"/><path d="M9.7 3.9l2.3 2.3"/>
+                      </svg>
+                    </button>
+                    <button type="button" class="folder-remove" aria-label="Remove Design tools">
+                      <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path d="M2.5 4h11"/><path d="M6.5 4V2.5h3V4"/><path d="M4 4l.7 9.5h6.6L12 4"/>
+                      </svg>
+                    </button>
+                  </div>
+                </li>
+                <li class="folder-item">
+                  <button type="button" class="folder-info folder-open demo-row-hover"
+                          aria-label="Open Firmware" title="/mnt/projects/webapp/firmware">
+                    <span class="folder-name">Firmware</span>
+                    <span class="folder-path">/mnt/projects/webapp/firmware</span>
+                  </button>
+                  <div class="folder-actions">
+                    <button type="button" class="folder-edit" aria-label="Edit Firmware">
+                      <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path d="M3 13l.5-2.8 7.2-7.2 2.3 2.3-7.2 7.2z"/><path d="M9.7 3.9l2.3 2.3"/>
+                      </svg>
+                    </button>
+                    <button type="button" class="folder-remove" aria-label="Remove Firmware">
+                      <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path d="M2.5 4h11"/><path d="M6.5 4V2.5h3V4"/><path d="M4 4l.7 9.5h6.6L12 4"/>
+                      </svg>
+                    </button>
+                  </div>
+                </li>
+                <li class="folder-item">
+                  <button type="button" class="folder-info folder-open demo-focus"
+                          aria-label="Open Board bring-up notes"
+                          title="/mnt/projects/webapp/board/bringup">
+                    <span class="folder-name">Board bring-up notes</span>
+                    <span class="folder-path">/mnt/projects/webapp/board/bringup</span>
+                  </button>
+                  <div class="folder-actions">
+                    <button type="button" class="folder-edit" aria-label="Edit Board bring-up notes">
+                      <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path d="M3 13l.5-2.8 7.2-7.2 2.3 2.3-7.2 7.2z"/><path d="M9.7 3.9l2.3 2.3"/>
+                      </svg>
+                    </button>
+                    <button type="button" class="folder-remove" aria-label="Remove Board bring-up notes">
+                      <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path d="M2.5 4h11"/><path d="M6.5 4V2.5h3V4"/><path d="M4 4l.7 9.5h6.6L12 4"/>
+                      </svg>
+                    </button>
+                  </div>
+                </li>
+              </ul>
             </section>
           </aside>
 
@@ -582,18 +590,23 @@ button.primary:hover{background:var(--accent)}
                aria-label="Resize the sidebar" aria-valuemin="180" aria-valuemax="520"
                aria-valuenow="280" tabindex="0"></div>
 
-          <section class="pane" aria-label="HTML preview"></section>
+          <section class="pane" aria-label="HTML preview">
+            <div class="pane-body"><p class="pane-placeholder">no file selected</p></div>
+          </section>
         </div>
       </div>
-      <p class="caption"><strong>4 · No saved folders, add failed.</strong> The manager is the open
-      rail and carries the error line; a failed add never switches rails. The file rail is closed
-      and its own empty state is frame 5. The pane has no header and no iframe: nothing is
-      open.</p>
+      <p class="caption"><strong>2 · Manager rows: hover, focus, and the current marker.</strong>
+      The open folder (Design tools) keeps its quiet <code>--row-selected</code> tint and 2px accent
+      bar. A non-current row hover (<code>demo-row-hover</code>) is <code>--row-hover</code> only —
+      never the edge tile's <code>--accent</code> fill. The focused row button
+      (<code>demo-focus</code>) shows the shared 2px <code>--focus-ring</code> outline with 2px
+      offset. Each row's name/path box is the <code>button.folder-open</code>; the pencil and trash
+      are siblings. <code>html-render-rail.md</code> §Saved folder row.</p>
     </div>
 
-    <!-- 5 · file rail open, no saved folders -->
+    <!-- 3 · click a manager row → file rail -->
     <div class="case case--wide">
-      <div class="frame frame--b frame--files">
+      <div class="frame frame--a frame--files">
         <div class="layout">
           <div class="edge-strip">
             <button type="button" class="edge-toggle" aria-controls="folder-manager"
@@ -603,78 +616,67 @@ button.primary:hover{background:var(--accent)}
                 <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
               </svg>
             </button>
-            <button type="button" class="edge-toggle" aria-controls="tool-rail"
-                    aria-expanded="true" aria-label="Toggle the file list"
-                    title="Hide the file list">
-              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <path d="M3.5 1.5h5l4 4v9a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1z"/>
-                <path d="M8.5 1.5v4h4"/>
-              </svg>
-            </button>
-          </div>
-
-          <aside class="sidebar rail" id="tool-rail5" aria-label="Files">
-            <div class="folder-picker">
-              <div class="folder-picker-head">
-                <label class="field-label" for="f5-select">Folder</label>
-                <button type="button" id="f5-reload-files" class="folder-reload" disabled
-                        aria-label="Reload the file list" title="Reload the file list">
-                  <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
+            <div class="edge-sep" role="separator"></div>
+            <div class="edge-tabs" role="group" aria-label="Open folders">
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab" draggable="true" aria-label="Show Design tools"
+                        title="Design tools" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">D</button>
+                <button type="button" class="edge-tab-close" aria-label="Close Design tools"
+                        title="Close Design tools">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
                        aria-hidden="true" focusable="false">
-                    <path d="M2.5 8A5.5 5.5 0 0 1 12.3 4.5"/>
-                    <path d="M9.6 2.4 12.4 4.4 10.4 7.2"/>
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
                   </svg>
                 </button>
               </div>
-              <select id="f5-select" class="folder-select" disabled>
-                <option value="" selected>No saved folders</option>
-              </select>
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab is-active demo-focus" draggable="true"
+                        aria-current="true" aria-label="Show Firmware"
+                        title="Firmware" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">
+                  <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                       aria-hidden="true" focusable="false">
+                    <path d="M5 5h6v6H5z"/>
+                    <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                  </svg>
+                </button>
+                <button type="button" class="edge-tab-close" aria-label="Close Firmware"
+                        title="Close Firmware">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
             </div>
+          </div>
 
-            <input class="filter" type="search" aria-label="Filter files" placeholder="Filter files…">
+          <aside class="sidebar rail" aria-label="Files">
+            <div class="rail-filter-row">
+              <input class="filter" type="search" aria-label="Filter files" placeholder="Filter files…">
+              <button type="button" class="folder-reload" aria-label="Reload the file list"
+                      title="Reload the file list">
+                <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
+                     aria-hidden="true" focusable="false">
+                  <path d="M2.5 8A5.5 5.5 0 0 1 12.3 4.5"/>
+                  <path d="M9.6 2.4 12.4 4.4 10.4 7.2"/>
+                </svg>
+              </button>
+            </div>
             <div class="rail-heading-row">
-              <h2 class="rail-heading">Files</h2>
+              <h2 class="rail-heading">Files (4)</h2>
               <select class="sort-select" aria-label="Sort files"><option>Name</option><option>Newest</option><option>Path</option></select>
             </div>
-            <ul class="tool-list"></ul>
-            <p class="rail-empty">No folders saved yet. Add one in the folder manager.</p>
+            <ul class="tool-list">
+              <li class="tool-row" aria-selected="true"><span class="file-name">scope.html</span><span class="file-path"> (adc)</span></li>
+              <li class="tool-row"><span class="file-name">index.html</span></li>
+              <li class="tool-row"><span class="file-name">panel.html</span><span class="file-path"> (ui)</span></li>
+              <li class="tool-row"><span class="file-name">settings.html</span></li>
+            </ul>
           </aside>
 
           <div class="rail-resizer" role="separator" aria-orientation="vertical"
                aria-label="Resize the sidebar" aria-valuemin="180" aria-valuemax="520"
                aria-valuenow="280" tabindex="0"></div>
-
-          <section class="pane" aria-label="HTML preview"></section>
-        </div>
-      </div>
-      <p class="caption"><strong>5 · No saved folders, the file rail is the open one.</strong> The
-      selector is disabled with a single option, its path line is hidden, and the rail's empty
-      state points at the folder manager — which is one press of the top toggle away. The reload
-      button is disabled and dimmed too: with no folder open there is nothing to re-scan. The pane
-      has no header and no iframe.</p>
-    </div>
-
-    <!-- 6 · neither rail -->
-    <div class="case case--wide">
-      <div class="frame frame--a frame--none">
-        <div class="layout">
-          <div class="edge-strip">
-            <button type="button" class="edge-toggle" aria-controls="folder-manager"
-                    aria-expanded="false" aria-label="Toggle the folder manager"
-                    title="Show the folder manager">
-              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
-              </svg>
-            </button>
-            <button type="button" class="edge-toggle" aria-controls="tool-rail"
-                    aria-expanded="false" aria-label="Toggle the file list"
-                    title="Show the file list">
-              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <path d="M3.5 1.5h5l4 4v9a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1z"/>
-                <path d="M8.5 1.5v4h4"/>
-              </svg>
-            </button>
-          </div>
 
           <section class="pane" aria-label="HTML preview">
             <div class="pane-header">
@@ -692,16 +694,199 @@ button.primary:hover{background:var(--accent)}
           </section>
         </div>
       </div>
-      <p class="caption"><strong>6 · Neither rail: state <code>none</code>.</strong> Pressing the
-      open rail's own toggle gets here in one press, with the pane at full width. Both icons dim
-      and both titles read <code>Show …</code>. The stored value is <code>"none"</code>; either
-      toggle brings its rail back and stays focused itself.</p>
+      <p class="caption"><strong>3 · After clicking the Firmware manager row: the file rail.</strong>
+      The row button ran <code>openFromRow(path)</code>: it appended/activated the Firmware tile,
+      rescanned, saved <code>{ root, tabs, last_tool: null }</code>, switched
+      <code>body[data-active-rail="files"]</code>, and focused the active tile
+      (<code>demo-focus</code> on the accent fill, ring outside the box). The rail has no selector:
+      the filter row carries the 24px reload button, then <code>Files (4)</code> and the sort
+      select. <code>html-render-rail.md</code> §File rail head, decision 22.</p>
     </div>
 
-    <!-- 7 · phone, manager open -->
-    <div class="case">
-      <div class="frame frame--phone frame--manager">
-        <div class="layout layout--narrow">
+    <!-- 4 · file rail at 180px minimum -->
+    <div class="case case--wide">
+      <div class="frame frame--b frame--files frame--narrow-rail">
+        <div class="layout">
+          <div class="edge-strip">
+            <button type="button" class="edge-toggle" aria-controls="folder-manager"
+                    aria-expanded="false" aria-label="Toggle the folder manager"
+                    title="Show the folder manager">
+              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
+              </svg>
+            </button>
+            <div class="edge-sep" role="separator"></div>
+            <div class="edge-tabs" role="group" aria-label="Open folders">
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab is-active" draggable="true" aria-current="true"
+                        aria-label="Show Design tools" title="Design tools"
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">D</button>
+                <button type="button" class="edge-tab-close" aria-label="Close Design tools"
+                        title="Close Design tools">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab" draggable="true" aria-label="Show Firmware"
+                        title="Firmware" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">
+                  <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                       aria-hidden="true" focusable="false">
+                    <path d="M5 5h6v6H5z"/>
+                    <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                  </svg>
+                </button>
+                <button type="button" class="edge-tab-close" aria-label="Close Firmware"
+                        title="Close Firmware">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <aside class="sidebar rail" aria-label="Files">
+            <div class="rail-filter-row">
+              <input class="filter" type="search" aria-label="Filter files" placeholder="Filter files…">
+              <button type="button" class="folder-reload" aria-label="Reload the file list"
+                      title="Reload the file list">
+                <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
+                     aria-hidden="true" focusable="false">
+                  <path d="M2.5 8A5.5 5.5 0 0 1 12.3 4.5"/>
+                  <path d="M9.6 2.4 12.4 4.4 10.4 7.2"/>
+                </svg>
+              </button>
+            </div>
+            <div class="rail-heading-row">
+              <h2 class="rail-heading">Files (34)</h2>
+              <select class="sort-select" aria-label="Sort files"><option>Newest</option><option>Name</option><option>Path</option></select>
+            </div>
+            <ul class="tool-list">
+              <li class="tool-row" aria-selected="true"><span class="file-name">scope.html</span></li>
+              <li class="tool-row"><span class="file-name">index.html</span></li>
+              <li class="tool-row"><span class="file-name">panel.html</span><span class="file-path"> (ui)</span></li>
+              <li class="tool-row"><span class="file-name">settings.html</span></li>
+              <li class="tool-row"><span class="file-name">layout.html</span></li>
+            </ul>
+          </aside>
+
+          <div class="rail-resizer" role="separator" aria-orientation="vertical"
+               aria-label="Resize the sidebar" aria-valuemin="180" aria-valuemax="520"
+               aria-valuenow="180" tabindex="0"></div>
+
+          <section class="pane" aria-label="HTML preview">
+            <div class="pane-body"><p class="pane-placeholder">sandboxed iframe</p></div>
+          </section>
+        </div>
+      </div>
+      <p class="caption"><strong>4 · File rail at the 180px minimum.</strong>
+      The 156px inner width splits as filter ~124px + 8px gap + 24px reload button; the heading row
+      is <code>Files (34)</code> plus the sort select capped at 50%. There is no folder selector or
+      path line to clip. <code>html-render-rail.md</code> §Widths.</p>
+    </div>
+
+    <!-- 5 · tile click on the active tile while files is shown: no-op -->
+    <div class="case case--wide">
+      <div class="frame frame--a frame--files">
+        <div class="layout">
+          <div class="edge-strip">
+            <button type="button" class="edge-toggle" aria-controls="folder-manager"
+                    aria-expanded="false" aria-label="Toggle the folder manager"
+                    title="Show the folder manager">
+              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
+              </svg>
+            </button>
+            <div class="edge-sep" role="separator"></div>
+            <div class="edge-tabs" role="group" aria-label="Open folders">
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab is-active demo-focus" draggable="true"
+                        aria-current="true" aria-label="Show Design tools"
+                        title="Design tools" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">D</button>
+                <button type="button" class="edge-tab-close" aria-label="Close Design tools"
+                        title="Close Design tools">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab" draggable="true" aria-label="Show Firmware"
+                        title="Firmware" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">
+                  <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                       aria-hidden="true" focusable="false">
+                    <path d="M5 5h6v6H5z"/>
+                    <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                  </svg>
+                </button>
+                <button type="button" class="edge-tab-close" aria-label="Close Firmware"
+                        title="Close Firmware">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <aside class="sidebar rail" aria-label="Files">
+            <div class="rail-filter-row">
+              <input class="filter" type="search" aria-label="Filter files" placeholder="Filter files…" value="scope">
+              <button type="button" class="folder-reload" aria-label="Reload the file list"
+                      title="Reload the file list">
+                <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
+                     aria-hidden="true" focusable="false">
+                  <path d="M2.5 8A5.5 5.5 0 0 1 12.3 4.5"/>
+                  <path d="M9.6 2.4 12.4 4.4 10.4 7.2"/>
+                </svg>
+              </button>
+            </div>
+            <div class="rail-heading-row">
+              <h2 class="rail-heading">Files (1)</h2>
+              <select class="sort-select" aria-label="Sort files"><option>Name</option><option>Newest</option><option>Path</option></select>
+            </div>
+            <ul class="tool-list">
+              <li class="tool-row" aria-selected="true"><span class="file-name">scope.html</span><span class="file-path"> (adc)</span></li>
+            </ul>
+          </aside>
+
+          <div class="rail-resizer" role="separator" aria-orientation="vertical"
+               aria-label="Resize the sidebar" aria-valuemin="180" aria-valuemax="520"
+               aria-valuenow="280" tabindex="0"></div>
+
+          <section class="pane" aria-label="HTML preview">
+            <div class="pane-header">
+              <span class="pane-path">adc/scope.html</span>
+              <div class="pane-actions">
+                <button type="button" class="ghost">Full screen</button>
+                <button type="button" class="ghost">Copy path</button>
+                <a class="ghost" href="#">New tab</a>
+                <button type="button" class="ghost">Reload</button>
+              </div>
+            </div>
+            <div class="pane-body"><p class="pane-placeholder">sandboxed iframe — adc/scope.html</p></div>
+          </section>
+        </div>
+      </div>
+      <p class="caption"><strong>5 · Tile click on the active tile while the file rail is shown:
+      no-op.</strong> The active tile <code>D</code> is focused (<code>demo-focus</code>) and the rail
+      is already <code>files</code>. Pressing it does nothing: no rescan, the filter
+      <code>scope</code> and the selected <code>scope.html</code> stay, no settings write, the rail
+      does not close. The same tile clicked with the manager or <code>none</code> shown would switch
+      to <code>files</code> with no rescan; refresh is the reload button's job.
+      <code>html-render-rail.md</code> decision 23.</p>
+    </div>
+
+    <!-- 6 · manager open, no saved folders, add error -->
+    <div class="case case--wide">
+      <div class="frame frame--b frame--manager">
+        <div class="layout">
           <div class="edge-strip">
             <button type="button" class="edge-toggle" aria-controls="folder-manager"
                     aria-expanded="true" aria-label="Toggle the folder manager"
@@ -710,37 +895,297 @@ button.primary:hover{background:var(--accent)}
                 <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
               </svg>
             </button>
-            <button type="button" class="edge-toggle" aria-controls="tool-rail"
-                    aria-expanded="false" aria-label="Toggle the file list"
-                    title="Show the file list">
-              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <path d="M3.5 1.5h5l4 4v9a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1z"/>
-                <path d="M8.5 1.5v4h4"/>
-              </svg>
-            </button>
+            <div class="edge-sep" role="separator" hidden></div>
+            <div class="edge-tabs" role="group" aria-label="Open folders" hidden></div>
           </div>
 
-          <aside class="sidebar folder-manager" id="folder-manager7" aria-label="Folder manager">
+          <aside class="sidebar folder-manager" aria-label="Folder manager">
             <form class="folder-add" autocomplete="off" aria-label="Add a folder">
               <div class="field-path">
-                <label class="sr-only" for="f7-path">Folder path</label>
-                <input id="f7-path" name="path" type="text" value="/mnt/projects/webapp"
-                       placeholder="~/projects/webapp" spellcheck="false">
+                <label class="sr-only" for="f6-path">Folder path</label>
+                <input id="f6-path" name="path" type="text" value="/mnt/projects/webapp/nope"
+                       aria-invalid="true" aria-describedby="f6-error" spellcheck="false">
               </div>
-              <label class="field-label" for="f7-name">Nickname
+              <label class="field-label" for="f6-name">Nickname
                 <span class="field-optional">(optional)</span></label>
-              <input id="f7-name" name="nickname" type="text" placeholder="e.g. Design tools">
+              <input id="f6-name" name="nickname" type="text" placeholder="e.g. Design tools">
+              <button type="submit">Add</button>
+              <p class="folder-add-error" id="f6-error" role="alert">There is no folder at that path.</p>
+            </form>
+
+            <section class="saved">
+              <h2 class="rail-heading">Saved folders</h2>
+              <ul class="folder-list" aria-label="Saved folders"></ul>
+              <p class="rail-empty">No saved folders yet. Add one above.</p>
+            </section>
+          </aside>
+
+          <div class="rail-resizer" role="separator" aria-orientation="vertical"
+               aria-label="Resize the sidebar" aria-valuemin="180" aria-valuemax="520"
+               aria-valuenow="280" tabindex="0"></div>
+
+          <section class="pane" aria-label="HTML preview"></section>
+        </div>
+      </div>
+      <p class="caption"><strong>6 · Manager, no saved folders, add error.</strong>
+      The path error is one inline <code>role="alert"</code> line with
+      <code>aria-invalid</code> on the input; the manager stays open. The pane is empty.</p>
+    </div>
+
+    <!-- 7 · file rail with no folder open -->
+    <div class="case case--wide">
+      <div class="frame frame--b frame--files">
+        <div class="layout">
+          <div class="edge-strip">
+            <button type="button" class="edge-toggle" aria-controls="folder-manager"
+                    aria-expanded="false" aria-label="Toggle the folder manager"
+                    title="Show the folder manager">
+              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
+              </svg>
+            </button>
+            <div class="edge-sep" role="separator" hidden></div>
+            <div class="edge-tabs" role="group" aria-label="Open folders" hidden></div>
+          </div>
+
+          <aside class="sidebar rail" aria-label="Files">
+            <div class="rail-filter-row">
+              <input class="filter" type="search" aria-label="Filter files" placeholder="Filter files…">
+              <button type="button" class="folder-reload" disabled
+                      aria-label="Reload the file list" title="Reload the file list">
+                <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
+                     aria-hidden="true" focusable="false">
+                  <path d="M2.5 8A5.5 5.5 0 0 1 12.3 4.5"/>
+                  <path d="M9.6 2.4 12.4 4.4 10.4 7.2"/>
+                </svg>
+              </button>
+            </div>
+            <div class="rail-heading-row">
+              <h2 class="rail-heading">Files</h2>
+              <select class="sort-select" aria-label="Sort files"><option>Name</option><option>Newest</option><option>Path</option></select>
+            </div>
+            <ul class="tool-list"></ul>
+            <p class="rail-empty">Open a folder from the folder manager or the open-folder tiles.</p>
+          </aside>
+
+          <div class="rail-resizer" role="separator" aria-orientation="vertical"
+               aria-label="Resize the sidebar" aria-valuemin="180" aria-valuemax="520"
+               aria-valuenow="280" tabindex="0"></div>
+
+          <section class="pane" aria-label="HTML preview"></section>
+        </div>
+      </div>
+      <p class="caption"><strong>7 · File rail, no folder open.</strong>
+      The empty message points at the manager and the tiles, not at a selector. Reload is
+      <code>disabled</code> and dimmed (nothing to re-scan); the heading reads
+      <code>Files</code>.</p>
+    </div>
+
+    <!-- 8 · neither rail, with the hover/focus close badge -->
+    <div class="case case--wide">
+      <div class="frame frame--b frame--none">
+        <div class="layout">
+          <div class="edge-strip">
+            <button type="button" class="edge-toggle" aria-controls="folder-manager"
+                    aria-expanded="false" aria-label="Toggle the folder manager"
+                    title="Show the folder manager">
+              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
+              </svg>
+            </button>
+            <div class="edge-sep" role="separator"></div>
+            <div class="edge-tabs" role="group" aria-label="Open folders">
+              <div class="edge-tab-wrap demo-hover">
+                <button type="button" class="edge-tab is-active" draggable="true" aria-current="true"
+                        aria-label="Show Design tools" title="Design tools"
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">D</button>
+                <button type="button" class="edge-tab-close demo-close-hover"
+                        aria-label="Close Design tools" title="Close Design tools">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap demo-hover">
+                <button type="button" class="edge-tab" draggable="true" aria-label="Show Firmware"
+                        title="Firmware" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">
+                  <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                       aria-hidden="true" focusable="false">
+                    <path d="M5 5h6v6H5z"/>
+                    <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                  </svg>
+                </button>
+                <button type="button" class="edge-tab-close" aria-label="Close Firmware"
+                        title="Close Firmware">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab" draggable="true" aria-label="Show Board bring-up notes"
+                        title="Board bring-up notes" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">B</button>
+                <button type="button" class="edge-tab-close" aria-label="Close Board bring-up notes"
+                        title="Close Board bring-up notes">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <section class="pane" aria-label="HTML preview">
+            <div class="pane-header">
+              <span class="pane-path">adc/scope.html</span>
+              <div class="pane-actions">
+                <button type="button" class="ghost">Full screen</button>
+                <button type="button" class="ghost">Copy path</button>
+                <a class="ghost" href="#">New tab</a>
+                <button type="button" class="ghost">Reload</button>
+              </div>
+            </div>
+            <div class="pane-body"><p class="pane-placeholder">sandboxed iframe — adc/scope.html</p></div>
+          </section>
+        </div>
+      </div>
+      <p class="caption"><strong>8 · Neither rail (<code>none</code>), with the close badge.</strong>
+      One dimmed manager toggle, the separator, three tiles. Top two slots are in the
+      <code>demo-hover</code> state: the inactive tile takes <code>--row-hover</code>, the active
+      tile keeps its <code>--accent</code> fill, and each 16×16 close badge shows at the slot's
+      top-right with the 8px overhang. The active tile's badge is the same <code>--surface</code>
+      disc over the fill. Clicking any tile brings the file rail back.</p>
+    </div>
+
+    <!-- 9 · close moved focus down -->
+    <div class="case case--wide">
+      <div class="frame frame--b frame--none">
+        <div class="layout">
+          <div class="edge-strip">
+            <button type="button" class="edge-toggle" aria-controls="folder-manager"
+                    aria-expanded="false" aria-label="Toggle the folder manager"
+                    title="Show the folder manager">
+              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
+              </svg>
+            </button>
+            <div class="edge-sep" role="separator"></div>
+            <div class="edge-tabs" role="group" aria-label="Open folders">
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab" draggable="true" aria-label="Show Firmware"
+                        title="Firmware" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">
+                  <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                       aria-hidden="true" focusable="false">
+                    <path d="M5 5h6v6H5z"/>
+                    <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                  </svg>
+                </button>
+                <button type="button" class="edge-tab-close" aria-label="Close Firmware"
+                        title="Close Firmware">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab" draggable="true" aria-label="Show Board bring-up notes"
+                        title="Board bring-up notes" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">B</button>
+                <button type="button" class="edge-tab-close demo-focus"
+                        aria-label="Close Board bring-up notes"
+                        title="Close Board bring-up notes">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <section class="pane" aria-label="HTML preview">
+            <div class="pane-body"><p class="pane-placeholder">no file selected</p></div>
+          </section>
+        </div>
+      </div>
+      <p class="caption"><strong>9 · Close badge focus.</strong> A focused close badge uses the shared
+      ring on a 4px <code>--surface</code> halo (<code>demo-focus</code> here; the real rule is the
+      halo plus offset). After a close, focus moves to the tile now at the closed index, else the
+      tile above, else <code>#manager-toggle</code>. The badge sits in the tab order even at rest
+      (<code>opacity: 0</code>, never <code>display: none</code>).</p>
+    </div>
+
+    <!-- 10 · 180px manager with the icon picker in the edit form -->
+    <div class="case case--wide">
+      <div class="frame frame--b frame--manager frame--narrow-rail">
+        <div class="layout">
+          <div class="edge-strip">
+            <button type="button" class="edge-toggle" aria-controls="folder-manager"
+                    aria-expanded="true" aria-label="Toggle the folder manager"
+                    title="Hide the folder manager">
+              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
+              </svg>
+            </button>
+            <div class="edge-sep" role="separator"></div>
+            <div class="edge-tabs" role="group" aria-label="Open folders">
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab is-active" draggable="true" aria-current="true"
+                        aria-label="Show Design tools" title="Design tools"
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">D</button>
+                <button type="button" class="edge-tab-close" aria-label="Close Design tools"
+                        title="Close Design tools">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab" draggable="true" aria-label="Show Firmware"
+                        title="Firmware" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">
+                  <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                       aria-hidden="true" focusable="false">
+                    <path d="M5 5h6v6H5z"/>
+                    <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                  </svg>
+                </button>
+                <button type="button" class="edge-tab-close" aria-label="Close Firmware"
+                        title="Close Firmware">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <aside class="sidebar folder-manager" aria-label="Folder manager">
+            <form class="folder-add" autocomplete="off" aria-label="Add a folder">
+              <div class="field-path">
+                <label class="sr-only" for="f10-path">Folder path</label>
+                <input id="f10-path" name="path" type="text" placeholder="~/projects/webapp"
+                       spellcheck="false">
+              </div>
+              <label class="field-label" for="f10-name">Nickname
+                <span class="field-optional">(optional)</span></label>
+              <input id="f10-name" name="nickname" type="text" placeholder="e.g. Design tools">
               <button type="submit">Add</button>
             </form>
 
             <section class="saved">
               <h2 class="rail-heading">Saved folders</h2>
               <ul class="folder-list" aria-label="Saved folders">
-                <li class="folder-item is-current" data-path="/mnt/projects/webapp/docs/design">
-                  <div class="folder-info" title="/mnt/projects/webapp/docs/design">
+                <li class="folder-item is-current">
+                  <button type="button" class="folder-info folder-open"
+                          aria-label="Open Design tools" title="/mnt/projects/webapp/docs/design">
                     <span class="folder-name">Design tools</span>
                     <span class="folder-path">/mnt/projects/webapp/docs/design</span>
-                  </div>
+                  </button>
                   <div class="folder-actions">
                     <button type="button" class="folder-edit" aria-label="Edit Design tools">
                       <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
@@ -754,11 +1199,428 @@ button.primary:hover{background:var(--accent)}
                     </button>
                   </div>
                 </li>
-                <li class="folder-item" data-path="/mnt/projects/webapp/firmware">
-                  <div class="folder-info" title="/mnt/projects/webapp/firmware">
+                <li class="folder-item is-editing">
+                  <form class="folder-edit-form" novalidate>
+                    <label class="field-label" for="f10-epath">Folder path</label>
+                    <input class="folder-edit-input folder-edit-path" id="f10-epath"
+                           name="path" type="text" spellcheck="false"
+                           value="/mnt/projects/webapp/firmware">
+                    <label class="field-label" for="f10-ename">Nickname
+                      <span class="field-optional">(optional)</span></label>
+                    <input class="folder-edit-input" id="f10-ename" name="nickname"
+                           type="text" value="Firmware">
+                    <div class="folder-icon-head">
+                      <span class="folder-icon-preview" aria-hidden="true">F</span>
+                      <span class="field-label" id="f10-icon-label">Icon</span>
+                    </div>
+                    <div class="folder-icon-picker" role="radiogroup"
+                         aria-labelledby="f10-icon-label">
+                      <label class="icon-option" title="Letter (F)">
+                        <input class="icon-option-input" type="radio" name="icon" value="" checked>
+                        <span class="icon-option-glyph" aria-hidden="true">F</span>
+                        <span class="sr-only">Letter (F)</span>
+                      </label>
+                      <label class="icon-option" title="Code">
+                        <input class="icon-option-input" type="radio" name="icon" value="code">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M5.5 4 2 8l3.5 4"/>
+                            <path d="M10.5 4 14 8l-3.5 4"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Code</span>
+                      </label>
+                      <label class="icon-option" title="Chip">
+                        <input class="icon-option-input" type="radio" name="icon" value="chip">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M5 5h6v6H5z"/>
+                            <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Chip</span>
+                      </label>
+                      <label class="icon-option" title="Book">
+                        <input class="icon-option-input" type="radio" name="icon" value="book">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M2.5 4.5h4.2L8 5.8l1.3-1.3h4.2v7.5H9.3L8 13.3l-1.3-1.3H2.5z"/>
+                            <path d="M8 5.8v7.5"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Book</span>
+                      </label>
+                      <label class="icon-option" title="Chart">
+                        <input class="icon-option-input" type="radio" name="icon" value="chart">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M3 13h10"/>
+                            <path d="M5.5 13V8.5"/>
+                            <path d="M8 13V5.5"/>
+                            <path d="M10.5 13V10"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Chart</span>
+                      </label>
+                      <label class="icon-option" title="Doc">
+                        <input class="icon-option-input" type="radio" name="icon" value="doc">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M4.5 2.5h4.5l3 3v8h-7.5z"/>
+                            <path d="M9 2.5v3h3"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Doc</span>
+                      </label>
+                      <label class="icon-option" title="Image">
+                        <input class="icon-option-input" type="radio" name="icon" value="image">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M2.5 3.5h11v9h-11z"/>
+                            <path d="M6 6.2a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/>
+                            <path d="M3.5 11 6.5 8l2.5 2.2 1.8-1.5 2.2 2.3"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Image</span>
+                      </label>
+                      <label class="icon-option" title="Folder">
+                        <input class="icon-option-input" type="radio" name="icon" value="folder">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M2.5 4.5h4l1.5 2h5.5v6h-11z"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Folder</span>
+                      </label>
+                      <label class="icon-option" title="Star">
+                        <input class="icon-option-input" type="radio" name="icon" value="star">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M8 2.5l1.7 3.5 3.8.5-2.8 2.7.7 3.8L8 11.2l-3.4 1.8.7-3.8L2.5 6.5l3.8-.5z"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Star</span>
+                      </label>
+                      <label class="icon-option" title="Terminal">
+                        <input class="icon-option-input" type="radio" name="icon" value="terminal">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M3 5l3.2 3L3 11"/>
+                            <path d="M8.5 11.5h4.5"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Terminal</span>
+                      </label>
+                      <label class="icon-option" title="Gear">
+                        <input class="icon-option-input" type="radio" name="icon" value="gear">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M8 4.4a3.6 3.6 0 1 1 0 7.2a3.6 3.6 0 1 1 0-7.2"/>
+                            <path d="M11.6 8h1.6M4.4 8H2.8M8 4.4V2.8M8 11.6v1.6M10.55 5.45 11.68 4.32M5.45 10.55 4.32 11.68M5.45 5.45 4.32 4.32M10.55 10.55 11.68 11.68"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Gear</span>
+                      </label>
+                      <label class="icon-option" title="Waveform">
+                        <input class="icon-option-input" type="radio" name="icon" value="waveform">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M1.5 10.5h2V5.5h4v5h4v-5h3"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Waveform</span>
+                      </label>
+                      <label class="icon-option" title="Bug">
+                        <input class="icon-option-input" type="radio" name="icon" value="bug">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M8 5.5a2.6 2.6 0 0 1 2.6 2.6v1.3a2.6 2.6 0 0 1-5.2 0V8.1A2.6 2.6 0 0 1 8 5.5z"/>
+                            <path d="M6.6 5.6 5.6 3.6M9.4 5.6l1-2"/>
+                            <path d="M5.4 8.6H3.4M10.6 8.6h2M5.7 10.6 4 12M10.3 10.6 12 12"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Bug</span>
+                      </label>
+                      <label class="icon-option" title="Home">
+                        <input class="icon-option-input" type="radio" name="icon" value="home">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M2.5 7.6 8 3l5.5 4.6"/>
+                            <path d="M4 7v6h8V7"/>
+                            <path d="M6.5 13V9.8h3V13"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Home</span>
+                      </label>
+                      <label class="icon-option" title="Clock">
+                        <input class="icon-option-input" type="radio" name="icon" value="clock">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M8 3a5 5 0 1 1 0 10a5 5 0 1 1 0-10"/>
+                            <path d="M8 5.2V8l2 1.2"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Clock</span>
+                      </label>
+                      <label class="icon-option" title="Wrench">
+                        <input class="icon-option-input" type="radio" name="icon" value="wrench">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M13.3 3.9 12.4 4.8 11.2 3.6 12.1 2.7A2.8 2.8 0 1 0 13.3 3.9z"/>
+                            <path d="M8.8 7.2 3 13"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Wrench</span>
+                      </label>
+                      <label class="icon-option" title="Database">
+                        <input class="icon-option-input" type="radio" name="icon" value="database">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M3 4.5a5 1.8 0 1 1 10 0a5 1.8 0 1 1-10 0"/>
+                            <path d="M3 4.5v7c0 1 2.2 1.8 5 1.8s5-.8 5-1.8v-7"/>
+                            <path d="M3 8c0 1 2.2 1.8 5 1.8s5-.8 5-1.8"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Database</span>
+                      </label>
+                    </div>
+                    <p class="folder-edit-error" role="alert" hidden></p>
+                    <div class="folder-edit-actions">
+                      <button type="submit" class="primary">Save</button>
+                      <button type="button" class="ghost folder-edit-cancel">Cancel</button>
+                    </div>
+                  </form>
+                </li>
+              </ul>
+            </section>
+          </aside>
+
+          <div class="rail-resizer" role="separator" aria-orientation="vertical"
+               aria-label="Resize the sidebar" aria-valuemin="180" aria-valuemax="520"
+               aria-valuenow="180" tabindex="0"></div>
+
+          <section class="pane" aria-label="HTML preview">
+            <div class="pane-body"><p class="pane-placeholder">sandboxed iframe</p></div>
+          </section>
+        </div>
+      </div>
+      <p class="caption"><strong>10 · Manager at 180px with the icon picker, overflowing.</strong>
+      Editing swaps a row for the inline form; Save is the manager's only accent button. The picker
+      is a radio group of 24px tiles — the letter option first, then one tile per allowlisted id —
+      in a bordered box capped at three rows: 4 columns here, 17 tiles in 5 rows, so it scrolls
+      vertically and a sliver of the fourth row shows. The letter tile checked means the letter
+      draft <code>F</code>; the preview tile beside <code>Icon</code> shows the same. The picker
+      tiles and the preview stay 24×24 (the strip tile is 28×28 with an 18px glyph).
+      <code>html-render-rail.md</code> §Folder icon, decision 21.</p>
+    </div>
+
+    <!-- 11 · dark theme -->
+    <div class="case case--wide">
+      <div class="frame frame--a frame--files frame--dark">
+        <div class="layout">
+          <div class="edge-strip">
+            <button type="button" class="edge-toggle" aria-controls="folder-manager"
+                    aria-expanded="false" aria-label="Toggle the folder manager"
+                    title="Show the folder manager">
+              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
+              </svg>
+            </button>
+            <div class="edge-sep" role="separator"></div>
+            <div class="edge-tabs" role="group" aria-label="Open folders">
+              <div class="edge-tab-wrap demo-hover">
+                <button type="button" class="edge-tab is-active" draggable="true" aria-current="true"
+                        aria-label="Show Design tools" title="Design tools"
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">D</button>
+                <button type="button" class="edge-tab-close demo-surface-ring"
+                        aria-label="Close Design tools" title="Close Design tools">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab" draggable="true" aria-label="Show Firmware"
+                        title="Firmware" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">
+                  <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                       aria-hidden="true" focusable="false">
+                    <path d="M5 5h6v6H5z"/>
+                    <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                  </svg>
+                </button>
+                <button type="button" class="edge-tab-close" aria-label="Close Firmware"
+                        title="Close Firmware">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <aside class="sidebar rail" aria-label="Files">
+            <div class="rail-filter-row">
+              <input class="filter" type="search" aria-label="Filter files" placeholder="Filter files…">
+              <button type="button" class="folder-reload" aria-label="Reload the file list"
+                      title="Reload the file list">
+                <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
+                     aria-hidden="true" focusable="false">
+                  <path d="M2.5 8A5.5 5.5 0 0 1 12.3 4.5"/>
+                  <path d="M9.6 2.4 12.4 4.4 10.4 7.2"/>
+                </svg>
+              </button>
+            </div>
+            <div class="rail-heading-row">
+              <h2 class="rail-heading">Files (12)</h2>
+              <select class="sort-select" aria-label="Sort files"><option>Name</option><option>Newest</option><option>Path</option></select>
+            </div>
+            <ul class="tool-list">
+              <li class="tool-row" aria-selected="true"><span class="file-name">scope.html</span><span class="file-path"> (adc)</span></li>
+              <li class="tool-row"><span class="file-name">index.html</span></li>
+              <li class="tool-row"><span class="file-name">panel.html</span><span class="file-path"> (ui)</span></li>
+            </ul>
+          </aside>
+
+          <div class="rail-resizer" role="separator" aria-orientation="vertical"
+               aria-label="Resize the sidebar" aria-valuemin="180" aria-valuemax="520"
+               aria-valuenow="280" tabindex="0"></div>
+
+          <section class="pane" aria-label="HTML preview">
+            <div class="pane-header">
+              <span class="pane-path">adc/scope.html</span>
+              <div class="pane-actions">
+                <button type="button" class="ghost">Full screen</button>
+                <button type="button" class="ghost">Copy path</button>
+                <a class="ghost" href="#">New tab</a>
+                <button type="button" class="ghost">Reload</button>
+              </div>
+            </div>
+            <div class="pane-body"><p class="pane-placeholder">sandboxed iframe — adc/scope.html</p></div>
+          </section>
+        </div>
+      </div>
+      <p class="caption"><strong>11 · Dark theme.</strong> Tokens only: the active tile is
+      <code>--accent</code> with <code>--accent-fg</code> (7.5:1), the close badge is a
+      <code>--surface</code> disc with a 1px <code>--border</code>; its focus ring
+      (<code>demo-surface-ring</code>) sits on a 4px <code>--surface</code> halo so the ring is
+      never painted on the fill.</p>
+    </div>
+
+    <!-- 12 · phone, manager open -->
+    <div class="case">
+      <div class="frame frame--phone frame--manager">
+        <div class="layout layout--narrow">
+          <div class="edge-strip">
+            <button type="button" class="edge-toggle" aria-controls="folder-manager"
+                    aria-expanded="true" aria-label="Toggle the folder manager"
+                    title="Hide the folder manager">
+              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
+              </svg>
+            </button>
+            <div class="edge-sep" role="separator"></div>
+            <div class="edge-tabs" role="group" aria-label="Open folders">
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab is-active" draggable="true" aria-current="true"
+                        aria-label="Show Design tools" title="Design tools"
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">D</button>
+                <button type="button" class="edge-tab-close" aria-label="Close Design tools"
+                        title="Close Design tools">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab" draggable="true" aria-label="Show Firmware"
+                        title="Firmware" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">
+                  <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                       aria-hidden="true" focusable="false">
+                    <path d="M5 5h6v6H5z"/>
+                    <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                  </svg>
+                </button>
+                <button type="button" class="edge-tab-close" aria-label="Close Firmware"
+                        title="Close Firmware">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab" draggable="true" aria-label="Show Board bring-up notes"
+                        title="Board bring-up notes" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">B</button>
+                <button type="button" class="edge-tab-close" aria-label="Close Board bring-up notes"
+                        title="Close Board bring-up notes">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <aside class="sidebar folder-manager" aria-label="Folder manager">
+            <form class="folder-add" autocomplete="off" aria-label="Add a folder">
+              <div class="field-path">
+                <label class="sr-only" for="f12-path">Folder path</label>
+                <input id="f12-path" name="path" type="text" placeholder="~/projects/webapp"
+                       spellcheck="false">
+              </div>
+              <label class="field-label" for="f12-name">Nickname
+                <span class="field-optional">(optional)</span></label>
+              <input id="f12-name" name="nickname" type="text" placeholder="e.g. Design tools">
+              <button type="submit">Add</button>
+            </form>
+            <section class="saved">
+              <h2 class="rail-heading">Saved folders</h2>
+              <ul class="folder-list" aria-label="Saved folders">
+                <li class="folder-item is-current">
+                  <button type="button" class="folder-info folder-open"
+                          aria-label="Open Design tools" title="/mnt/projects/webapp/docs/design">
+                    <span class="folder-name">Design tools</span>
+                    <span class="folder-path">/mnt/projects/webapp/docs/design</span>
+                  </button>
+                  <div class="folder-actions">
+                    <button type="button" class="folder-edit" aria-label="Edit Design tools">
+                      <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path d="M3 13l.5-2.8 7.2-7.2 2.3 2.3-7.2 7.2z"/><path d="M9.7 3.9l2.3 2.3"/>
+                      </svg>
+                    </button>
+                    <button type="button" class="folder-remove" aria-label="Remove Design tools">
+                      <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path d="M2.5 4h11"/><path d="M6.5 4V2.5h3V4"/><path d="M4 4l.7 9.5h6.6L12 4"/>
+                      </svg>
+                    </button>
+                  </div>
+                </li>
+                <li class="folder-item">
+                  <button type="button" class="folder-info folder-open"
+                          aria-label="Open Firmware" title="/mnt/projects/webapp/firmware">
                     <span class="folder-name">Firmware</span>
                     <span class="folder-path">/mnt/projects/webapp/firmware</span>
-                  </div>
+                  </button>
                   <div class="folder-actions">
                     <button type="button" class="folder-edit" aria-label="Edit Firmware">
                       <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
@@ -777,25 +1639,16 @@ button.primary:hover{background:var(--accent)}
           </aside>
 
           <section class="pane" aria-label="HTML preview">
-            <div class="pane-header">
-              <span class="pane-path">adc/scope.html</span>
-              <div class="pane-actions">
-                <button type="button" class="ghost">Reload</button>
-              </div>
-            </div>
-            <div class="pane-body">
-              <p class="pane-placeholder">sandboxed iframe</p>
-            </div>
+            <div class="pane-body"><p class="pane-placeholder">sandboxed iframe</p></div>
           </section>
         </div>
       </div>
-      <p class="caption"><strong>7 · 360px, the manager open.</strong> One column through CSS
-      <code>flex</code>. The manager fills 45% at most and its list scrolls; the pane gets the
-      rest. The file rail is absent, not squeezed above the pane. Resizers are hidden at this
-      width.</p>
+      <p class="caption"><strong>12 · 360px: the horizontal strip.</strong> The strip is a 56px row:
+      the manager toggle, a 1×20 separator, then the slots scrolling sideways. The open sidebar is
+      full width and capped at 45% of the height; the resizer is hidden. One rail at this width too.</p>
     </div>
 
-    <!-- 8 · phone, file rail open -->
+    <!-- 13 · phone, file rail open, close badge shown -->
     <div class="case">
       <div class="frame frame--phone frame--files">
         <div class="layout layout--narrow">
@@ -807,40 +1660,63 @@ button.primary:hover{background:var(--accent)}
                 <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
               </svg>
             </button>
-            <button type="button" class="edge-toggle" aria-controls="tool-rail"
-                    aria-expanded="true" aria-label="Toggle the file list"
-                    title="Hide the file list">
-              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <path d="M3.5 1.5h5l4 4v9a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1z"/>
-                <path d="M8.5 1.5v4h4"/>
-              </svg>
-            </button>
-          </div>
-
-          <aside class="sidebar rail" id="tool-rail8" aria-label="Files">
-            <div class="folder-picker">
-              <div class="folder-picker-head">
-                <label class="field-label" for="f8-select">Folder</label>
-                <button type="button" id="f8-reload-files" class="folder-reload"
-                        aria-label="Reload the file list" title="Reload the file list">
-                  <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
+            <div class="edge-sep" role="separator"></div>
+            <div class="edge-tabs" role="group" aria-label="Open folders">
+              <div class="edge-tab-wrap demo-hover">
+                <button type="button" class="edge-tab is-active" draggable="true" aria-current="true"
+                        aria-label="Show Design tools" title="Design tools"
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">D</button>
+                <button type="button" class="edge-tab-close" aria-label="Close Design tools"
+                        title="Close Design tools">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
                        aria-hidden="true" focusable="false">
-                    <path d="M2.5 8A5.5 5.5 0 0 1 12.3 4.5"/>
-                    <path d="M9.6 2.4 12.4 4.4 10.4 7.2"/>
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
                   </svg>
                 </button>
               </div>
-              <select id="f8-select" class="folder-select" title="/mnt/projects/webapp/docs/design">
-                <option value="">Choose a folder…</option>
-                <option value="/mnt/projects/webapp/docs/design" selected
-                        title="/mnt/projects/webapp/docs/design">Design tools</option>
-                <option value="/mnt/projects/webapp/firmware"
-                        title="/mnt/projects/webapp/firmware">Firmware</option>
-              </select>
-              <p class="folder-picker-path" title="/mnt/projects/webapp/docs/design">/mnt/projects/webapp/docs/design</p>
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab" draggable="true" aria-label="Show Firmware"
+                        title="Firmware" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">
+                  <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                       aria-hidden="true" focusable="false">
+                    <path d="M5 5h6v6H5z"/>
+                    <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                  </svg>
+                </button>
+                <button type="button" class="edge-tab-close" aria-label="Close Firmware"
+                        title="Close Firmware">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab" draggable="true" aria-label="Show Board bring-up notes"
+                        title="Board bring-up notes" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">B</button>
+                <button type="button" class="edge-tab-close" aria-label="Close Board bring-up notes"
+                        title="Close Board bring-up notes">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
             </div>
+          </div>
 
-            <input class="filter" type="search" aria-label="Filter files" placeholder="Filter files…">
+          <aside class="sidebar rail" aria-label="Files">
+            <div class="rail-filter-row">
+              <input class="filter" type="search" aria-label="Filter files" placeholder="Filter files…">
+              <button type="button" class="folder-reload" aria-label="Reload the file list"
+                      title="Reload the file list">
+                <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
+                     aria-hidden="true" focusable="false">
+                  <path d="M2.5 8A5.5 5.5 0 0 1 12.3 4.5"/>
+                  <path d="M9.6 2.4 12.4 4.4 10.4 7.2"/>
+                </svg>
+              </button>
+            </div>
             <div class="rail-heading-row">
               <h2 class="rail-heading">Files (12)</h2>
               <select class="sort-select" aria-label="Sort files"><option>Name</option><option>Newest</option><option>Path</option></select>
@@ -848,26 +1724,968 @@ button.primary:hover{background:var(--accent)}
             <ul class="tool-list">
               <li class="tool-row" aria-selected="true"><span class="file-name">scope.html</span><span class="file-path"> (adc)</span></li>
               <li class="tool-row"><span class="file-name">index.html</span></li>
+              <li class="tool-row"><span class="file-name">panel.html</span><span class="file-path"> (ui)</span></li>
             </ul>
           </aside>
+
+          <section class="pane" aria-label="HTML preview">
+            <div class="pane-body"><p class="pane-placeholder">sandboxed iframe</p></div>
+          </section>
+        </div>
+      </div>
+      <p class="caption"><strong>13 · 360px: file rail open, close badge showing.</strong> The slot
+      row scrolls sideways under the toggle and separator; a shown close badge overhangs its tile's
+      right edge into the 8px gap and never covers the next tile. The filter row keeps the 24px
+      reload button at the right; there is no selector at this width either.</p>
+    </div>
+
+    <!-- 14 · icon picker at 280px, checked icon with focus ring -->
+    <div class="case case--wide">
+      <div class="frame frame--b frame--manager">
+        <div class="layout">
+          <div class="edge-strip">
+            <button type="button" class="edge-toggle" aria-controls="folder-manager"
+                    aria-expanded="true" aria-label="Toggle the folder manager"
+                    title="Hide the folder manager">
+              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
+              </svg>
+            </button>
+            <div class="edge-sep" role="separator"></div>
+            <div class="edge-tabs" role="group" aria-label="Open folders">
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab is-active" draggable="true" aria-current="true"
+                        aria-label="Show Design tools" title="Design tools"
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">D</button>
+                <button type="button" class="edge-tab-close" aria-label="Close Design tools"
+                        title="Close Design tools">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab" draggable="true" aria-label="Show Firmware"
+                        title="Firmware" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">
+                  <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                       aria-hidden="true" focusable="false">
+                    <path d="M5 5h6v6H5z"/>
+                    <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                  </svg>
+                </button>
+                <button type="button" class="edge-tab-close" aria-label="Close Firmware"
+                        title="Close Firmware">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <aside class="sidebar folder-manager" aria-label="Folder manager">
+            <form class="folder-add" autocomplete="off" aria-label="Add a folder">
+              <div class="field-path">
+                <label class="sr-only" for="f14-path">Folder path</label>
+                <input id="f14-path" name="path" type="text" placeholder="~/projects/webapp"
+                       spellcheck="false">
+              </div>
+              <label class="field-label" for="f14-name">Nickname
+                <span class="field-optional">(optional)</span></label>
+              <input id="f14-name" name="nickname" type="text" placeholder="e.g. Design tools">
+              <button type="submit">Add</button>
+            </form>
+
+            <section class="saved">
+              <h2 class="rail-heading">Saved folders</h2>
+              <ul class="folder-list" aria-label="Saved folders">
+                <li class="folder-item is-current">
+                  <button type="button" class="folder-info folder-open"
+                          aria-label="Open Design tools" title="/mnt/projects/webapp/docs/design">
+                    <span class="folder-name">Design tools</span>
+                    <span class="folder-path">/mnt/projects/webapp/docs/design</span>
+                  </button>
+                  <div class="folder-actions">
+                    <button type="button" class="folder-edit" aria-label="Edit Design tools">
+                      <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path d="M3 13l.5-2.8 7.2-7.2 2.3 2.3-7.2 7.2z"/><path d="M9.7 3.9l2.3 2.3"/>
+                      </svg>
+                    </button>
+                    <button type="button" class="folder-remove" aria-label="Remove Design tools">
+                      <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path d="M2.5 4h11"/><path d="M6.5 4V2.5h3V4"/><path d="M4 4l.7 9.5h6.6L12 4"/>
+                      </svg>
+                    </button>
+                  </div>
+                </li>
+                <li class="folder-item is-editing">
+                  <form class="folder-edit-form" novalidate>
+                    <label class="field-label" for="f14-epath">Folder path</label>
+                    <input class="folder-edit-input folder-edit-path" id="f14-epath"
+                           name="path" type="text" spellcheck="false"
+                           value="/mnt/projects/webapp/firmware">
+                    <label class="field-label" for="f14-ename">Nickname
+                      <span class="field-optional">(optional)</span></label>
+                    <input class="folder-edit-input" id="f14-ename" name="nickname"
+                           type="text" value="Firmware">
+                    <div class="folder-icon-head">
+                      <span class="folder-icon-preview" aria-hidden="true">
+                        <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                             aria-hidden="true" focusable="false">
+                          <path d="M3 5l3.2 3L3 11"/>
+                          <path d="M8.5 11.5h4.5"/>
+                        </svg>
+                      </span>
+                      <span class="field-label" id="f14-icon-label">Icon</span>
+                    </div>
+                    <div class="folder-icon-picker" role="radiogroup"
+                         aria-labelledby="f14-icon-label">
+                      <label class="icon-option" title="Letter (F)">
+                        <input class="icon-option-input" type="radio" name="icon" value="">
+                        <span class="icon-option-glyph" aria-hidden="true">F</span>
+                        <span class="sr-only">Letter (F)</span>
+                      </label>
+                      <label class="icon-option" title="Code">
+                        <input class="icon-option-input" type="radio" name="icon" value="code">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M5.5 4 2 8l3.5 4"/>
+                            <path d="M10.5 4 14 8l-3.5 4"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Code</span>
+                      </label>
+                      <label class="icon-option" title="Chip">
+                        <input class="icon-option-input" type="radio" name="icon" value="chip">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M5 5h6v6H5z"/>
+                            <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Chip</span>
+                      </label>
+                      <label class="icon-option" title="Book">
+                        <input class="icon-option-input" type="radio" name="icon" value="book">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M2.5 4.5h4.2L8 5.8l1.3-1.3h4.2v7.5H9.3L8 13.3l-1.3-1.3H2.5z"/>
+                            <path d="M8 5.8v7.5"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Book</span>
+                      </label>
+                      <label class="icon-option" title="Chart">
+                        <input class="icon-option-input" type="radio" name="icon" value="chart">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M3 13h10"/>
+                            <path d="M5.5 13V8.5"/>
+                            <path d="M8 13V5.5"/>
+                            <path d="M10.5 13V10"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Chart</span>
+                      </label>
+                      <label class="icon-option" title="Doc">
+                        <input class="icon-option-input" type="radio" name="icon" value="doc">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M4.5 2.5h4.5l3 3v8h-7.5z"/>
+                            <path d="M9 2.5v3h3"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Doc</span>
+                      </label>
+                      <label class="icon-option" title="Image">
+                        <input class="icon-option-input" type="radio" name="icon" value="image">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M2.5 3.5h11v9h-11z"/>
+                            <path d="M6 6.2a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/>
+                            <path d="M3.5 11 6.5 8l2.5 2.2 1.8-1.5 2.2 2.3"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Image</span>
+                      </label>
+                      <label class="icon-option" title="Folder">
+                        <input class="icon-option-input" type="radio" name="icon" value="folder">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M2.5 4.5h4l1.5 2h5.5v6h-11z"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Folder</span>
+                      </label>
+                      <label class="icon-option" title="Star">
+                        <input class="icon-option-input" type="radio" name="icon" value="star">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M8 2.5l1.7 3.5 3.8.5-2.8 2.7.7 3.8L8 11.2l-3.4 1.8.7-3.8L2.5 6.5l3.8-.5z"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Star</span>
+                      </label>
+                      <label class="icon-option" title="Terminal">
+                        <input class="icon-option-input" type="radio" name="icon" value="terminal" checked>
+                        <span class="icon-option-glyph demo-focus" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M3 5l3.2 3L3 11"/>
+                            <path d="M8.5 11.5h4.5"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Terminal</span>
+                      </label>
+                      <label class="icon-option" title="Gear">
+                        <input class="icon-option-input" type="radio" name="icon" value="gear">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M8 4.4a3.6 3.6 0 1 1 0 7.2a3.6 3.6 0 1 1 0-7.2"/>
+                            <path d="M11.6 8h1.6M4.4 8H2.8M8 4.4V2.8M8 11.6v1.6M10.55 5.45 11.68 4.32M5.45 10.55 4.32 11.68M5.45 5.45 4.32 4.32M10.55 10.55 11.68 11.68"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Gear</span>
+                      </label>
+                      <label class="icon-option" title="Waveform">
+                        <input class="icon-option-input" type="radio" name="icon" value="waveform">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M1.5 10.5h2V5.5h4v5h4v-5h3"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Waveform</span>
+                      </label>
+                      <label class="icon-option" title="Bug">
+                        <input class="icon-option-input" type="radio" name="icon" value="bug">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M8 5.5a2.6 2.6 0 0 1 2.6 2.6v1.3a2.6 2.6 0 0 1-5.2 0V8.1A2.6 2.6 0 0 1 8 5.5z"/>
+                            <path d="M6.6 5.6 5.6 3.6M9.4 5.6l1-2"/>
+                            <path d="M5.4 8.6H3.4M10.6 8.6h2M5.7 10.6 4 12M10.3 10.6 12 12"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Bug</span>
+                      </label>
+                      <label class="icon-option" title="Home">
+                        <input class="icon-option-input" type="radio" name="icon" value="home">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M2.5 7.6 8 3l5.5 4.6"/>
+                            <path d="M4 7v6h8V7"/>
+                            <path d="M6.5 13V9.8h3V13"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Home</span>
+                      </label>
+                      <label class="icon-option" title="Clock">
+                        <input class="icon-option-input" type="radio" name="icon" value="clock">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M8 3a5 5 0 1 1 0 10a5 5 0 1 1 0-10"/>
+                            <path d="M8 5.2V8l2 1.2"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Clock</span>
+                      </label>
+                      <label class="icon-option" title="Wrench">
+                        <input class="icon-option-input" type="radio" name="icon" value="wrench">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M13.3 3.9 12.4 4.8 11.2 3.6 12.1 2.7A2.8 2.8 0 1 0 13.3 3.9z"/>
+                            <path d="M8.8 7.2 3 13"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Wrench</span>
+                      </label>
+                      <label class="icon-option" title="Database">
+                        <input class="icon-option-input" type="radio" name="icon" value="database">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M3 4.5a5 1.8 0 1 1 10 0a5 1.8 0 1 1-10 0"/>
+                            <path d="M3 4.5v7c0 1 2.2 1.8 5 1.8s5-.8 5-1.8v-7"/>
+                            <path d="M3 8c0 1 2.2 1.8 5 1.8s5-.8 5-1.8"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Database</span>
+                      </label>
+                    </div>
+                    <p class="folder-edit-error" role="alert" hidden></p>
+                    <div class="folder-edit-actions">
+                      <button type="submit" class="primary">Save</button>
+                      <button type="button" class="ghost folder-edit-cancel">Cancel</button>
+                    </div>
+                  </form>
+                </li>
+              </ul>
+            </section>
+          </aside>
+
+          <div class="rail-resizer" role="separator" aria-orientation="vertical"
+               aria-label="Resize the sidebar" aria-valuemin="180" aria-valuemax="520"
+               aria-valuenow="180" tabindex="0"></div>
+
+          <section class="pane" aria-label="HTML preview">
+            <div class="pane-body"><p class="pane-placeholder">sandboxed iframe</p></div>
+          </section>
+        </div>
+      </div>
+      <p class="caption"><strong>14 · Icon picker at 280px: a checked icon and its focus ring.</strong>
+      The picker is a native radio group of 24px tiles: one tab stop, arrow keys move and select,
+      Space selects. The checked tile is a solid <code>--accent</code> fill with an
+      <code>--accent-fg</code> glyph — the same fill as the edge tile it makes; the preview tile
+      beside <code>Icon</code> shows the saved result. At 280px the grid is 8 columns and 3 rows,
+      which fits the 90px picker without a scrollbar. <code>demo-focus</code> stands in for
+      <code>.icon-option-input:focus-visible + .icon-option-glyph</code>.
+      <code>html-render-rail.md</code> §Folder icon, decision 21.</p>
+    </div>
+
+    <!-- 15 · icon picker in the dark theme at 180px, overflow scroll -->
+    <div class="case case--wide">
+      <div class="frame frame--b frame--manager frame--dark frame--narrow-rail">
+        <div class="layout">
+          <div class="edge-strip">
+            <button type="button" class="edge-toggle" aria-controls="folder-manager"
+                    aria-expanded="true" aria-label="Toggle the folder manager"
+                    title="Hide the folder manager">
+              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
+              </svg>
+            </button>
+            <div class="edge-sep" role="separator"></div>
+            <div class="edge-tabs" role="group" aria-label="Open folders">
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab is-active" draggable="true" aria-current="true"
+                        aria-label="Show Design tools" title="Design tools"
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">D</button>
+                <button type="button" class="edge-tab-close" aria-label="Close Design tools"
+                        title="Close Design tools">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab" draggable="true" aria-label="Show Firmware"
+                        title="Firmware" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">
+                  <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                       aria-hidden="true" focusable="false">
+                    <path d="M5 5h6v6H5z"/>
+                    <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                  </svg>
+                </button>
+                <button type="button" class="edge-tab-close" aria-label="Close Firmware"
+                        title="Close Firmware">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <aside class="sidebar folder-manager" aria-label="Folder manager">
+            <form class="folder-add" autocomplete="off" aria-label="Add a folder">
+              <div class="field-path">
+                <label class="sr-only" for="f15-path">Folder path</label>
+                <input id="f15-path" name="path" type="text" placeholder="~/projects/webapp"
+                       spellcheck="false">
+              </div>
+              <label class="field-label" for="f15-name">Nickname
+                <span class="field-optional">(optional)</span></label>
+              <input id="f15-name" name="nickname" type="text" placeholder="e.g. Design tools">
+              <button type="submit">Add</button>
+            </form>
+
+            <section class="saved">
+              <h2 class="rail-heading">Saved folders</h2>
+              <ul class="folder-list" aria-label="Saved folders">
+                <li class="folder-item is-current">
+                  <button type="button" class="folder-info folder-open"
+                          aria-label="Open Design tools" title="/mnt/projects/webapp/docs/design">
+                    <span class="folder-name">Design tools</span>
+                    <span class="folder-path">/mnt/projects/webapp/docs/design</span>
+                  </button>
+                  <div class="folder-actions">
+                    <button type="button" class="folder-edit" aria-label="Edit Design tools">
+                      <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path d="M3 13l.5-2.8 7.2-7.2 2.3 2.3-7.2 7.2z"/><path d="M9.7 3.9l2.3 2.3"/>
+                      </svg>
+                    </button>
+                    <button type="button" class="folder-remove" aria-label="Remove Design tools">
+                      <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path d="M2.5 4h11"/><path d="M6.5 4V2.5h3V4"/><path d="M4 4l.7 9.5h6.6L12 4"/>
+                      </svg>
+                    </button>
+                  </div>
+                </li>
+                <li class="folder-item is-editing">
+                  <form class="folder-edit-form" novalidate>
+                    <label class="field-label" for="f15-epath">Folder path</label>
+                    <input class="folder-edit-input folder-edit-path" id="f15-epath"
+                           name="path" type="text" spellcheck="false"
+                           value="/mnt/projects/webapp/firmware">
+                    <label class="field-label" for="f15-ename">Nickname
+                      <span class="field-optional">(optional)</span></label>
+                    <input class="folder-edit-input" id="f15-ename" name="nickname"
+                           type="text" value="Firmware">
+                    <div class="folder-icon-head">
+                      <span class="folder-icon-preview" aria-hidden="true">
+                        <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                             aria-hidden="true" focusable="false">
+                          <path d="M5 5h6v6H5z"/>
+                          <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                        </svg>
+                      </span>
+                      <span class="field-label" id="f15-icon-label">Icon</span>
+                    </div>
+                    <div class="folder-icon-picker" role="radiogroup"
+                         aria-labelledby="f15-icon-label">
+                      <label class="icon-option" title="Letter (F)">
+                        <input class="icon-option-input" type="radio" name="icon" value="">
+                        <span class="icon-option-glyph" aria-hidden="true">F</span>
+                        <span class="sr-only">Letter (F)</span>
+                      </label>
+                      <label class="icon-option" title="Code">
+                        <input class="icon-option-input" type="radio" name="icon" value="code">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M5.5 4 2 8l3.5 4"/>
+                            <path d="M10.5 4 14 8l-3.5 4"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Code</span>
+                      </label>
+                      <label class="icon-option" title="Chip">
+                        <input class="icon-option-input" type="radio" name="icon" value="chip" checked>
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M5 5h6v6H5z"/>
+                            <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Chip</span>
+                      </label>
+                      <label class="icon-option" title="Book">
+                        <input class="icon-option-input" type="radio" name="icon" value="book">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M2.5 4.5h4.2L8 5.8l1.3-1.3h4.2v7.5H9.3L8 13.3l-1.3-1.3H2.5z"/>
+                            <path d="M8 5.8v7.5"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Book</span>
+                      </label>
+                      <label class="icon-option" title="Chart">
+                        <input class="icon-option-input" type="radio" name="icon" value="chart">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M3 13h10"/>
+                            <path d="M5.5 13V8.5"/>
+                            <path d="M8 13V5.5"/>
+                            <path d="M10.5 13V10"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Chart</span>
+                      </label>
+                      <label class="icon-option" title="Doc">
+                        <input class="icon-option-input" type="radio" name="icon" value="doc">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M4.5 2.5h4.5l3 3v8h-7.5z"/>
+                            <path d="M9 2.5v3h3"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Doc</span>
+                      </label>
+                      <label class="icon-option" title="Image">
+                        <input class="icon-option-input" type="radio" name="icon" value="image">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M2.5 3.5h11v9h-11z"/>
+                            <path d="M6 6.2a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/>
+                            <path d="M3.5 11 6.5 8l2.5 2.2 1.8-1.5 2.2 2.3"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Image</span>
+                      </label>
+                      <label class="icon-option" title="Folder">
+                        <input class="icon-option-input" type="radio" name="icon" value="folder">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M2.5 4.5h4l1.5 2h5.5v6h-11z"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Folder</span>
+                      </label>
+                      <label class="icon-option" title="Star">
+                        <input class="icon-option-input" type="radio" name="icon" value="star">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M8 2.5l1.7 3.5 3.8.5-2.8 2.7.7 3.8L8 11.2l-3.4 1.8.7-3.8L2.5 6.5l3.8-.5z"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Star</span>
+                      </label>
+                      <label class="icon-option" title="Terminal">
+                        <input class="icon-option-input" type="radio" name="icon" value="terminal">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M3 5l3.2 3L3 11"/>
+                            <path d="M8.5 11.5h4.5"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Terminal</span>
+                      </label>
+                      <label class="icon-option" title="Gear">
+                        <input class="icon-option-input" type="radio" name="icon" value="gear">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M8 4.4a3.6 3.6 0 1 1 0 7.2a3.6 3.6 0 1 1 0-7.2"/>
+                            <path d="M11.6 8h1.6M4.4 8H2.8M8 4.4V2.8M8 11.6v1.6M10.55 5.45 11.68 4.32M5.45 10.55 4.32 11.68M5.45 5.45 4.32 4.32M10.55 10.55 11.68 11.68"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Gear</span>
+                      </label>
+                      <label class="icon-option" title="Waveform">
+                        <input class="icon-option-input" type="radio" name="icon" value="waveform">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M1.5 10.5h2V5.5h4v5h4v-5h3"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Waveform</span>
+                      </label>
+                      <label class="icon-option" title="Bug">
+                        <input class="icon-option-input" type="radio" name="icon" value="bug">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M8 5.5a2.6 2.6 0 0 1 2.6 2.6v1.3a2.6 2.6 0 0 1-5.2 0V8.1A2.6 2.6 0 0 1 8 5.5z"/>
+                            <path d="M6.6 5.6 5.6 3.6M9.4 5.6l1-2"/>
+                            <path d="M5.4 8.6H3.4M10.6 8.6h2M5.7 10.6 4 12M10.3 10.6 12 12"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Bug</span>
+                      </label>
+                      <label class="icon-option" title="Home">
+                        <input class="icon-option-input" type="radio" name="icon" value="home">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M2.5 7.6 8 3l5.5 4.6"/>
+                            <path d="M4 7v6h8V7"/>
+                            <path d="M6.5 13V9.8h3V13"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Home</span>
+                      </label>
+                      <label class="icon-option" title="Clock">
+                        <input class="icon-option-input" type="radio" name="icon" value="clock">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M8 3a5 5 0 1 1 0 10a5 5 0 1 1 0-10"/>
+                            <path d="M8 5.2V8l2 1.2"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Clock</span>
+                      </label>
+                      <label class="icon-option" title="Wrench">
+                        <input class="icon-option-input" type="radio" name="icon" value="wrench">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M13.3 3.9 12.4 4.8 11.2 3.6 12.1 2.7A2.8 2.8 0 1 0 13.3 3.9z"/>
+                            <path d="M8.8 7.2 3 13"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Wrench</span>
+                      </label>
+                      <label class="icon-option" title="Database">
+                        <input class="icon-option-input" type="radio" name="icon" value="database">
+                        <span class="icon-option-glyph" aria-hidden="true">
+                          <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                               aria-hidden="true" focusable="false">
+                            <path d="M3 4.5a5 1.8 0 1 1 10 0a5 1.8 0 1 1-10 0"/>
+                            <path d="M3 4.5v7c0 1 2.2 1.8 5 1.8s5-.8 5-1.8v-7"/>
+                            <path d="M3 8c0 1 2.2 1.8 5 1.8s5-.8 5-1.8"/>
+                          </svg>
+                        </span>
+                        <span class="sr-only">Database</span>
+                      </label>
+                    </div>
+                    <p class="folder-edit-error" role="alert" hidden></p>
+                    <div class="folder-edit-actions">
+                      <button type="submit" class="primary">Save</button>
+                      <button type="button" class="ghost folder-edit-cancel">Cancel</button>
+                    </div>
+                  </form>
+                </li>
+              </ul>
+            </section>
+          </aside>
+
+          <div class="rail-resizer" role="separator" aria-orientation="vertical"
+               aria-label="Resize the sidebar" aria-valuemin="180" aria-valuemax="520"
+               aria-valuenow="180" tabindex="0"></div>
+
+          <section class="pane" aria-label="HTML preview">
+            <div class="pane-body"><p class="pane-placeholder">sandboxed iframe</p></div>
+          </section>
+        </div>
+      </div>
+      <p class="caption"><strong>15 · Icon picker in the dark theme, 180px, overflowing.</strong>
+      At 180px the grid is 4 columns and 17 tiles need 5 rows; the picker caps at three rows
+      (<code>max-height: 90px</code>) and scrolls vertically, never horizontally, with
+      <code>scroll-padding: var(--space-1)</code> for the focus ring. Tokens only: the checked
+      tile is <code>--accent</code> with <code>--accent-fg</code> (7.5:1 in dark).</p>
+    </div>
+
+    <!-- 16 · reorder drag: dragged slot, insertion bar, native drag image stand-in -->
+    <div class="case case--wide">
+      <div class="frame frame--b frame--files">
+        <div class="layout">
+          <div class="edge-strip demo-strip">
+            <button type="button" class="edge-toggle" aria-controls="folder-manager"
+                    aria-expanded="false" aria-label="Toggle the folder manager"
+                    title="Show the folder manager">
+              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
+              </svg>
+            </button>
+            <div class="edge-sep" role="separator"></div>
+            <div class="edge-tabs" role="group" aria-label="Open folders">
+              <div class="edge-tab-wrap drop-before">
+                <button type="button" class="edge-tab is-active" draggable="true"
+                        aria-current="true" aria-label="Show Design tools"
+                        title="Design tools"
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">D</button>
+                <button type="button" class="edge-tab-close" aria-label="Close Design tools"
+                        title="Close Design tools">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab" draggable="true"
+                        aria-label="Show Firmware" title="Firmware"
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">
+                  <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                       aria-hidden="true" focusable="false">
+                    <path d="M5 5h6v6H5z"/>
+                    <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                  </svg>
+                </button>
+                <button type="button" class="edge-tab-close" aria-label="Close Firmware"
+                        title="Close Firmware">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap drag-source">
+                <button type="button" class="edge-tab" draggable="true"
+                        aria-label="Show Board bring-up notes"
+                        title="Board bring-up notes"
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">B</button>
+                <button type="button" class="edge-tab-close"
+                        aria-label="Close Board bring-up notes"
+                        title="Close Board bring-up notes">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <span class="demo-ghost demo-ghost--top" aria-hidden="true">B</span>
+          </div>
+
+          <aside class="sidebar rail" aria-label="Files">
+            <div class="rail-filter-row">
+              <input class="filter" type="search" aria-label="Filter files" placeholder="Filter files…">
+              <button type="button" class="folder-reload" aria-label="Reload the file list"
+                      title="Reload the file list">
+                <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
+                     aria-hidden="true" focusable="false">
+                  <path d="M2.5 8A5.5 5.5 0 0 1 12.3 4.5"/>
+                  <path d="M9.6 2.4 12.4 4.4 10.4 7.2"/>
+                </svg>
+              </button>
+            </div>
+            <div class="rail-heading-row">
+              <h2 class="rail-heading">Files (4)</h2>
+              <select class="sort-select" aria-label="Sort files"><option>Name</option><option>Newest</option><option>Path</option></select>
+            </div>
+            <ul class="tool-list">
+              <li class="tool-row" aria-selected="true"><span class="file-name">scope.html</span><span class="file-path"> (adc)</span></li>
+              <li class="tool-row"><span class="file-name">index.html</span></li>
+              <li class="tool-row"><span class="file-name">panel.html</span><span class="file-path"> (ui)</span></li>
+              <li class="tool-row"><span class="file-name">settings.html</span></li>
+            </ul>
+          </aside>
+
+          <div class="rail-resizer" role="separator" aria-orientation="vertical"
+               aria-label="Resize the sidebar" aria-valuemin="180" aria-valuemax="520"
+               aria-valuenow="280" tabindex="0"></div>
 
           <section class="pane" aria-label="HTML preview">
             <div class="pane-header">
               <span class="pane-path">adc/scope.html</span>
               <div class="pane-actions">
+                <button type="button" class="ghost">Full screen</button>
+                <button type="button" class="ghost">Copy path</button>
+                <a class="ghost" href="#">New tab</a>
                 <button type="button" class="ghost">Reload</button>
               </div>
             </div>
-            <div class="pane-body">
-              <p class="pane-placeholder">sandboxed iframe</p>
-            </div>
+            <div class="pane-body"><p class="pane-placeholder">sandboxed iframe — adc/scope.html</p></div>
           </section>
         </div>
       </div>
-      <p class="caption"><strong>8 · 360px, the file rail open — the first-visit view at every
-      width.</strong> The default no longer depends on the viewport, so a phone and a desktop
-      start the same way: file rail open, manager closed. Closing this rail leaves the pane and
-      the strip alone, with the pane filling the column.</p>
+      <p class="caption"><strong>16 · Reordering tiles by drag: insertion bar before the first slot.</strong>
+      Board bring-up notes (<code>B</code>) is being dragged from the third slot: its wrap carries
+      <code>.drag-source</code> (opacity 0.5, the 36×28 slot keeps its size so no tile jumps), and
+      the first slot carries <code>.drop-before</code> — a 28×2px <code>--accent</code> bar centred
+      in the 4px gap above it. The floating tile is <code>.demo-ghost</code>, standing in for the
+      browser's native drag image. Dropping here saves <code>{ root, tabs }</code> with
+      <code>B</code> first; the active <code>D</code> tile keeps its fill and
+      <code>aria-current="true"</code> at the new position. A drop on the dragged tile itself, a
+      cancelled drag (<code>Esc</code>), or a drop outside the group changes nothing.
+      <code>html-render-rail.md</code> §Reordering the tabs, decision 24.</p>
+    </div>
+
+    <!-- 17 · dark theme: dragged slot and the after marker in the 56px column -->
+    <div class="case case--wide">
+      <div class="frame frame--a frame--files frame--dark">
+        <div class="layout">
+          <div class="edge-strip demo-strip">
+            <button type="button" class="edge-toggle" aria-controls="folder-manager"
+                    aria-expanded="false" aria-label="Toggle the folder manager"
+                    title="Show the folder manager">
+              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
+              </svg>
+            </button>
+            <div class="edge-sep" role="separator"></div>
+            <div class="edge-tabs" role="group" aria-label="Open folders">
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab is-active" draggable="true"
+                        aria-current="true" aria-label="Show Design tools"
+                        title="Design tools"
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">D</button>
+                <button type="button" class="edge-tab-close" aria-label="Close Design tools"
+                        title="Close Design tools">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap drag-source">
+                <button type="button" class="edge-tab" draggable="true"
+                        aria-label="Show Firmware" title="Firmware"
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">
+                  <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                       aria-hidden="true" focusable="false">
+                    <path d="M5 5h6v6H5z"/>
+                    <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                  </svg>
+                </button>
+                <button type="button" class="edge-tab-close" aria-label="Close Firmware"
+                        title="Close Firmware">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap drop-after">
+                <button type="button" class="edge-tab" draggable="true"
+                        aria-label="Show Board bring-up notes"
+                        title="Board bring-up notes"
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">B</button>
+                <button type="button" class="edge-tab-close"
+                        aria-label="Close Board bring-up notes"
+                        title="Close Board bring-up notes">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <span class="demo-ghost demo-ghost--bottom" aria-hidden="true">
+              <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                   aria-hidden="true" focusable="false">
+                <path d="M5 5h6v6H5z"/>
+                <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+              </svg>
+            </span>
+          </div>
+
+          <aside class="sidebar rail" aria-label="Files">
+            <div class="rail-filter-row">
+              <input class="filter" type="search" aria-label="Filter files" placeholder="Filter files…">
+              <button type="button" class="folder-reload" aria-label="Reload the file list"
+                      title="Reload the file list">
+                <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
+                     aria-hidden="true" focusable="false">
+                  <path d="M2.5 8A5.5 5.5 0 0 1 12.3 4.5"/>
+                  <path d="M9.6 2.4 12.4 4.4 10.4 7.2"/>
+                </svg>
+              </button>
+            </div>
+            <div class="rail-heading-row">
+              <h2 class="rail-heading">Files (12)</h2>
+              <select class="sort-select" aria-label="Sort files"><option>Name</option><option>Newest</option><option>Path</option></select>
+            </div>
+            <ul class="tool-list">
+              <li class="tool-row" aria-selected="true"><span class="file-name">scope.html</span><span class="file-path"> (adc)</span></li>
+              <li class="tool-row"><span class="file-name">index.html</span></li>
+              <li class="tool-row"><span class="file-name">panel.html</span><span class="file-path"> (ui)</span></li>
+            </ul>
+          </aside>
+
+          <div class="rail-resizer" role="separator" aria-orientation="vertical"
+               aria-label="Resize the sidebar" aria-valuemin="180" aria-valuemax="520"
+               aria-valuenow="280" tabindex="0"></div>
+
+          <section class="pane" aria-label="HTML preview">
+            <div class="pane-header">
+              <span class="pane-path">adc/scope.html</span>
+              <div class="pane-actions">
+                <button type="button" class="ghost">Full screen</button>
+                <button type="button" class="ghost">Copy path</button>
+                <a class="ghost" href="#">New tab</a>
+                <button type="button" class="ghost">Reload</button>
+              </div>
+            </div>
+            <div class="pane-body"><p class="pane-placeholder">sandboxed iframe — adc/scope.html</p></div>
+          </section>
+        </div>
+      </div>
+      <p class="caption"><strong>17 · Dark theme: dragging the Firmware tile to the end.</strong>
+      The dragged Firmware slot is <code>.drag-source</code>; the last slot (<code>B</code>) carries
+      <code>.drop-after</code>, a 28×2px <code>--accent</code> bar in the 4px gap below it. Tokens
+      only: the bar is the same <code>--accent</code> as the active fill and the focus ring, the
+      ghost is a <code>--surface</code> tile with a 1px <code>--border</code>. Dropping here saves
+      <code>{ root, tabs }</code> with Firmware last and shows
+      <code>Moved Firmware to position 3 of 3.</code> in the status line; the active tile keeps its
+      fill and <code>aria-current="true"</code>. <code>html-render-rail.md</code> §Reordering the
+      tabs.</p>
+    </div>
+
+    <!-- 18 · 360px: horizontal row with the vertical insertion bar -->
+    <div class="case">
+      <div class="frame frame--phone frame--none">
+        <div class="layout layout--narrow">
+          <div class="edge-strip demo-strip">
+            <button type="button" class="edge-toggle" aria-controls="folder-manager"
+                    aria-expanded="false" aria-label="Toggle the folder manager"
+                    title="Show the folder manager">
+              <svg class="edge-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M2 4.5h4l1.5 2h6.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z"/>
+              </svg>
+            </button>
+            <div class="edge-sep" role="separator"></div>
+            <div class="edge-tabs" role="group" aria-label="Open folders">
+              <div class="edge-tab-wrap drag-source">
+                <button type="button" class="edge-tab is-active" draggable="true"
+                        aria-current="true" aria-label="Show Design tools"
+                        title="Design tools"
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">D</button>
+                <button type="button" class="edge-tab-close" aria-label="Close Design tools"
+                        title="Close Design tools">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap drop-after">
+                <button type="button" class="edge-tab" draggable="true"
+                        aria-label="Show Firmware" title="Firmware"
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">
+                  <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+                       aria-hidden="true" focusable="false">
+                    <path d="M5 5h6v6H5z"/>
+                    <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+                  </svg>
+                </button>
+                <button type="button" class="edge-tab-close" aria-label="Close Firmware"
+                        title="Close Firmware">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="edge-tab-wrap">
+                <button type="button" class="edge-tab" draggable="true"
+                        aria-label="Show Board bring-up notes"
+                        title="Board bring-up notes"
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">B</button>
+                <button type="button" class="edge-tab-close"
+                        aria-label="Close Board bring-up notes"
+                        title="Close Board bring-up notes">
+                  <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+                       aria-hidden="true" focusable="false">
+                    <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <span class="demo-ghost demo-ghost--row" aria-hidden="true">D</span>
+          </div>
+
+          <section class="pane" aria-label="HTML preview">
+            <div class="pane-body"><p class="pane-placeholder">sandboxed iframe</p></div>
+          </section>
+        </div>
+      </div>
+      <p class="caption"><strong>18 · 360px row: dragging Design tools after Firmware.</strong>
+      The same <code>.drop-before</code>/<code>.drop-after</code> classes turn with the row: the bar
+      is 2×28px at the slot's right (or left) edge, in the 8px gap, here
+      <code>.drop-after</code> on the Firmware slot. The drop index compares the pointer's x with
+      the slot midpoint (the group's computed <code>flex-direction</code> is <code>row</code>),
+      and <code>Alt+↑</code>/<code>↓</code> still moves the focused tile — the horizontal pair is
+      not bound. Touch drag is not supported; the keyboard move is the accessible path.
+      <code>html-render-rail.md</code> §Reordering the tabs, §Responsive.</p>
     </div>
 
   </section>

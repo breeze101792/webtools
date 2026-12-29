@@ -33,6 +33,24 @@ ROOT_TOKEN_LEN = 16
 SKELETON_ROWS = 3
 
 HTML_EXTENSIONS = frozenset({".html", ".htm"})
+FOLDER_ICONS = (
+    "code",
+    "chip",
+    "book",
+    "chart",
+    "doc",
+    "image",
+    "folder",
+    "star",
+    "terminal",
+    "gear",
+    "waveform",
+    "bug",
+    "home",
+    "clock",
+    "wrench",
+    "database",
+)
 
 PORTAL_CSP = (
     "default-src 'self'; style-src 'self'; script-src 'self'; "

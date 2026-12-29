@@ -43,7 +43,8 @@ One document, namespaced by app slug so apps cannot collide.
       "folders": [
         { "path": "/home/shaowu/tools", "name": "Tools" },
         { "path": "/home/shaowu/projects/webapp", "name": "Webapp" }
-      ]
+      ],
+      "tabs": ["/home/shaowu/tools", "/home/shaowu/projects/webapp"]
     }
   }
 }
@@ -63,7 +64,8 @@ One document, namespaced by app slug so apps cannot collide.
 | `apps` | object | One entry per app slug |
 | `apps.<slug>.root` | string \| null | Absolute scanned folder |
 | `apps.<slug>.last_tool` | string \| null | Path relative to `root`, used only if the file still exists |
-| `apps.<slug>.folders` | object[] | Saved folders `{path, name}`, most recent first, max 50 |
+| `apps.<slug>.folders` | object[] | Saved folders `{path, name, icon}`, most recent first, max 50; `icon` is a built-in icon id or null for the letter default |
+| `apps.<slug>.tabs` | string[] | Open-folder tabs, paths from `folders` in open order, max 50; a `root` that is a saved folder is always in it. Reads drop unknown or duplicate entries, drop entries not in `folders`, and append a missing saved `root`; a `folders` change prunes tabs.
 
 Missing keys read as `null`, missing app entries read as empty. A corrupt file is
 logged and treated as empty; settings are not security state.

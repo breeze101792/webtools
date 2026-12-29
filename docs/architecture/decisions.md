@@ -241,3 +241,73 @@ Rejected: keeping the 5 × 6 pad (one row too tall for a 768px window); an 8 × 
 ladder beside the pad (336px tall, which becomes the binding height); a 16-column
 ladder narrower than 512px (cells fall under the 32px width floor); hiding the
 base readouts at short heights (they are the mode's output).
+
+## 21. Open-folder tabs live in app settings, not localStorage
+
+Context: switching folders in the HTML Renderer required opening the file rail
+and using its `<select>`. The user asked for a tab bar of open folders at the
+top of the pane. The active folder is already persisted server-side as
+`settings.root`, the saved folders as `settings.folders`, and the last viewed
+file as `settings.last_tool`.
+Decision: the open tabs are a new ordered `tabs` list of folder paths in
+`apps["html-render"]`, written through `PUT /apps/html-render/api/settings`
+(`docs/contracts/api.md`). `root` remains the single active-folder record; the
+tabs are client-ordered, appended on open, and removed on close. Tabs carry no
+per-folder file memory: a switch clears the selection, the filter, and
+`last_tool`. `docs/ui/html-render-rail.md` holds the strip's spec.
+Consequence: the tab list survives a browser change and cannot drift from
+`root` or `folders`; the API contract and `blueprint.py` validation grow by one
+field and a normalisation rule (`tabs` ⊆ `folders`; a `root` that is a saved
+folder is always in `tabs`). Closing a tab whose folder vanished still writes, because `tabs`
+validation does not touch the disk.
+Rejected: tabs in `localStorage` (two stores drift across windows and
+browsers, and a transient `settings` error could wipe them); per-tab file
+memory (another persisted record, competing with `last_tool`, and every write
+path would need to keep both in step).
+
+## 22. Folder icons default to the nickname's letter, overridable per folder
+
+Context: the open-folder tabs live as vertical tiles in the left edge strip,
+widened to 52px (`docs/ui/tokens.md`), beside the two rail toggles. A 24px
+tile only fits a letter or glyph, not a nickname, and the user asked for a
+real icon to be settable in addition to the default.
+Decision: each saved folder entry gains an optional `icon` field holding a
+built-in icon id from a fixed 16-entry allowlist; null or absent means the
+letter default — the first character of the nickname, uppercased. The icon is
+chosen in the folder manager's edit form through a visual radio-tile grid that
+shows every glyph, and validated on `PUT` against the allowlist
+(`docs/contracts/api.md`). The tile shows the folder's `icon` or letter; the
+nickname is its tooltip and accessible name. The horizontal tab strip above
+the pane was removed later: the edge tiles are the one rendering, and closing
+moved onto the tile (close badge on hover/focus, `Backspace`/`Delete`).
+Consequence: the folder entry shape and its strict-write validation grow by
+one optional field; no image upload, no file on disk, no new route.
+Rejected: uploaded image files (storage, MIME handling, and a serving route for
+a decorative glyph); a free-text emoji field (no stable rendering across the
+user's machines, and the letter default covers the common case).
+
+## 23. The edge strip's file-list toggle is removed; tiles and manager rows select the folder
+
+Context: after the open-folder tabs landed, the file rail had three ways to pick a
+folder (its own `<select>`, the workspace tiles, and — with the new rows — the
+folder manager) and the edge strip carried a toggle for the file rail plus a
+toggle for the manager plus the tiles.
+Decision: the file-list edge toggle is removed. A workspace tile click activates
+its folder and opens the file rail; a tile whose folder is already shown while
+the file rail is open does nothing. A folder manager row becomes clickable and
+does the same (adds its tile if absent, activates, opens the file rail); the
+edit and delete buttons on the row do not. The file rail's folder `<select>` and
+path line are removed; its filter, sort, file list, and reload control stay. The
+edge strip holds the manager toggle, separator, and tiles. With no stored
+`webtools:active-rail` the page opens the manager. `docs/ui/html-render-rail.md`
+holds the spec. No API or settings shape changes.
+Consequence: one selection gesture (activate a workspace) and one place to add
+or remove saved folders; the file rail is a view of `root`, not a chooser. The
+first visit shows the manager because it is the only remaining way to add the
+first folder. The manager toggle keeps its disclosure behaviour, including
+closing to `none`.
+Rejected: keeping the `<select>` beside the tiles (two controls for one value,
+and the selector's options are the same saved folders the manager shows);
+tile click toggling the file rail closed (the user asked for no toggle — closing
+is the manager toggle's job); opening the file rail only on manager-row click
+(tile click must also show the folder's files, per the user).

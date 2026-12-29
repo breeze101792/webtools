@@ -28,8 +28,8 @@ Three modes: `light`, `dark`, and `auto`.
 | `--border-strong` | `#cbd2da` | `#39404b` | kbd border, separators |
 | `--text` | `#14161a` | `#e6e8ec` | body |
 | `--text-muted` | `#5b6470` | `#98a1ae` | secondary, paths |
-| `--accent` | `#2563eb` | `#7aa2ff` | primary, links, focus |
-| `--accent-fg` | `#ffffff` | `#0d1220` | text on accent |
+| `--accent` | `#2563eb` | `#7aa2ff` | primary, links, focus, active edge tile |
+| `--accent-fg` | `#ffffff` | `#0d1220` | text on accent: primary button, active edge tile |
 | `--accent-soft` | `#e8efff` | `#1d2a44` | selected palette row |
 | `--danger` | `#c0362c` | `#ff7a6e` | errors, destructive |
 | `--success` | `#1f7a4d` | `#6fd39a` | health ok |
@@ -51,15 +51,31 @@ Three modes: `light`, `dark`, and `auto`.
 | `--bar-h` | `52px` |
 | `--rail-w` | `280px` — one sidebar width for both asides; min `180px`, max `520px` (the resizer sets it) |
 | `--rail-grip` | `6px` |
-| `--handle-w` | `28px` |
+| `--handle-w` | `56px` — the HTML Render edge strip: one 24px manager toggle, a separator, and the open-folder tiles, each a 36×28 slot (28px tile plus an 8px close-badge overhang) |
 
 ## Rules
 
 - Mono for paths, file names, code, keys, and numeric facts.
 - `--danger` and `--success` text meet 4.5:1 on `--surface`.
 - Focus is always visible: `outline: 2px solid var(--focus-ring); outline-offset: 2px`.
+  The ring is drawn outside the control on the surrounding surface; no filled
+  state paints under it.
+- `--accent-fg` on `--accent` meets 4.5:1 in both themes (5.2:1 light, 7.5:1
+  dark). It is the text and glyph colour of every `--accent` fill.
+- The active edge-strip tile is the one non-primary use of `--accent` as a
+  fill: solid `--accent` with an `--accent-fg` letter or glyph, in every rail
+  state. The icon picker's checked tile in the folder edit form takes the same
+  fill, because it previews the tile it makes; no other control is filled with
+  `--accent` except a primary button. The manager row's current marker stays
+  `--row-selected` plus a 2px `--accent` bar, so the two never read as the same
+  state; the row's open button hovers to `--row-hover` only, never the fill.
+- The edge tile's close badge is a `--surface` disc with a 1px `--border` and a
+  `--text-muted` glyph (`--row-hover` + `--text` on hover). Its focus ring sits
+  on a 4px `--surface` halo so the ring is never painted on the `--accent` fill.
+  There is no horizontal open-folder tab strip.
 - The empty pane uses `--bg`; there is no separate pane colour.
 - Buttons are 28–32px tall, 6px radius, 1px border; only the primary action uses
-  `--accent`.
+  `--accent` as a button fill (the active workspace fill above is the one other
+  filled state).
 - Motion is limited to a 1px card lift; reduced motion disables it.
 - The iframe is unstyled by the portal.

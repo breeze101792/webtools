@@ -231,9 +231,10 @@ dot-directories and symlinks whose target leaves the scanned folder.
     "root": "/home/shaowu/tools",
     "last_tool": "adc/scope.html",
     "folders": [
-      { "path": "/home/shaowu/tools", "name": "Tools" },
-      { "path": "/home/shaowu/projects/webapp", "name": "Webapp" }
+      { "path": "/home/shaowu/tools", "name": "Tools", "icon": "code" },
+      { "path": "/home/shaowu/projects/webapp", "name": "Webapp", "icon": null }
     ],
+    "tabs": ["/home/shaowu/tools", "/home/shaowu/projects/webapp"],
     "token": "3f9a1c0b7d2e4a65"
   }
 }
@@ -241,23 +242,44 @@ dot-directories and symlinks whose target leaves the scanned folder.
 
 `token` is `null` when no root is set. `folders` is the saved folder list,
 most recent first, up to `MAX_SAVED_FOLDERS` (50). `name` is the display
-nickname; a blank name falls back to the folder basename.
+nickname; a blank name falls back to the folder basename. `icon` is a built-in
+icon id — one of `code`, `chip`, `book`, `chart`, `doc`, `image`, `folder`,
+`star`, `terminal`, `gear`, `waveform`, `bug`, `home`, `clock`, `wrench`,
+`database` — or `null` for the letter default (first character of the nickname).
+An unknown stored `icon` reads back as `null`.
+`tabs` is the ordered
+list of open-folder tab paths, in open order, at most 50: every entry is a path
+from `folders`, unique, and when `root` is non-null it appears in `tabs`. Reads
+are tolerant: a missing or non-list `tabs`, a non-string entry, a duplicate,
+and an entry not in `folders` are dropped; a non-null `root` that is in
+`folders` and missing from `tabs` is appended.
 
 ### `PUT /apps/html-render/api/settings`
 
 Request: any subset of
-`{ "root": "/abs/path" | null, "last_tool": "rel" | null, "folders": [{ "path": "/abs/path", "name": "Nickname" }, …] }`.
+`{ "root": "/abs/path" | null, "last_tool": "rel" | null, "folders": [{ "path": "/abs/path", "name": "Nickname", "icon": "code" | null }, …], "tabs": ["/abs/path", …] }`.
 `root` and every `folders` entry must exist and be a directory inside an allowed
 root. Setting `root` to `null` also clears `last_tool`. `folders` is
 deduplicated by `path` in order. A plain string entry is still accepted and gets
-the basename as its name.
+the basename as its name. `icon` is optional: an allowlist id, or `null` /
+absent for the letter default; any other value is an invalid folder entry.
+
+`tabs` is a list of paths, deduplicated in order. Each must be inside an allowed
+root (403) and present in the resulting saved folders after this request's
+`folders` change, if any (400 `Tab is not a saved folder`); a tab path is not
+checked for existence on disk, so a tab whose folder vanished can still be
+closed with `{ "tabs": […] }`. A `folders` change without `tabs` prunes tabs
+that are no longer saved. When the resulting `root` is non-null and not in
+`tabs`, it is appended to `tabs`; a `root` that is not a saved folder adds no
+tab. Setting `root` to `null` leaves `tabs` unchanged.
 
 - 200 `{ "ok": true, "data": { …full settings… } }`
 - 400 bad type, unknown key, a root that is not a directory, more than 50
-  folders, an invalid folder entry, or a nickname longer than
-  `MAX_FOLDER_NAME_LEN`
-- 403 invalid root or folder outside the allowed roots, or `last_tool` is
-  absolute / contains `..`
+  folders or tabs, an invalid folder entry (including an unknown `icon`), a
+  nickname longer than `MAX_FOLDER_NAME_LEN`, or a tab that is not a saved
+  folder
+- 403 invalid root or folder outside the allowed roots, a tab outside the
+  allowed roots, or `last_tool` is absolute / contains `..`
 
 ### `GET /apps/html-render/tool/<token>/<path:rel>`
 

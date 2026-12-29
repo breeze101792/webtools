@@ -133,12 +133,12 @@ def test_login_page_also_carries_csp(authed):
     assert response.headers["Content-Security-Policy"] == config.PORTAL_CSP
 
 
-def test_renderer_has_rail_toggle_and_fullscreen(authed):
+def test_renderer_has_edge_toggle_and_fullscreen(authed):
     response = authed.get(RENDERER_PATH)
     body = response.get_data(as_text=True)
 
-    assert 'id="rail-toggle"' in body
-    assert 'aria-controls="tool-rail"' in body
+    assert 'id="rail-toggle"' not in body
+    assert 'aria-controls="tool-rail"' not in body
     assert 'id="tool-rail"' in body
     assert 'id="fullscreen-button"' in body
     assert "Full screen" in body
@@ -168,16 +168,16 @@ def test_renderer_has_one_shared_resizer(authed):
     assert body.index('id="rail-resizer"') < body.index('class="pane"')
 
 
-def test_rail_toggle_is_outside_the_header(authed):
+def test_manager_toggle_is_outside_the_header(authed):
     body = authed.get(RENDERER_PATH).get_data(as_text=True)
     header = body[body.index("<header"):body.index("</header>")]
 
-    assert "rail-toggle" not in header
-    assert body.index('id="rail-toggle"') > body.index("<main")
+    assert "manager-toggle" not in header
+    assert body.index('id="manager-toggle"') > body.index("<main")
     assert 'class="edge-toggle"' in body
 
 
-def test_renderer_has_a_folder_manager_and_selector(authed):
+def test_renderer_has_a_folder_manager_and_no_selector(authed):
     body = authed.get(RENDERER_PATH).get_data(as_text=True)
 
     assert 'class="edge-strip"' in body
@@ -187,58 +187,93 @@ def test_renderer_has_a_folder_manager_and_selector(authed):
     assert 'aria-label="Folder manager"' in body
     assert 'class="sidebar rail"' in body
     assert 'id="tool-rail"' in body
-    assert 'id="folder-select"' in body
-    assert 'class="folder-select"' in body
+    assert 'id="folder-select"' not in body
+    assert 'class="folder-select"' not in body
+    assert 'id="folder-picker-path"' not in body
+    assert "folder-picker" not in body
 
 
-def test_rail_toggle_uses_an_icon(authed):
+def test_renderer_has_edge_strip_tab_hooks(authed):
     body = authed.get(RENDERER_PATH).get_data(as_text=True)
-    start = body.index('id="rail-toggle"')
+    start = body.index('class="edge-strip"')
+    strip = body[start:body.index('class="sidebar folder-manager"', start)]
+
+    assert 'class="edge-sep" role="separator" hidden' in strip
+    assert 'id="edge-tabs"' in strip
+    assert re.search(r'<div[^>]*id="edge-tabs"[^>]*\bhidden\b', strip) is not None
+    assert 'class="edge-tabs"' in strip
+    assert 'role="group"' in strip
+    assert 'aria-label="Open folders"' in strip
+    assert "folder-tabs" not in body
+    assert 'id="rail-toggle"' not in strip
+    assert strip.index('id="manager-toggle"') < strip.index('class="edge-sep"')
+    assert strip.index('class="edge-sep"') < strip.index('id="edge-tabs"')
+
+
+def test_manager_toggle_uses_an_icon(authed):
+    body = authed.get(RENDERER_PATH).get_data(as_text=True)
+    start = body.index('id="manager-toggle"')
     button = body[start:body.index("</button>", start)]
 
     assert "<svg" in button
     assert 'aria-hidden="true"' in button
-    assert 'aria-label="Toggle the file list"' in button
+    assert 'aria-label="Toggle the folder manager"' in button
     assert ">Files<" not in button
 
 
 def test_file_list_has_a_reload_control(authed):
     body = authed.get(RENDERER_PATH).get_data(as_text=True)
-    start = body.index('class="folder-picker"')
-    picker = body[start:body.index('id="folder-select"', start)]
+    start = body.index('class="rail-filter-row"')
+    row = body[start:body.index('class="rail-heading-row"', start)]
 
-    assert picker.index('class="folder-picker-head"') < picker.index('id="reload-files"')
-    assert 'for="folder-select">Folder</label>' in picker
-    assert 'id="reload-files"' in picker
-    assert 'class="folder-reload"' in picker
-    assert 'aria-label="Reload the file list"' in picker
-    assert 'title="Reload the file list"' in picker
-    assert 'viewBox="0 0 16 16"' in picker
-    assert picker.count("<path ") == 2
+    assert 'id="filter-input"' in row
+    assert row.index('id="filter-input"') < row.index('id="reload-files"')
+    assert 'id="reload-files"' in row
+    assert 'class="folder-reload"' in row
+    assert 'aria-label="Reload the file list"' in row
+    assert 'title="Reload the file list"' in row
+    assert 'viewBox="0 0 16 16"' in row
+    assert row.count("<path ") == 2
     assert re.search(
-        r'<button[^>]*id="reload-files"[^>]*\bdisabled\b', picker
+        r'<button[^>]*id="reload-files"[^>]*\bdisabled\b', row
     ) is not None
+    assert 'for="folder-select"' not in row
     assert body.index('id="reload-files"') > body.index('id="tool-rail"')
+    assert body.index('id="filter-input"') < body.index('id="rail-heading"')
 
 
-def test_manager_toggle_ships_the_closed_state(authed):
+def test_manager_toggle_ships_the_open_state(authed):
     body = authed.get(RENDERER_PATH).get_data(as_text=True)
     start = body.index('id="manager-toggle"')
     button = body[start:body.index("</button>", start)]
 
     assert 'aria-controls="folder-manager"' in button
-    assert 'aria-expanded="false"' in button
-    assert 'title="Show the folder manager"' in button
-
-
-def test_rail_toggle_ships_the_open_state(authed):
-    body = authed.get(RENDERER_PATH).get_data(as_text=True)
-    start = body.index('id="rail-toggle"')
-    button = body[start:body.index("</button>", start)]
-
-    assert 'aria-controls="tool-rail"' in button
     assert 'aria-expanded="true"' in button
-    assert 'title="Hide the file list"' in button
+    assert 'aria-label="Toggle the folder manager"' in button
+    assert 'title="Hide the folder manager"' in button
+
+
+def test_no_file_list_toggle(authed):
+    body = authed.get(RENDERER_PATH).get_data(as_text=True)
+
+    assert 'id="rail-toggle"' not in body
+    assert 'aria-label="Toggle the file list"' not in body
+
+
+def test_app_css_shows_one_rail_at_a_time(authed):
+    response = authed.get("/static/css/app.css")
+    css = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    for selector in (
+        'body[data-active-rail="files"] .folder-manager',
+        'body[data-active-rail="none"] .folder-manager',
+        'body[data-active-rail="none"] .rail',
+        'body[data-active-rail="none"] #rail-resizer',
+    ):
+        start = css.index(selector)
+        block = css[css.index("{", start):css.index("}", start)]
+        assert "display: none" in block
 
 
 def test_favicon_is_served(authed):

@@ -12,7 +12,9 @@ bp = Blueprint("html_render", __name__, url_prefix=f"/apps/{SLUG}")
 
 TOOL_DENIED = "Tool is not available"
 UNKNOWN_MIME = "application/octet-stream"
-DEFAULT_SETTINGS = {"root": None, "last_tool": None, "folders": []}
+DEFAULT_SETTINGS = {"root": None, "last_tool": None, "folders": [], "tabs": []}
+FOLDER_ENTRY_KEYS = {"path", "name", "icon"}
+SETTINGS_KEYS = {"root", "last_tool", "folders", "tabs"}
 
 
 def _folder_name(path, name=None):
@@ -22,18 +24,41 @@ def _folder_name(path, name=None):
     return os.path.basename(path.rstrip(os.sep)) or path
 
 
+def _folder_icon(icon):
+    if isinstance(icon, str) and icon in config.FOLDER_ICONS:
+        return icon
+    return None
+
+
 def _saved_folder(entry):
     if isinstance(entry, str):
-        path, name = entry, None
+        path, name, icon = entry, None, None
     elif isinstance(entry, dict):
-        path, name = entry.get("path"), entry.get("name")
+        path, name, icon = entry.get("path"), entry.get("name"), entry.get("icon")
     else:
         return None
     if not isinstance(path, str) or not path:
         return None
     if name is not None and not isinstance(name, str):
         return None
-    return {"path": path, "name": _folder_name(path, name)}
+    return {
+        "path": path,
+        "name": _folder_name(path, name),
+        "icon": _folder_icon(icon),
+    }
+
+
+def _saved_tabs(raw_tabs, folders, root):
+    saved = {folder["path"] for folder in folders}
+    tabs = []
+    if isinstance(raw_tabs, list):
+        for path in raw_tabs:
+            if not isinstance(path, str) or path not in saved or path in tabs:
+                continue
+            tabs.append(path)
+    if root is not None and root in saved and root not in tabs:
+        tabs.append(root)
+    return tabs
 
 
 def _settings():
@@ -49,7 +74,12 @@ def _settings():
             if any(saved["path"] == folder["path"] for saved in folders):
                 continue
             folders.append(folder)
-    return {"root": root, "last_tool": last_tool, "folders": folders}
+    return {
+        "root": root,
+        "last_tool": last_tool,
+        "folders": folders,
+        "tabs": _saved_tabs(raw.get("tabs"), folders, root),
+    }
 
 
 def _settings_with_token():
@@ -59,6 +89,7 @@ def _settings_with_token():
         "root": settings["root"],
         "last_tool": settings["last_tool"],
         "folders": settings["folders"],
+        "tabs": settings["tabs"],
         "token": token,
     }
 
@@ -170,11 +201,12 @@ def put_settings():
     if not isinstance(payload, dict):
         return err("Invalid request body", 400)
 
-    unknown = set(payload) - {"root", "last_tool", "folders"}
+    unknown = set(payload) - SETTINGS_KEYS
     if unknown:
         return err("Unknown field", 400)
 
     changes = {}
+    current = _settings()
     if "root" in payload:
         root = payload["root"]
         if root is None:
@@ -195,9 +227,10 @@ def put_settings():
         saved = []
         for entry in folders:
             if isinstance(entry, str):
-                path, name = entry.strip(), None
-            elif isinstance(entry, dict) and set(entry) <= {"path", "name"}:
+                path, name, icon = entry.strip(), None, None
+            elif isinstance(entry, dict) and set(entry) <= FOLDER_ENTRY_KEYS:
                 path, name = entry.get("path"), entry.get("name")
+                icon = entry.get("icon")
                 if not isinstance(path, str):
                     return err("Invalid folder", 400)
                 path = path.strip()
@@ -206,6 +239,8 @@ def put_settings():
                     or len(name.strip()) > config.MAX_FOLDER_NAME_LEN
                 ):
                     return err("Invalid folder nickname", 400)
+                if icon is not None and icon not in config.FOLDER_ICONS:
+                    return err("Invalid folder", 400)
             else:
                 return err("Invalid folder", 400)
             if not path:
@@ -217,8 +252,31 @@ def put_settings():
                 return err("Not a directory", 400)
             if any(item["path"] == resolved for item in saved):
                 continue
-            saved.append({"path": resolved, "name": _folder_name(resolved, name)})
+            saved.append(
+                {"path": resolved, "name": _folder_name(resolved, name), "icon": icon}
+            )
         changes["folders"] = saved
+
+    if "tabs" in payload:
+        tabs = payload["tabs"]
+        if not isinstance(tabs, list) or len(tabs) > config.MAX_SAVED_FOLDERS:
+            return err("Invalid tab list", 400)
+        saved_paths = [
+            folder["path"] for folder in changes.get("folders", current["folders"])
+        ]
+        cleaned = []
+        for entry in tabs:
+            if not isinstance(entry, str) or not entry.strip():
+                return err("Invalid tab", 400)
+            resolved = safe_path(entry.strip())
+            if resolved not in saved_paths:
+                return err("Tab is not a saved folder", 400)
+            if resolved not in cleaned:
+                cleaned.append(resolved)
+        changes["tabs"] = cleaned
+    elif "folders" in changes:
+        saved_paths = [folder["path"] for folder in changes["folders"]]
+        changes["tabs"] = [path for path in current["tabs"] if path in saved_paths]
 
     if "last_tool" in payload:
         rel = payload["last_tool"]
@@ -228,6 +286,15 @@ def put_settings():
             return err("Invalid tool path", 400)
         else:
             changes["last_tool"] = rel
+
+    tabs = changes.get("tabs", current["tabs"])
+    root = changes["root"] if "root" in changes else current["root"]
+    saved_paths = [
+        folder["path"] for folder in changes.get("folders", current["folders"])
+    ]
+    if root is not None and root in saved_paths and root not in tabs:
+        tabs = [*tabs, root]
+    changes["tabs"] = tabs
 
     db.update_app_settings(SLUG, changes)
     return ok(_settings_with_token())

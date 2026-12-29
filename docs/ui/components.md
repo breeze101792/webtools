@@ -129,8 +129,15 @@ native `disabled` attribute. Each accessible name includes its target
 - `.app-card.drop-after` — inset 3px accent bar on the right edge.
 - `.app-grid.drop-hover` — 1px dashed `--border-strong` outline, 4px offset.
 - `body.dragging .app-grid` — minimum height 64px so an empty group is a target.
+- `.edge-tab-wrap.drop-before` / `.drop-after` — 2px `--accent` bar in the gap
+  above or below the slot (28px wide; 2×28px at the left or right of the slot in
+  the 360px row). The dragged slot carries `.drag-source` (opacity 0.5) and
+  keeps its size; `body.dragging` sets the grabbing cursor on the tiles. There
+  is no `.drop-hover` on `#edge-tabs`.
 
-No element uses an inline style; the indicators are classes only.
+No element uses an inline style; the indicators are classes only. The home page
+cards and the renderer's edge tiles share the class names; each component owns
+its own geometry rules.
 
 ## Status line
 
@@ -190,10 +197,11 @@ Dialog backdrop is a 45% dark wash. Selected row uses `--accent-soft`.
 
 ```html
 <li class="folder-item is-current" data-path="…">
-  <div class="folder-info" title="…">
+  <button type="button" class="folder-info folder-open" data-path="…"
+          aria-label="Open Design tools" title="/mnt/projects/webapp/docs/design">
     <span class="folder-name">Design tools</span>
-    <span class="folder-path">…/docs/design</span>
-  </div>
+    <span class="folder-path">/mnt/projects/webapp/docs/design</span>
+  </button>
   <div class="folder-actions">
     <button class="folder-edit" data-path="…" aria-label="Edit Design tools">
       <svg class="folder-icon" viewBox="0 0 16 16" …></svg>
@@ -205,49 +213,223 @@ Dialog backdrop is a 45% dark wash. Selected row uses `--accent-soft`.
 </li>
 ```
 
-A row is static text plus two icon actions. The text is not a button and is not
-focusable: the row does not select a folder, the folder selector does.
-`is-current` adds the 2px accent bar and tints `.folder-info`; there is no
-`aria-current` on the row. Editing swaps the row for `form.folder-edit-form`
-inside `li.folder-item.is-editing`. See `docs/ui/html-render-rail.md` for the
-add group, the edit form, and the manager/selector split.
+The row's name/path area is a native button (`.folder-info.folder-open`) that
+opens the folder as a workspace: it appends the folder's edge tile if absent,
+activates it, rescans, saves `{ root, tabs, last_tool: null }`, switches the
+rail to `files`, and focuses that folder's tile. The pencil and trash are sibling
+buttons in `.folder-actions` and do not open the folder. The open button's box
+is the full first grid column, so a click on its text or padding opens; the 4px
+gap and the actions sit outside it. `aria-label` is `Open {name}` (the name is
+included); `title` is the full path; `Enter`/`Space` activate natively.
+`is-current` adds the 2px accent bar and tints the button with `--row-selected`
+and keeps that tint on hover; a non-current row's hover is `--row-hover`, never
+the edge tile's `--accent` fill. Focus is the shared 2px ring with 2px offset.
+There is no `aria-current` on the row — the active edge tile carries it. Editing
+swaps the row for `form.folder-edit-form` inside `li.folder-item.is-editing`.
 
-## Folder picker
+The edit form is a vertical stack: `Folder path`, `Nickname (optional)`, then
+the icon field (the Folder icon picker below), one inline error line, and
+`Save` (the manager's only `.primary`) with `Cancel`. `Enter` in a text input
+submits, `Esc` cancels, and the picker takes `Space` and the arrow keys as a
+native radio group. Save writes `{ folders }` with the chosen `icon` id or
+`null`. The saved row itself does not show the icon; only the edge-strip tile
+does. See `docs/ui/html-render-rail.md` for the add group, the edit form, and
+the manager/tile split.
+
+## File rail head
+
+The file rail has no folder selector and no folder path line. It opens with the
+filter row and then the `Files (n)` heading row.
 
 ```html
-<div class="folder-picker">
-  <div class="folder-picker-head">
-    <label class="field-label" for="folder-select">Folder</label>
-    <button type="button" id="reload-files" class="folder-reload"
-            aria-label="Reload the file list" title="Reload the file list">
-      <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
-           aria-hidden="true" focusable="false">…</svg>
-    </button>
-  </div>
-  <select id="folder-select" class="folder-select" title="…">…</select>
-  <p class="folder-picker-path" title="…">/mnt/projects/webapp/docs/design</p>
+<div class="rail-filter-row">
+  <input id="filter-input" class="filter" type="search"
+         aria-label="Filter files" placeholder="Filter files…" autocomplete="off">
+  <button type="button" id="reload-files" class="folder-reload"
+          aria-label="Reload the file list" title="Reload the file list">
+    <svg class="folder-icon" viewBox="0 0 16 16" width="14" height="14"
+         aria-hidden="true" focusable="false">…</svg>
+  </button>
+</div>
+<div class="rail-heading-row">
+  <h2 id="rail-heading" class="rail-heading">Files (12)</h2>
+  <label class="sr-only" for="sort-select">Sort files</label>
+  <select id="sort-select" class="sort-select">…</select>
 </div>
 ```
 
-Inset `--surface-2` block with a 1px border and `--radius-md`, matching
-`.folder-add`. A native select at 100% width whose options are nicknames, over a
-muted mono line that repeats the full path of the open folder. Disabled with a
-single option (`No saved folders`, `Loading folders…`) when there is nothing to
-choose. The line is hidden while no folder is open. It is re-rendered on every
-state change even while the rail is closed, so opening the rail shows current
-values and not a stale select.
-
-The header row is `justify-content: space-between` and 24px tall — the height of
-the button — so it adds nothing to the block. The reload control is the same
-24×24 borderless icon button as the folder-row pencil and trash, with a 14px
-stroke arc and arrowhead; it takes a `--row-hover` background and `--text` on
-hover and the shared focus ring. It is `disabled` when no folder is open or while
-settings restore, and `aria-disabled="true"` while a scan runs so the press does
-not move focus. It re-scans the open folder and refreshes the list, keeping the
-filter, the sort, the keyboard cursor, and the selected file when it is still
-listed; errors go to the status line. The pane header's text `Reload` is a
+`.rail-filter-row` is a flex row with an 8px gap and centre alignment; the filter
+input is `flex: 1 1 auto; min-width: 0` and the reload button `flex: 0 0 auto`, so
+at the 180px minimum the filter keeps ~124px and the button's right edge lines
+up with the sort select below. The reload control is the same 24×24 borderless
+icon button as the folder-row pencil and trash, with a 14px stroke arc and
+arrowhead; it takes a `--row-hover` background and `--text` on hover and the
+shared focus ring. It is `disabled` when no folder is open or while settings
+restore, and `aria-disabled="true"` while a scan runs (dimmed to 0.5) so the
+press does not move focus. It re-scans the open folder and refreshes the list,
+keeping the filter, the sort, the keyboard cursor, and the selected file when it
+is still listed; errors go to the status line. It is not put in the heading row:
+at 180px the heading (~65px), the button, the gaps, and the sort select (up to
+50% = 78px) need ~183px of the 156px row. The pane header's text `Reload` is a
 different control — it re-requests the iframe — which is why this one is named
-`Reload the file list` rather than `Reload`.
+`Reload the file list` rather than `Reload`. No folder selector
+(`#folder-select`), path line, or `.folder-picker` block exists in the rail.
+
+## Edge strip folder tab
+
+The open-folder tab list, inside the edge strip below the separator. One
+36×28 slot per folder in `state.tabs`, in the stored order: the 28×28 tile
+activates its folder and switches the rail to `files` (clicking the active tile
+while `files` is shown does nothing; while `manager`/`none` is shown it switches
+to `files` without a rescan), a 16×16 close badge at the slot's top-right closes
+it, dragging the tile to another slot reorders `state.tabs`, and `Alt+↑`/`↓` on
+the focused tile moves it one position. Slot and badge are the only close
+control; there is no strip in the pane.
+
+```html
+<div id="edge-tabs" class="edge-tabs" role="group" aria-label="Open folders">
+  <div class="edge-tab-wrap">
+    <button type="button" class="edge-tab is-active" draggable="true"
+            data-path="/mnt/projects/webapp/docs/design"
+            aria-current="true" aria-label="Show Design tools" title="Design tools"
+            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">D</button>
+    <button type="button" class="edge-tab-close"
+            data-path="/mnt/projects/webapp/docs/design"
+            aria-label="Close Design tools" title="Close Design tools">
+      <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+           aria-hidden="true" focusable="false">
+        <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+      </svg>
+    </button>
+  </div>
+  <div class="edge-tab-wrap">
+    <button type="button" class="edge-tab" draggable="true"
+            data-path="/mnt/projects/webapp/firmware"
+            aria-label="Show Firmware" title="Firmware"
+            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete">
+      <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+           aria-hidden="true" focusable="false">
+        <path d="M5 5h6v6H5z"/>
+        <path d="M6.5 5V3M9.5 5V3M6.5 13v-2M9.5 13v-2M5 6.5H3M5 9.5H3M13 6.5h-2M13 9.5h-2"/>
+      </svg>
+    </button>
+    <button type="button" class="edge-tab-close"
+            data-path="/mnt/projects/webapp/firmware"
+            aria-label="Close Firmware" title="Close Firmware">
+      <svg class="folder-icon" viewBox="0 0 16 16" width="10" height="10"
+           aria-hidden="true" focusable="false">
+        <path d="M4.5 4.5l7 7"/><path d="M11.5 4.5l-7 7"/>
+      </svg>
+    </button>
+  </div>
+</div>
+```
+
+`.edge-tab-wrap` is the 36×28 slot: the 28×28 `.edge-tab` on the left, the
+16×16 `.edge-tab-close` absolutely at its top-right (overlaps the tile's right
+8px for its top 16px, overhangs 8px into the slot). Tile: `--radius-sm`, no
+border, no shadow. The letter is the uppercased first character of the label
+(nickname, else `baseName(path)`), `--text-base` (14px) at `--weight-medium`; an
+allowlisted icon id replaces it with the 18px `.edge-icon` glyph. Inactive:
+transparent background, `--text-muted`; hover `--row-hover` + `--text` (neutral,
+never the accent fill). Active: solid `--accent` background with `--accent-fg`
+letter or glyph (`.is-active` plus `aria-current="true"`), distinct from the
+manager row's `--row-selected` tint and 2px bar. Contrast: `--accent-fg` on
+`--accent`, 5.2:1 light, 7.5:1 dark. Tile focus is the shared 2px `--focus-ring`
+outline with 2px offset, drawn outside the tile on `--surface` in both states
+and never on the fill.
+
+The close badge is a 16×16 `--surface` disc with a 1px `--border` and a 10px
+`.folder-icon` cross (`--text-muted`; `--row-hover` + `--text` on hover). At
+rest it is `opacity: 0; pointer-events: none`; it shows on
+`.edge-tab-wrap:hover` and `.edge-tab-wrap:focus-within` (opacity + pointer
+events only, never `display: none`, so it stays in the tab order). Its hit
+target is the 16×16 disc. Focus on the badge is the shared ring on a 4px
+`--surface` halo so the ring is not drawn on the accent fill. `aria-label` and
+`title` are `Close {name}`. On the focused tile, `Backspace` or `Delete` (no
+modifier, no repeat) also closes the entry. Closing removes the entry from
+`tabs` only, never from `folders`; focus moves to the tile now at the closed
+index (next tile down), else the tile above, else `#manager-toggle`. The group
+scrolls vertically inside the strip (`overflow-y: auto`, 4px padding,
+`scroll-padding: var(--space-1)`); on the phone strip it is a horizontal
+scrolling row. No disabled or error state, no roving `tabindex`. Tile
+`aria-label` is `Show {name}`, `title` is the nickname. Full spec:
+`docs/ui/html-render-rail.md` (Edge-strip folder tabs; Closing a tab).
+
+Reordering: the tile — not the slot and not the badge — carries
+`draggable="true"`. A drag is native HTML5 drag and drop with the custom MIME
+type `application/x-webtools-tabs` (a JSON one-element array of the path) and
+the home page's marker class names on the neighbour slot:
+`.edge-tab-wrap.drop-before` / `.drop-after` (a 2px `--accent` bar in the gap),
+`.edge-tab-wrap.drag-source` (opacity 0.5, slot keeps its size) and
+`body.dragging` (grabbing cursor). Clicking a tile still opens its folder: a
+press without movement is a click, and a drag never produces one. A drop on the
+dragged tile or its adjacent gap, a cancelled drag, a drop outside the group,
+and `Alt+↑`/`↓` at the first/last tile are no-ops with no write and no message.
+A reorder (drop or `Alt+↑`/`↓` on the focused tile) saves `{ root, tabs }` —
+`folders` and `last_tool` are not sent — and a failed write restores the
+previous order and reports `Could not save the tab order. Try again.` in the
+status line. On success the status line shows `Moved {name} to position {n} of
+{count}.`; a keyboard move keeps focus on the moved tile. The active tile keeps
+`.is-active` and `aria-current="true"` at its new position. Full rules:
+`docs/ui/html-render-rail.md` (Reordering the tabs; decisions 24 and 25).
+
+## Folder icon picker
+
+Inside the folder manager's inline edit form, below the nickname input. A
+24×24 preview tile in the shared tile geometry beside the `Icon` label,
+then a bordered radio-tile grid: the letter option first, then one 24px tile
+per built-in icon showing its 16px glyph.
+
+```html
+<div class="folder-icon-head">
+  <span class="folder-icon-preview" aria-hidden="true">D</span>
+  <span class="field-label" id="folder-edit-icon-label">Icon</span>
+</div>
+<div class="folder-icon-picker" role="radiogroup"
+     aria-labelledby="folder-edit-icon-label">
+  <label class="icon-option" title="Letter (D)">
+    <input class="icon-option-input" type="radio" name="icon" value="" checked>
+    <span class="icon-option-glyph" aria-hidden="true">D</span>
+    <span class="sr-only">Letter (D)</span>
+  </label>
+  <label class="icon-option" title="Code">
+    <input class="icon-option-input" type="radio" name="icon" value="code">
+    <span class="icon-option-glyph" aria-hidden="true">
+      <svg class="edge-icon" viewBox="0 0 16 16" width="16" height="16"
+           aria-hidden="true" focusable="false">
+        <path d="M5.5 4 2 8l3.5 4"/><path d="M10.5 4 14 8l-3.5 4"/>
+      </svg>
+    </span>
+    <span class="sr-only">Code</span>
+  </label>
+  <!-- one label.icon-option per allowlist id, in Folder icon table order;
+       code is shown, the other 15 ids follow -->
+</div>
+```
+
+`.folder-icon-head` is a flex row with an 8px gap: the preview tile
+(`--surface-2` fill, 1px `--border`, muted letter or glyph — a sample, not a
+button) and the `Icon` label, which names the radiogroup through
+`aria-labelledby` (no `for`). `.folder-icon-picker` is a grid,
+`repeat(auto-fill, minmax(24px, 1fr))`, `grid-auto-rows: 24px`, 4px gap and
+padding, `--bg` fill, 1px `--border`, `--radius-sm`, capped at
+`max-height: 90px` with `overflow-y: auto; overflow-x: hidden` (three rows of
+tiles; 4 columns at 180px, 8 at 280px, 16 at 520px). Each `label.icon-option`
+wraps a native radio (`position: absolute; inset: 0; opacity: 0`) over a
+tile `.icon-option-glyph` in the shared 24px tile rule, plus an `sr-only` span
+with the option name (`Letter (D)`, `Code`, …, `Database`) that is the radio's
+accessible name; `title` is the same words. One tab stop for the group, arrow
+keys move and check, `Space` checks. Checked is a solid `--accent` fill with an
+`--accent-fg` letter or glyph (the active edge tile's fill) declared after the
+`--row-hover` + `--text` hover rule; focus is the shared 2px `--focus-ring`
+outline with 2px offset on the tile
+(`.icon-option-input:focus-visible + .icon-option-glyph`). The `{letter}` in
+the letter tile, its sr-only name and title, and the preview tile follow the
+nickname/path draft live; an empty value is the letter default, saved as
+`icon: null`. No error state, no disabled state. The add form has no icon
+field. Full spec, allowlist, and glyph paths: `docs/ui/html-render-rail.md`
+(Folder icon).
 
 ## User menu
 
@@ -283,36 +465,51 @@ The `#logout-button` lives here, not in the app header.
 ```html
 <div class="edge-strip">
   <button id="manager-toggle" class="edge-toggle" aria-controls="folder-manager"
-          aria-expanded="false" aria-label="Toggle the folder manager"
-          title="Show the folder manager">…</button>
-  <button id="rail-toggle" class="edge-toggle" aria-controls="tool-rail"
-          aria-expanded="true" aria-label="Toggle the file list"
-          title="Hide the file list">…</button>
+          aria-expanded="true" aria-label="Toggle the folder manager"
+          title="Hide the folder manager">…</button>
+  <div class="edge-sep" role="separator" hidden></div>
+  <div id="edge-tabs" class="edge-tabs" role="group" aria-label="Open folders"
+       hidden></div>
 </div>
 ```
 
-28px column, `--surface`, hairline right border, two 24×24 borderless icon
-buttons with a 4px gap. Order is folder manager, then file list — the same order
-as the rails they control. Below 760px the strip turns horizontal and keeps both
-buttons side by side. The control lives outside both rails so it survives
-closing them.
+56px column (`--handle-w`), `--surface`, hairline right border. Top: one 24×24
+borderless icon button, the folder manager toggle. Below it a 20×1 `--border`
+separator and then the open-folder tiles (see Edge strip folder tab), a vertical
+group that scrolls inside the strip when there are many folders. The separator
+and the group ship `hidden` and empty; they are shown whenever at least one tab
+exists. Below 760px the strip turns into a 56px horizontal row: toggle,
+vertical separator, then a sideways-scrolling slot row (`margin-right: 0` on the
+toggle and separator in the row). The control lives outside both rails so it
+survives closing them. There is no `#rail-toggle`: the file rail has no edge
+toggle.
+
+56px is the narrowest width that fits a 36px tile slot (28px tile plus the 8px
+close-badge overhang) plus the 2px focus ring and its 2px offset on either side
+and a thin (≤11px) scrollbar: `1 + 11 + 4 + 36 + 4 = 56`. The toggle and the
+separator carry `margin-right: 8px` so they sit on the tile column's
+centreline, 4px left of the strip's centre. It is also the touch height on
+mobile.
 
 One rail is open at a time, or neither. `body[data-active-rail]` holds
-`manager`, `files` (the default, and what the markup above ships), or `none`, and
-each toggle's `aria-expanded` states whether its own rail is the open one.
+`manager` (the default, and what the markup above ships), `files`, or `none`,
+and the manager toggle's `aria-expanded` states whether the manager is open.
 
 - Pressing the manager toggle opens the manager and closes the file rail;
-  pressing it again closes the manager and leaves `none`.
-- Pressing the rail toggle does the same for the file rail.
-- `aria-expanded="false"` dims that icon to 55% and its title flips from `Hide …`
-  to `Show …`. In `none` both are false and both dim.
+  pressing it while the manager is open closes it and leaves `none`.
+- The file rail is opened by choosing a folder — an edge tile, a manager row,
+  the add form, or `/` — and closed only by the manager toggle (`files` →
+  `manager`).
+- `aria-expanded="false"` dims the icon to 55% and its title flips from `Hide …`
+  to `Show …`. In `files` and `none` it is false and dims.
 - The closed rail is `display: none`, so it leaves the layout, the tab order, and
   the accessibility tree. Both asides are one `.sidebar` box at one width,
   `--rail-w`; the single `#rail-resizer` sits after both, follows whichever is
   open, and is hidden only when neither is (`data-active-rail="none"`).
-- The pressed toggle keeps focus, including when the press closes the rail.
+- The pressed toggle keeps focus, including when the press closes the manager.
 - The choice is stored in `localStorage["webtools:active-rail"]`; a missing or
-  unknown value means `files`.
+  unknown value means `manager` (the old `webtools:manager-hidden` /
+  `webtools:rail-hidden` pair is migrated once, then deleted).
 
 ## Settings subpages
 

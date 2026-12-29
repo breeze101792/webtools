@@ -235,69 +235,157 @@ mockup: `docs/design/settings-unified.html`.
 
 ```
 │ ← [icon] HTML Renderer                                 [Ctrl K] [Log out] │
-├──┬─────────────────────────────┬──────────────────────────────────────────────┤
-│▣ │ FOLDER                     ⟳ │ adc/scope.html  [Full screen] [Copy] [New tab]│
-│▤ │ [Design tools  ▾]           │                                              │
-│  │ /mnt/…/docs/design          │                                              │
-│  │ [Filter files…            ] │                                              │
-│  │ FILES (12)         [Name ▾] │              sandboxed iframe                │
-│  │ scope.html (adc)            │                                              │
-│  │ index.html                  │                                              │
-│  │ panel.html (ui)             │                                              │
-└──┴─────────────────────────────┴──────────────────────────────────────────────┘
-  ▣ folder-manager toggle (dimmed)   ▤ file-list toggle (open)
+├───┬─────────────────────────────┬──────────────────────────────────────────────┤
+│ ▣ │ [/mnt/projects/webapp      ] │ adc/scope.html  [Full screen] [Copy] [New tab]│
+│ ─ │ Nickname (optional)          │                                              │
+│ D │ [Design tools  ] [ Add ]     │              sandboxed iframe                │
+│ F │ SAVED FOLDERS                │                                              │
+│ ◆ │ ┃Design tools         ✎ ⌫    │                                              │
+│   │ │/mnt/…/docs/design          │                                              │
+│   │  Firmware             ✎ ⌫    │                                              │
+└───┴─────────────────────────────┴──────────────────────────────────────────────┘
+  ▣ folder-manager toggle (open)   ─ separator
+  D active edge tile (letter)   F inactive   ◆ inactive, built-in icon
+  A tile's 16×16 close × badge shows only while its tile is hovered or focused.
+  A tile drags to a new slot; Alt+↑/↓ moves the focused tile one slot.
 ```
 
-The frame shows the default: the file rail is open and the folder manager is
-absent. Only one rail is ever on screen, at every width. Pressing the manager
-toggle swaps the manager in for the file rail; pressing the open rail's own
-toggle closes it and leaves the pane at full width.
+The frame shows the first-visit default: the folder manager is open and the
+file rail is absent. Only one rail is ever on screen, at every width. Pressing
+the manager toggle closes the manager to `none`; pressing it again opens it.
+The file rail has no toggle of its own: it opens when a folder is chosen — a
+manager row or an edge tile, or the add form, or `/`.
 
-- Edge strip: 28px, two 24×24 icon toggles stacked — the folder manager first,
-  the file list second. `body[data-active-rail]` holds `manager`, `files`, or
-  `none` and is the single source of truth; each toggle's `aria-expanded` matches
-  it. A closed rail is `display: none`, so it leaves the layout, the tab order,
-  and the accessibility tree. The choice is stored as
-  `webtools:active-rail`; a missing or invalid value means `files`, and the old
+- Edge strip: 56px (`--handle-w`), `--surface`, hairline right border. One
+  24×24 icon toggle — the folder manager — then a 20×1 `--border` separator and
+  the open-folder tiles. The strip lives outside both rails so it survives
+  closing them. `body[data-active-rail]` holds `manager`, `files`, or `none` and
+  is the single source of truth; `#manager-toggle`'s `aria-expanded` matches it.
+  A closed rail is `display: none`, so it leaves the layout, the tab order, and
+  the accessibility tree. The choice is stored as `webtools:active-rail`; a
+  missing or invalid value means `manager`, and the old
   `webtools:manager-hidden` / `webtools:rail-hidden` pair is migrated once and
-  deleted.
+  deleted (the file-only old state maps to `files`).
+- Edge-strip folder tabs: the **one rendering of `state.tabs`** — there is no
+  horizontal tab strip in the pane — stacked below the separator in stored `tabs`
+  order (appended on open, reordered by drag or `Alt+↑`/`↓`),
+  always visible in every rail state. One `div.edge-tab-wrap` slot (36×28) per
+  folder holding two native buttons: a 28×28 `button.edge-tab` and a 16×16
+  `button.edge-tab-close`. The tile shows the uppercased first letter of the
+  nickname by default, or the saved folder's built-in icon from the sixteen-id
+  allowlist `code`, `chip`, `book`, `chart`, `doc`, `image`, `folder`, `star`,
+  `terminal`, `gear`, `waveform`, `bug`, `home`, `clock`, `wrench`, `database`
+  (18px `.edge-icon` stroke glyphs); `draggable="true"`,
+  `aria-label="Show {name}"`, `title` = the
+  nickname, `aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete"`,
+  `aria-current="true"` and
+  `.is-active` on the active one (a solid `--accent` fill with an
+  `--accent-fg` letter or glyph in every rail state, distinct from the manager
+  row's `--row-selected` tint and 2px bar). Clicking a tile for another folder
+  opens it — rescan, clear the filter and selection, save
+  `{ root, tabs, last_tool: null }` — and switches the rail to `files`, keeping
+  focus on the tile. Clicking the active tile while `files` is shown does
+  nothing (no rescan, no filter clear, no close); while `manager` or `none` is
+  shown it switches to `files` without a rescan. The close badge (a `--surface`
+  disc with a 1px `--border` and a `Close {name}` label) sits at the slot's
+  top-right corner and is shown only while the slot is hovered or holds focus; it
+  overlaps the tile's right 8px and overhangs into the slot. `Backspace` or
+  `Delete` on the focused tile closes the entry too. Closing removes the entry
+  from `tabs` only, never from `folders`; closing the active entry activates the
+  next entry down, else the one above; closing the last leaves no tabs, `root`
+  null, the group and separator hidden, the pane empty, and no message. Focus
+  after a close goes to the tile now at the closed index (next tile down), else
+  the tile above, else `#manager-toggle`. No disabled or error state. The group
+  is `role="group" aria-label="Open folders"`, scrolls vertically inside the
+  strip with 4px padding for the focus rings, and is `hidden` with the separator
+  when there are no tabs.
+- Open-folder tile order: the tiles follow the stored `tabs` list and the user
+  can reorder it. Drag a tile (its `draggable="true"`; never the close badge) to
+  another slot: native HTML5 drag with the custom MIME type
+  `application/x-webtools-tabs`, a 2px `--accent` insertion bar in the gap
+  (`.edge-tab-wrap.drop-before` / `.drop-after`), the dragged slot at 50%
+  opacity (`.drag-source`), the browser's own drag image and autoscroll in the
+  scrolling group. `Alt+↑`/`↓` on a focused tile moves it one slot at every
+  width. Both paths write `{ root, tabs }` (no `last_tool`, `folders` keeps its
+  own order), show `Moved {name} to position {n} of {count}.` in the status
+  line, and keep focus on the moved tile for a keyboard move; the active tile
+  keeps its fill and `aria-current="true"` at the new position. A drop on the
+  dragged tile or its gap, a move at an end, a cancelled drag (`Esc`), and a
+  drop outside the group are no-ops with no write. A failed write restores the
+  previous order and reports `Could not save the tab order. Try again.` in the
+  status line. Click-to-open and the close badge are unchanged: a press without
+  movement is still a click.
+- Per-folder icon: saved as `folders[].icon` (allowlist id, or `null`/absent for
+  the letter). Set only in the manager's edit form: a 24×24 preview tile beside
+  the `Icon` label, then a `role="radiogroup"` grid of native radio tiles —
+  `Letter ({letter})` first (the letter follows the nickname/path draft), then
+  one 24px tile per allowlist id showing its 16px glyph, with the option name
+  as the `sr-only` label text and the `title` (no visible name; the checked
+  tile is a solid `--accent` fill). One tab stop, arrow keys move and check,
+  4 columns at 180px with a 90px cap and vertical scroll. The add form is
+  unchanged; a new folder uses the letter default. The saved row does not show
+  the icon.
 - Folder manager (the far-left sidebar): 280px default, resizable 180–520px,
   remembers `webtools:rail-width` — the same width, key, and resizer as the file
   rail. One inset add group (full-width mono path,
   `Nickname (optional)`, `Add`, a single inline error line) above the saved list,
-  which fills the rail and scrolls. Rows show nickname over path and are **not**
-  clickable; a pencil opens an inline editor for path and nickname (`Enter`
-  saves, `Esc` cancels) and a trash removes immediately. The open folder keeps a
-  2px accent bar. Adding a folder opens it, switches to the file rail, and
-  focuses the selector.
+  which fills the rail and scrolls. Rows show nickname over path; the name/path
+  area is a native `button.folder-open` named `Open {name}` — clicking it (or
+  `Enter`/`Space`) opens that folder as a workspace: adds its tile if absent,
+  activates it, rescans, saves, switches to the file rail, and focuses the tile.
+  A sibling pencil opens an inline editor for path, nickname, and icon
+  (`Enter` saves, `Esc` cancels) and a sibling trash removes immediately; neither
+  opens the folder. The open folder keeps a quiet `--row-selected` tint and 2px
+  accent bar (its row hover is `--row-hover` on non-current rows only, never the
+  tile's accent fill). Adding a folder opens it, switches to the file rail, and
+  focuses its tile.
 - File rail (the other sidebar): the same shared `.sidebar` box at the same
-  280px default, resizable 180–520px, remembering `webtools:rail-width`. A folder
-  selector at the top — a header row with the visible `Folder` label and a 24px
-  reload icon button (`Reload the file list`), a native `<select>` whose options
-  are nicknames, full path on each option's `title` and on a muted mono line under
-  the control — then the filter, a sort select (`Name` / `Newest` / `Path`,
-  remembered in `localStorage`), `Files (n)`, and rows as `name.html (dir)` with
-  the directory in `--text-muted`. The reload button re-scans the open folder and
+  280px default, resizable 180–520px, remembering `webtools:rail-width`. No
+  folder selector and no folder path line. It opens with a filter row — the
+  filter input and a 24px reload icon button (`Reload the file list`) at its
+  right — then the `Files (n)` heading with a sort select (`Name` / `Newest` /
+  `Path`, remembered in `localStorage`), and rows as `name.html (dir)` with the
+  directory in `--text-muted`. The reload button re-scans the open folder and
   refreshes the list; it keeps the filter, the sort, and the keyboard cursor,
   keeps the open file when it is still listed, and reports failures in the status
   line. It is disabled with no folder open or while restoring, and
   `aria-disabled` while a scan runs.
-- Selection happens in the selector only: choosing a folder scans and opens it
-  without reordering the saved list. Adding a folder saves it, opens it, and
-  switches to the file rail. Editing the open folder's path moves the selector
-  with it. Deleting the open folder clears the selector, the file list, and the
-  pane and keeps the manager open; deleting any other folder changes nothing
-  else.
+- Opening a folder: the add form, a manager row, a tile click, or the restore —
+  each appends the folder's entry to `tabs` if absent and makes it active.
+  Choosing a folder never reorders the saved list. Adding a folder or clicking a
+  manager row opens it, saves, switches to the file rail, and focuses its tile.
+  Editing the open folder's path moves its tile with it; a nickname or icon edit
+  updates the tile; deleting a folder drops its tile, and deleting the open
+  folder clears the file list and the pane, keeps the manager open, and leaves
+  any remaining tiles with none active.
 - Pane header: relative path, Full screen, Copy path, New tab, Reload.
-- Pane: sandboxed iframe, no `allow-same-origin`.
+- Pane: sandboxed iframe, no `allow-same-origin`. The pane holds only the header
+  and the iframe; there is no tab strip in it, at any width or in full screen.
 - Full spec: `docs/ui/html-render-rail.md`; mockup:
-  `docs/ui/html-render-rail.html`.
+  `docs/ui/html-render-rail.html` (18 frames: first-visit manager, manager row
+  hover and focus, click row → file rail, file rail at 180px, active-tile click
+  no-op, no folders, no folder open, close badge, close badge focus, icon
+  picker, dark theme, two 360px strip frames, icon picker at 280px, icon picker
+  dark, reorder drag with the insertion marker, that in dark, and the 360px row
+  with a horizontal marker).
 
-States: no saved folders, restoring, folder being edited, inline path and
-nickname errors, selector disabled with no folders, no folder selected, scanning
+States: first visit (manager default), no saved folders, restoring, folder being
+edited, inline path and nickname errors, icon field on the letter default or on
+an icon, manager row hover, focus, and click, no folder selected, scanning
 skeletons, reload disabled with no folder open, list reloading, no HTML, no
-match, tool error in the status line, either rail closed, both rails closed,
-session expiry redirect.
+match, no tabs (the group and separator hidden), one tab, many tabs overflowing
+vertically in the edge group, tiles with no active one, active edge tile (letter
+and icon), active tile click with `files` shown (no-op) and with manager shown
+(switch), tile in the hover or focus close-badge state, a close moving focus
+down, up, or to `#manager-toggle`, a tile being dragged (`.drag-source`) with
+the insertion bar on a neighbour slot, a drop on the tile itself (no-op), a
+keyboard move with the receipt in the status line, a reorder save failure that
+restores the order, a tile whose folder fails to scan, a tile
+whose folder is no longer saved (letter from the base name, no icon), tool error
+in the status line, either rail closed, both rails closed, 360px strip row with
+many tiles scrolling sideways and a shown close badge (and the horizontal
+insertion bar), dark theme, session expiry
+redirect.
 
 ## `/apps/scratchpad`
 
@@ -369,9 +457,15 @@ session expiry redirect.
 | `Enter` | Settings title input | submit the title form |
 | `Enter` / `Esc` | Settings group rename | commit / cancel the row rename |
 | `Enter` / `Esc` | folder row edit | save / cancel the folder edit |
+| `Enter` / `Space` | manager row name/path button | open that folder as a workspace, switch to the file rail, focus its tile |
 | `↑`/`↓`, `Enter`, `Esc` | palette | navigate, open, close |
 | `/` | renderer | open the file rail if it is closed, then focus the file filter |
 | `↑`/`↓`, `Home`/`End`, `Enter`, `Space` | file list | move and open |
+| `Tab` | edge folder tile | move from the tile to its close badge, then to the next tile (no unmodified arrow keys, no roving tabindex) |
+| `Enter` / `Space` | edge folder tile | open that folder and switch to the file rail; on the active tile while `files` is shown, nothing; while `manager`/`none` is shown, switch to `files` without a rescan |
+| `Alt`+`↑`/`↓` | focused edge folder tile | move that tile one position (vertical pair only, at every width); saves `{ root, tabs }`, keeps focus on the tile at its new position, shows `Moved {name} to position {n} of {count}.`; first tile `↑` / last tile `↓` is a no-op |
+| `Backspace` / `Delete` | focused edge folder tile | close that entry; focus moves down to the next tile, else up, else `#manager-toggle` (the last entry closes to no folder) |
+| `Enter` / `Space` | focused closed badge on a tile | close that entry; same focus rule |
 | `Esc` | file filter | clear it |
 | `Ctrl`/`Cmd`+`S` | scratchpad | save now |
 | Arrow keys | timezone timeline region | scroll the timeline horizontally |
@@ -384,8 +478,16 @@ session expiry redirect.
   rail, or neither. Below 760px it becomes one column — strip, the open sidebar,
   pane. Both sidebars take the same stacked flex rules; the resizer is hidden,
   the open sidebar is full width and capped at 45% of the height, and closing it
-  leaves the strip and a full-height pane. The first visit opens the file rail at
-  every width; the stored choice (`webtools:active-rail`) wins afterwards.
+  leaves the strip and a full-height pane. The first visit opens the folder
+  manager at every width; the stored choice (`webtools:active-rail`) wins
+  afterwards. The open-folder tiles are in the edge strip at every width: a 56px
+  row with the manager toggle, the separator, and a sideways-scrolling slot row,
+  with the tile's close badge still shown on hover or focus. The pane holds no
+  tab strip. A reorder works in the row too: the insertion bar turns vertical
+  (2×28px in the 8px slot gap), the drop index compares the pointer's x against
+  the slot midpoint, and `Alt+↑`/`↓` still moves the focused tile — the
+  horizontal pair is never bound, and touch drag is not supported (same as
+  home).
 - Time Zones stacks city rows below 760px and wraps actions below 420px. The
   timeline keeps its sticky first column; only its own region scrolls.
 - Home grid drops to one column via `minmax` + available width.
@@ -404,7 +506,14 @@ session expiry redirect.
   `tabindex`.
 - App and group row controls are native buttons and selects named with their
   target (`Move Scratchpad up`, `Group for Scratchpad`). No action depends on
-  right-click.
+  right-click. The HTML Renderer manager row's open button is named
+  `Open {name}` beside sibling `Edit {name}` / `Remove {name}` buttons; the edge
+  tile's active fill is paired with `aria-current="true"`.
+- Pointer drag is never the only way to reorder the edge tiles: `Alt+↑`/`↓` on
+  the focused tile does the same move, is advertised in the tile's
+  `aria-keyshortcuts`, keeps focus on the moved tile, and reports the receipt in
+  the status line. The active tile keeps `aria-current="true"` at its new
+  position; a reorder never moves the active marker to another folder.
 - The autosave chip is visual only. A visually hidden polite region announces
   `All changes saved.` after the queue drains; receipts and failures use the
   existing status region. Settings targets are at least 44×44px; visible boxes

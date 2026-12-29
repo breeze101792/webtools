@@ -7,6 +7,25 @@ from backend.util import root_token
 
 CORRUPT_SETTINGS = '{"broken": true'
 
+DOCUMENTED_FOLDER_ICONS = (
+    "code",
+    "chip",
+    "book",
+    "chart",
+    "doc",
+    "image",
+    "folder",
+    "star",
+    "terminal",
+    "gear",
+    "waveform",
+    "bug",
+    "home",
+    "clock",
+    "wrench",
+    "database",
+)
+
 WRONG_TYPES = [
     pytest.param({"root": 5}, id="root-int"),
     pytest.param({"root": []}, id="root-list"),
@@ -30,7 +49,13 @@ def _put_settings(client, payload):
 def test_get_settings_fresh_returns_nulls(authed):
     data = _get_settings(authed)
 
-    assert data == {"root": None, "last_tool": None, "folders": [], "token": None}
+    assert data == {
+        "root": None,
+        "last_tool": None,
+        "folders": [],
+        "tabs": [],
+        "token": None,
+    }
 
 
 def test_put_stores_root_and_last_tool(authed, tool_tree):
@@ -57,7 +82,13 @@ def test_put_null_root_clears_root_and_last_tool(authed, tool_tree):
 
     assert response.status_code == 200
     data = response.get_json()["data"]
-    assert data == {"root": None, "last_tool": None, "folders": [], "token": None}
+    assert data == {
+        "root": None,
+        "last_tool": None,
+        "folders": [],
+        "tabs": [],
+        "token": None,
+    }
     assert _get_settings(authed) == data
 
 
@@ -132,7 +163,13 @@ def test_corrupt_settings_reads_as_empty(authed, app):
 
     data = _get_settings(authed)
 
-    assert data == {"root": None, "last_tool": None, "folders": [], "token": None}
+    assert data == {
+        "root": None,
+        "last_tool": None,
+        "folders": [],
+        "tabs": [],
+        "token": None,
+    }
 
 
 def test_legacy_settings_are_migrated_under_the_first_app(authed, app, tool_tree):
@@ -173,8 +210,8 @@ def test_put_stores_saved_folders(authed, tool_tree):
 
     assert response.status_code == 200, response.get_json()
     assert response.get_json()["data"]["folders"] == [
-        {"path": str(extra.resolve()), "name": "second"},
-        {"path": str(tool_tree.resolve()), "name": "tools"},
+        {"path": str(extra.resolve()), "name": "second", "icon": None},
+        {"path": str(tool_tree.resolve()), "name": "tools", "icon": None},
     ]
 
 
@@ -185,7 +222,7 @@ def test_put_stores_folder_nickname(authed, tool_tree):
 
     assert response.status_code == 200, response.get_json()
     assert response.get_json()["data"]["folders"] == [
-        {"path": str(tool_tree.resolve()), "name": "Work tools"}
+        {"path": str(tool_tree.resolve()), "name": "Work tools", "icon": None}
     ]
 
 
@@ -196,7 +233,7 @@ def test_put_defaults_empty_nickname_to_basename(authed, tool_tree):
 
     assert response.status_code == 200, response.get_json()
     assert response.get_json()["data"]["folders"] == [
-        {"path": str(tool_tree.resolve()), "name": "tools"}
+        {"path": str(tool_tree.resolve()), "name": "tools", "icon": None}
     ]
 
 
@@ -221,7 +258,9 @@ def test_legacy_string_folders_gain_a_name(authed, app, tool_tree):
 
     data = _get_settings(authed)
 
-    assert data["folders"] == [{"path": str(tool_tree.resolve()), "name": "tools"}]
+    assert data["folders"] == [
+        {"path": str(tool_tree.resolve()), "name": "tools", "icon": None}
+    ]
 
 
 def test_put_rejects_folder_outside_allowed_roots(authed):
@@ -297,7 +336,9 @@ def test_legacy_malformed_folders_are_skipped(authed, app, tool_tree):
 
     data = _get_settings(authed)
 
-    assert data["folders"] == [{"path": str(tool_tree.resolve()), "name": "tools"}]
+    assert data["folders"] == [
+        {"path": str(tool_tree.resolve()), "name": "tools", "icon": None}
+    ]
 
 
 def test_get_settings_includes_saved_folders(authed, tool_tree):
@@ -305,4 +346,437 @@ def test_get_settings_includes_saved_folders(authed, tool_tree):
 
     data = _get_settings(authed)
 
-    assert data["folders"] == [{"path": str(tool_tree.resolve()), "name": "Tools"}]
+    assert data["folders"] == [
+        {"path": str(tool_tree.resolve()), "name": "Tools", "icon": None}
+    ]
+
+
+def test_put_stores_folder_icon_from_allowlist(authed, tool_tree):
+    response = _put_settings(
+        authed,
+        {"folders": [{"path": str(tool_tree), "name": "Tools", "icon": "chip"}]},
+    )
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["data"]["folders"] == [
+        {"path": str(tool_tree.resolve()), "name": "Tools", "icon": "chip"}
+    ]
+    assert _get_settings(authed)["folders"] == [
+        {"path": str(tool_tree.resolve()), "name": "Tools", "icon": "chip"}
+    ]
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        pytest.param({}, id="omitted"),
+        pytest.param({"icon": None}, id="null"),
+    ],
+)
+def test_put_returns_null_icon_when_not_set(authed, tool_tree, entry):
+    payload = {"path": str(tool_tree), **entry}
+
+    response = _put_settings(authed, {"folders": [payload]})
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["data"]["folders"] == [
+        {"path": str(tool_tree.resolve()), "name": "tools", "icon": None}
+    ]
+
+
+@pytest.mark.parametrize(
+    "icon", ["rocket", "Code", "", 5, ["code"]], ids=["unknown", "case", "empty", "int", "list"]
+)
+def test_put_rejects_invalid_folder_icon(authed, tool_tree, icon):
+    response = _put_settings(
+        authed, {"folders": [{"path": str(tool_tree), "icon": icon}]}
+    )
+
+    assert response.status_code == 400
+    body = response.get_json()
+    assert body["ok"] is False
+    assert body["error"] == "Invalid folder"
+
+
+def test_folder_icons_match_the_documented_sixteen():
+    assert config.FOLDER_ICONS == DOCUMENTED_FOLDER_ICONS
+    assert len(config.FOLDER_ICONS) == len(set(config.FOLDER_ICONS))
+
+
+@pytest.mark.parametrize("icon", DOCUMENTED_FOLDER_ICONS)
+def test_put_accepts_every_documented_folder_icon(authed, tool_tree, icon):
+    response = _put_settings(
+        authed,
+        {"folders": [{"path": str(tool_tree), "name": "Tools", "icon": icon}]},
+    )
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["data"]["folders"] == [
+        {"path": str(tool_tree.resolve()), "name": "Tools", "icon": icon}
+    ]
+    assert _get_settings(authed)["folders"] == [
+        {"path": str(tool_tree.resolve()), "name": "Tools", "icon": icon}
+    ]
+
+
+def test_stored_unknown_icon_reads_back_as_null(authed, app, tool_tree):
+    import json
+
+    second = tool_tree / "second"
+    second.mkdir()
+    (app.data_directory / "settings.json").write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "portal": {},
+                "apps": {
+                    "html-render": {
+                        "folders": [
+                            {"path": str(tool_tree), "name": "tools", "icon": "rocket"},
+                            {"path": str(second), "name": "second", "icon": 5},
+                        ]
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    data = _get_settings(authed)
+
+    assert data["folders"] == [
+        {"path": str(tool_tree.resolve()), "name": "tools", "icon": None},
+        {"path": str(second.resolve()), "name": "second", "icon": None},
+    ]
+
+
+def test_put_stores_tabs_in_open_order(authed, tool_tree):
+    extra = tool_tree / "second"
+    extra.mkdir()
+    _put_settings(authed, {"folders": [str(tool_tree), str(extra)]})
+
+    response = _put_settings(authed, {"tabs": [str(extra), str(tool_tree)]})
+
+    assert response.status_code == 200, response.get_json()
+    data = response.get_json()["data"]
+    assert data["tabs"] == [str(extra.resolve()), str(tool_tree.resolve())]
+    assert _get_settings(authed)["tabs"] == data["tabs"]
+
+
+def test_put_deduplicates_tabs_keeping_the_first(authed, tool_tree):
+    extra = tool_tree / "second"
+    extra.mkdir()
+    _put_settings(authed, {"folders": [str(tool_tree), str(extra)]})
+
+    response = _put_settings(
+        authed, {"tabs": [str(extra), str(tool_tree), str(extra), str(tool_tree)]}
+    )
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["data"]["tabs"] == [
+        str(extra.resolve()),
+        str(tool_tree.resolve()),
+    ]
+
+
+def test_put_rejects_non_list_tabs(authed, tool_tree):
+    _put_settings(authed, {"folders": [str(tool_tree)]})
+
+    response = _put_settings(authed, {"tabs": str(tool_tree)})
+
+    assert response.status_code == 400
+    body = response.get_json()
+    assert body["ok"] is False
+    assert body["error"] == "Invalid tab list"
+
+
+@pytest.mark.parametrize(
+    "tab", [5, None, "", "   "], ids=["int", "null", "empty", "blank"]
+)
+def test_put_rejects_invalid_tab_entry(authed, tool_tree, tab):
+    _put_settings(authed, {"folders": [str(tool_tree)]})
+
+    response = _put_settings(authed, {"tabs": [tab]})
+
+    assert response.status_code == 400
+    body = response.get_json()
+    assert body["ok"] is False
+    assert body["error"] == "Invalid tab"
+
+
+def test_put_rejects_more_than_max_tabs(authed, tool_tree, monkeypatch):
+    _put_settings(authed, {"folders": [str(tool_tree)]})
+    monkeypatch.setattr(config, "MAX_SAVED_FOLDERS", 1)
+
+    response = _put_settings(authed, {"tabs": [str(tool_tree), str(tool_tree)]})
+
+    assert response.status_code == 400
+    body = response.get_json()
+    assert body["ok"] is False
+    assert body["error"] == "Invalid tab list"
+
+
+def test_put_rejects_tab_not_in_saved_folders(authed, tool_tree):
+    extra = tool_tree / "second"
+    extra.mkdir()
+    _put_settings(authed, {"folders": [str(tool_tree)]})
+
+    response = _put_settings(authed, {"tabs": [str(extra)]})
+
+    assert response.status_code == 400
+    body = response.get_json()
+    assert body["ok"] is False
+    assert body["error"] == "Tab is not a saved folder"
+
+
+def test_put_rejects_tab_outside_allowed_roots(authed, tool_tree):
+    _put_settings(authed, {"folders": [str(tool_tree)]})
+
+    response = _put_settings(authed, {"tabs": ["/etc"]})
+
+    assert response.status_code == 403
+    body = response.get_json()
+    assert body["ok"] is False
+
+
+def test_put_closes_a_tab_whose_folder_vanished(authed, tool_tree):
+    extra = tool_tree / "second"
+    extra.mkdir()
+    _put_settings(authed, {"folders": [str(tool_tree), str(extra)]})
+    _put_settings(authed, {"tabs": [str(tool_tree), str(extra)]})
+    extra.rmdir()
+
+    response = _put_settings(authed, {"tabs": [str(tool_tree)]})
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["data"]["tabs"] == [str(tool_tree.resolve())]
+
+
+def test_put_folders_without_tabs_prunes_unsaved_tabs(authed, tool_tree):
+    extra = tool_tree / "second"
+    extra.mkdir()
+    _put_settings(authed, {"folders": [str(tool_tree), str(extra)]})
+    _put_settings(authed, {"tabs": [str(extra), str(tool_tree)]})
+
+    response = _put_settings(authed, {"folders": [str(tool_tree)]})
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["data"]["tabs"] == [str(tool_tree.resolve())]
+
+
+def test_put_folders_and_tabs_together_use_the_new_folders(authed, tool_tree):
+    extra = tool_tree / "second"
+    extra.mkdir()
+
+    rejected = _put_settings(
+        authed, {"folders": [str(tool_tree)], "tabs": [str(extra)]}
+    )
+
+    assert rejected.status_code == 400
+    assert rejected.get_json()["error"] == "Tab is not a saved folder"
+
+    accepted = _put_settings(
+        authed, {"folders": [str(tool_tree), str(extra)], "tabs": [str(extra)]}
+    )
+
+    assert accepted.status_code == 200, accepted.get_json()
+    assert accepted.get_json()["data"]["tabs"] == [str(extra.resolve())]
+
+
+def test_put_saved_root_appends_it_to_tabs(authed, tool_tree):
+    extra = tool_tree / "second"
+    extra.mkdir()
+    _put_settings(authed, {"folders": [str(extra), str(tool_tree)]})
+    _put_settings(authed, {"tabs": [str(extra)]})
+
+    response = _put_settings(authed, {"root": str(tool_tree)})
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["data"]["tabs"] == [
+        str(extra.resolve()),
+        str(tool_tree.resolve()),
+    ]
+
+
+def test_put_unsaved_root_adds_no_tab(authed, tool_tree):
+    extra = tool_tree / "second"
+    extra.mkdir()
+    _put_settings(authed, {"folders": [str(extra)]})
+    _put_settings(authed, {"tabs": [str(extra)]})
+
+    response = _put_settings(authed, {"root": str(tool_tree)})
+
+    assert response.status_code == 200, response.get_json()
+    data = response.get_json()["data"]
+    assert data["root"] == str(tool_tree.resolve())
+    assert data["tabs"] == [str(extra.resolve())]
+
+
+def test_put_tabs_keeps_the_existing_root(authed, tool_tree):
+    extra = tool_tree / "second"
+    extra.mkdir()
+    _put_settings(
+        authed,
+        {"root": str(tool_tree), "folders": [str(tool_tree), str(extra)]},
+    )
+
+    response = _put_settings(authed, {"tabs": [str(extra)]})
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["data"]["tabs"] == [
+        str(extra.resolve()),
+        str(tool_tree.resolve()),
+    ]
+
+
+def test_put_echoing_stored_tabs_keeps_a_saved_root_tab(authed, tool_tree):
+    extra = tool_tree / "second"
+    extra.mkdir()
+    _put_settings(
+        authed,
+        {"root": str(tool_tree), "folders": [str(tool_tree), str(extra)]},
+    )
+    stored = _get_settings(authed)["tabs"]
+
+    response = _put_settings(authed, {"tabs": stored})
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["data"]["tabs"] == stored
+
+
+def test_put_null_root_leaves_tabs_unchanged(authed, tool_tree):
+    extra = tool_tree / "second"
+    extra.mkdir()
+    _put_settings(
+        authed,
+        {"root": str(tool_tree), "folders": [str(tool_tree), str(extra)]},
+    )
+    _put_settings(authed, {"tabs": [str(extra), str(tool_tree)]})
+
+    response = _put_settings(authed, {"root": None})
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["data"]["tabs"] == [
+        str(extra.resolve()),
+        str(tool_tree.resolve()),
+    ]
+
+
+def test_stored_tabs_read_back_normalised(authed, app, tool_tree):
+    import json
+
+    second = tool_tree / "second"
+    second.mkdir()
+    (app.data_directory / "settings.json").write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "portal": {},
+                "apps": {
+                    "html-render": {
+                        "root": str(tool_tree),
+                        "folders": [
+                            {"path": str(tool_tree), "name": "tools"},
+                            {"path": str(second), "name": "second"},
+                        ],
+                        "tabs": [
+                            5,
+                            None,
+                            str(second),
+                            str(second),
+                            str(tool_tree / "vanished"),
+                            str(tool_tree),
+                        ],
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    data = _get_settings(authed)
+
+    assert data["tabs"] == [str(second.resolve()), str(tool_tree.resolve())]
+
+
+def test_stored_unsaved_root_adds_no_tab(authed, app, tool_tree):
+    import json
+
+    second = tool_tree / "second"
+    second.mkdir()
+    (app.data_directory / "settings.json").write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "portal": {},
+                "apps": {
+                    "html-render": {
+                        "root": str(tool_tree),
+                        "folders": [{"path": str(second), "name": "second"}],
+                        "tabs": [str(second)],
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    data = _get_settings(authed)
+
+    assert data["root"] == str(tool_tree)
+    assert data["tabs"] == [str(second.resolve())]
+
+
+def test_stored_tabs_without_the_root_get_it_appended(authed, app, tool_tree):
+    import json
+
+    second = tool_tree / "second"
+    second.mkdir()
+    (app.data_directory / "settings.json").write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "portal": {},
+                "apps": {
+                    "html-render": {
+                        "root": str(tool_tree),
+                        "folders": [
+                            {"path": str(tool_tree), "name": "tools"},
+                            {"path": str(second), "name": "second"},
+                        ],
+                        "tabs": [str(second)],
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    data = _get_settings(authed)
+
+    assert data["tabs"] == [str(second.resolve()), str(tool_tree.resolve())]
+
+
+def test_stored_non_list_tabs_read_as_empty(authed, app, tool_tree):
+    import json
+
+    (app.data_directory / "settings.json").write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "portal": {},
+                "apps": {
+                    "html-render": {
+                        "root": str(tool_tree),
+                        "folders": [{"path": str(tool_tree), "name": "tools"}],
+                        "tabs": str(tool_tree),
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    data = _get_settings(authed)
+
+    assert data["tabs"] == [str(tool_tree.resolve())]

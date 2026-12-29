@@ -26,7 +26,7 @@ and supplies only its content and its module.
 
 | App | Slug | State |
 | --- | --- | --- |
-| HTML Renderer | `html-render` | root folder, last tool, saved folders |
+| HTML Renderer | `html-render` | root folder, last tool, saved folders, open-folder tabs |
 | Scratchpad | `scratchpad` | one note string |
 | Host Info | `host-info` | none |
 | Time Zones | `timezone` | ordered city list and 12/24-hour format |

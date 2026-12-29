@@ -70,9 +70,28 @@ All app endpoints live under `/apps/html-render/`.
 - PUT stores `folders`, deduplicates them, and rejects a folder outside the
   allowed roots with 403
 - PUT stores a nickname and defaults a blank one to the folder basename
+- every id in `FOLDER_ICONS` is accepted on PUT, and the 16 ids are the ones
+  documented in `docs/contracts/api.md`
+- PUT stores a folder `icon` from the allowlist and returns `icon: null` when
+  omitted or null
+- PUT rejects an unknown or non-string `icon` with 400
+- a stored unknown `icon` reads back as `null`
 - PUT rejects a nickname longer than `MAX_FOLDER_NAME_LEN`
 - PUT rejects a non-list `folders`, a non-object entry, and unknown entry keys
 - legacy string `folders` entries read back with a derived nickname
+- PUT stores `tabs` in order and returns them on GET
+- PUT deduplicates `tabs` keeping the first occurrence
+- PUT rejects a non-list `tabs`, a non-string entry, more than 50 tabs, and a
+  tab that is not in the resulting `folders` with 400
+- PUT rejects a tab outside the allowed roots with 403
+- PUT accepts a tab whose folder no longer exists on disk when sending `tabs`
+  alone (closing a dead tab)
+- PUT of `folders` without `tabs` prunes tabs that are no longer saved
+- PUT of `folders` and `tabs` together validates tabs against the new folders
+- PUT of a non-null `root` appends it to `tabs` when missing
+- PUT of a null `root` leaves `tabs` unchanged
+- read tolerance: a stored `tabs` with non-strings, duplicates, unknown paths,
+  or a missing `root` reads back normalised
 - a corrupt `settings.json` reads as empty and does not raise
 - a legacy top-level `root`/`last_tool` document is migrated under `apps["html-render"]`
 - writes are namespaced under `apps.<slug>`
@@ -379,7 +398,73 @@ Manual browser checklist:
 - the renderer page contains the sandbox attribute **without**
   `allow-same-origin`
 - the renderer page has `lang="en"`, an iframe `title`, and a CSP header
+- the renderer page contains the edge-strip tab hooks (`#edge-tabs` group with
+  `aria-label="Open folders"`, the `.edge-sep` separator) and no inline script
+  or style
 - `/` and the app page redirect as specified in the API contract
+
+### Renderer rails and open-folder tabs (manual browser)
+
+1. First visit with no stored rail choice opens the folder manager; the edge
+   strip shows the manager toggle, the separator, and no file-list toggle and
+   no tiles. `/` opens the file rail and focuses the filter.
+2. Adding a folder via the manager's add form opens it, opens the file rail on
+   its files, adds its tile, and activates it. Clicking a manager row also opens
+   that folder as a workspace and switches to the file rail; the pencil and
+   trash buttons still open the edit form and delete without opening the folder.
+3. Clicking a non-active tile rescans that folder, clears the filter and the
+   selected file, activates the tile, and opens the file rail. Clicking the
+   active tile while the file rail is shown does nothing (no rescan, no clear,
+   no close); while the manager is open it only switches to the file rail. The
+   manager toggle swaps `files → manager`, closes `manager → none`, and opens
+   `none → manager`.
+4. The file rail has no folder select or path line; its filter row holds the
+   filter and the reload icon; sort, `Files (n)`, the list, and the empty state
+   remain. The manager's list does not reorder on open.
+5. Close an inactive tab (badge or `Backspace`/`Delete` on the focused tile):
+   nothing else changes. Close the active tab: the next tile down activates,
+   else the one above. Close the last tab: `#edge-tabs` and the separator hide,
+   the pane empties, and a reload restores no folder and no tabs.
+6. Reload with tabs open: the tiles and the active tab come back; the last
+   viewed file of the active folder is reopened if it still exists. A stored
+   `webtools:active-rail` of `manager`, `files`, or `none` is restored; the
+   legacy flag pair maps once as specified.
+7. Remove the active folder in the manager: its tile disappears, the existing
+   removed-folder notice shows, remaining tiles stay with none active. Rename a
+   folder or edit its path: the tile's accessible name or row path follows.
+8. A tab whose folder was deleted on disk reports the scan error in the status
+   line and can still be closed; closing it writes `tabs` alone and succeeds.
+   A manager-row click that fails keeps the manager open and reports in the
+   status line.
+9. Keyboard and accessibility: `#edge-tabs` is a group labelled `Open folders`;
+   every tile is a native button, the active one carries `aria-current="true"`
+   and `aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Backspace Delete"`; the close badge is reachable
+   after its tile in tab order and its name is `Close {name}`; closing a
+   focused tile moves focus to the tile now at that index, else the last tile,
+   else `#manager-toggle`; a manager row is a native button named
+   `Open {name}` followed in tab order by its edit and delete buttons; focus
+   outline from `--focus-ring`; dark theme; no CSP violation.
+10. Edge strip: the 52px left bar shows the manager toggle and, below a
+   separator, one 32×24 slot per open tab with a 24px tile — the nickname's
+   first letter by default, a built-in icon after it is set in the manager's
+   edit form. The close badge appears on tile hover and `focus-within`; active
+   tile is the solid accent fill with `--accent-fg`. The icon picker is a
+   visual radio grid showing all 16 glyphs (one tab stop, arrows move the
+   choice, selected tile in the accent fill, scrolls at 180px); the preview
+   tile and `Letter (x)` label follow the nickname draft; saving persists
+   `icon` and survives reload; `icon: null` shows the letter again. The tile
+   list scrolls when it overflows and at 360px the strip is a horizontal row.
+11. Selection/focus channels: hover (`--row-hover`), active (accent fill), and
+   focus ring are all visibly different on both active and inactive tiles; the
+   badge ring sits on its surface halo, never on the accent fill.
+12. Reorder: dragging a tile shows an insertion marker and drops it at the new
+   slot; a click without drag still opens the folder; dropping on itself or
+   outside changes nothing and writes nothing; the close badge is not
+   draggable; `folders` order is unchanged; reload keeps the new order. With a
+   tile focused, `Alt+↑`/`Alt+↓` moves it one slot, focus follows, the ends are
+   no-ops, and the move is saved; a save failure restores the old order and
+   reports in the status line. The active tile keeps its accent fill and
+   `aria-current` at the new position. At 360px drag is horizontal.
 
 ### Error envelope
 
